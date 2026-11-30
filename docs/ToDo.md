@@ -126,7 +126,7 @@ Muda a decisão inicial ("contador de calorias fora do app"): agora o Luca quer 
 - Cuidado: nada de meta agressiva ou gamificação; mostrar números e tendência. Perto da prova (taper), carbo dos treinos já é tratado na aba Nutrição.
 
 ## Integrações
-- [x] **Strava** (30/11): Ajustes → Strava. Conexão OAuth uma vez (secrets `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET` no Cloudflare; o token fica no banco). A rotina da manhã (no máximo a cada 30 min) liga cada atividade do Strava à da Garmin pelo horário (±10 min) e guarda nome, descrição e Relative Effort. Nome do Strava aparece no treino, na semana e no Hoje; descrição embaixo. **Pendente (Luca): criar o app em strava.com/settings/api e cadastrar os secrets.**
+- [ ] **Strava — pausado (30/11, pedido do Luca: "fazemos outra hora")**: o código ficou pronto e desligado (sem a linha em Ajustes e sem os secrets não faz nada). Para religar: voltar a linha "Strava" em Ajustes e a rota `#strava`. Como foi feito: Conexão OAuth uma vez (secrets `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET` no Cloudflare; o token fica no banco). A rotina da manhã (no máximo a cada 30 min) liga cada atividade do Strava à da Garmin pelo horário (±10 min) e guarda nome, descrição e Relative Effort. Nome do Strava aparece no treino, na semana e no Hoje; descrição embaixo.
 - [x] (pedido original) **Strava no app** (o Luca cria a conexão/API do Strava): trazer o **nome e a descrição** que ele escreve no Strava para cada treino feito, na aba Treino, ao lado do planejado do dia (e do dia seguinte). Sincroniza depois do treino.
 
 ## Visual

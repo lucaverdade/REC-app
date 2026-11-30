@@ -1163,7 +1163,6 @@ function renderSettings() {
     <p class="set-h">Dados</p>
     <nav class="card set-list">
       <a href="#garmin"><i class="set-ic" style="background:#e2614f">${ICON.heart}</i><span><b>Garmin</b><small id="set-garmin">Dados, conexão e o que falta completar</small></span><em>›</em></a>
-      <a href="#strava"><i class="set-ic" style="background:#fc4c02">${ICON.route}</i><span><b>Strava</b><small>Nome e descrição de cada treino</small></span><em>›</em></a>
     </nav>
     <p class="set-h">App</p>
     <nav class="card set-list">
@@ -1332,7 +1331,6 @@ function route() {
   if (h.startsWith('#card/')) renderShare(page(), api, decodeURIComponent(h.slice(6)));
   else if (h.startsWith('#atv/')) renderActivity(page(), api, decodeURIComponent(h.slice(5)));
   else if (h === '#garmin') renderGarmin();
-  else if (h.startsWith('#strava')) renderStrava(h);
   else if (h === '#tema') renderTheme();
   else if (h === '#ajustes') renderSettings();
   else if (h === '#widget') renderWidgetHelp();
