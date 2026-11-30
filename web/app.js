@@ -1166,6 +1166,7 @@ function renderSettings() {
     </nav>
     <p class="set-h">App</p>
     <nav class="card set-list">
+      <a href="#prova"><i class="set-ic" style="background:#ffd166">${ICON.flag}</i><span><b>Provas</b><small>Relatório de Aracaju, previsões e próxima prova</small></span><em>›</em></a>
       <a href="#personalizar"><i class="set-ic" style="background:#3f93d4">${ICON.check}</i><span><b>Personalizar o Hoje</b><small>Quais blocos aparecem e em que ordem</small></span><em>›</em></a>
       <a href="#tema"><i class="set-ic" style="background:#a86fd6">${ICON.sun}</i><span><b>Tema</b><small>Fundo e cartões</small></span><em>›</em></a>
       <a href="#widget"><i class="set-ic" style="background:#1f9e90">${ICON.bolt}</i><span><b>Widget do iPhone</b><small>O número do dia na tela inicial</small></span><em>›</em></a>
@@ -1292,7 +1293,7 @@ function renderTheme() {
 }
 
 // transições (05/11): tela de detalhe entra da direita, voltar entra da esquerda, troca de aba com fade
-const TAB_H = new Set(['#hoje', '#treino', '#prova', '#tendencias']);
+const TAB_H = new Set(['#hoje', '#treino', '#nutricao', '#tendencias']);
 const SET2 = new Set(['#garmin', '#tema', '#widget', '#treinador', '#tend/calib', '#personalizar']);
 const depthOf = (h) => (TAB_H.has(h) ? 0 : SET2.has(h) ? 2 : 1);
 let lastDepth = null;
@@ -1319,7 +1320,7 @@ function route() {
   const h = location.hash || '#hoje';
   navAnim(h);
   document.querySelectorAll('.tab[href]').forEach((t) => {
-    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') ? '#prova' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#nutricao') || h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
+    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') || h === '#prova' ? '#hoje' : h.startsWith('#nutricao') ? '#nutricao' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
     t.classList.toggle('is-active', on);
     if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
@@ -1358,6 +1359,5 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // depois de Aracaju a aba Prova vira Provas
-if (new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10) > '2026-11-29') { const t = document.querySelector('.tab[href="#prova"]'); if (t) t.lastChild.textContent = 'Provas'; }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 route();

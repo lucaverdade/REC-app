@@ -24,7 +24,7 @@ export async function renderRace(screen, api) {
   if (n < 0) {
     const t = new Date(r.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
     screen.innerHTML = `
-    <header class="top"><h1>Provas</h1></header>
+    <header class="top"><a class="back-link" href="#ajustes">‹ Ajustes</a></header><h1 class="td-title">Provas</h1>
     <section class="race-hero">
       <p class="rh-name">${esc(r.name)}</p><p class="rh-date">Feita em ${esc(t)}</p>
       <div class="dhero rh-ring">${heroRing({ frac: 1, text: 'Feita', stops: ['var(--natacao)', 'var(--bike)', 'var(--corrida)'], size: 'md is-word' })}</div>

@@ -1885,6 +1885,14 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/strava/sync' && req.method === 'POST') return json(await stravaSync(env, { force: true, days: Number(url.searchParams.get('days')) || 30 }));
     if (url.pathname === '/api/strava/disconnect' && req.method === 'POST') { await env.DB.prepare("DELETE FROM settings WHERE key IN ('strava_auth', 'strava_last')").run(); return json({ ok: true }); }
     if (url.pathname === '/api/nutrition' && req.method === 'GET') { const d = url.searchParams.get('date'); return json(await nutritionPayload(env, isDate(d) ? d : brtToday(), req)); }
+    if (url.pathname === '/api/nutrition/pause' && req.method === 'POST') {
+      // pausa (30/11): day off ou férias — os dias não contam déficit nem superávit
+      const b = (await req.json().catch(() => ({}))) as { until?: string | null; off?: boolean };
+      if (b.off) { await env.DB.prepare("DELETE FROM settings WHERE key = 'nu_pause'").run(); return json({ ok: true }); }
+      const t = brtToday(), until = isDate(b.until ?? null) && (b.until as string) >= t ? (b.until as string) : t;
+      await setSetting(env, 'nu_pause', { since: t, until });
+      return json({ ok: true });
+    }
     if (url.pathname === '/api/nutrition/goal' && req.method === 'POST') {
       const b = (await req.json().catch(() => ({}))) as { mode?: string; delta?: number };
       const mode = ['deficit', 'manter', 'superavit'].includes(String(b.mode)) ? String(b.mode) : 'manter';
@@ -2150,7 +2158,9 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const inBy = new Map(weekIn.results.map((r) => [r.date, r])), outBy = new Map(weekOut.results.map((r) => [r.date, r.kcal_total]));
   const week = Array.from({ length: 7 }, (_, i) => { const d = addDays(w0, i); const i_ = inBy.get(d)?.kcal ?? null, o = outBy.get(d) ?? null;
     return { date: d, in: i_ == null ? null : Math.round(i_), out: o == null ? null : Math.round(o), bal: i_ != null && o != null ? Math.round(i_ - o) : null }; });
-  const full = week.filter((x) => x.bal != null && x.date < date);
+  const pz = await getSetting<{ since: string; until: string }>(env, 'nu_pause');
+  for (const x of week as any[]) x.paused = !!pz && x.date >= pz.since && x.date <= pz.until;
+  const full = week.filter((x: any) => x.bal != null && x.date < date && !x.paused);
   const W = weights.results.filter((x) => x.kg != null) as { date: string; kg: number; feel: string | null }[];
   // média dos últimos 7 dias com pesagem, para cada pesagem
   const series = W.filter((x) => x.date >= from).map((x) => { const win = W.filter((y) => y.date <= x.date && y.date > addDays(x.date, -7)); return { date: x.date, kg: x.kg, avg7: Math.round((win.reduce((a, y) => a + y.kg, 0) / win.length) * 10) / 10 }; });
@@ -2184,7 +2194,10 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const activeNow = burn?.kcal_active ?? 0;
   const projected = isToday ? (bmrDay != null ? Math.round(bmrDay + activeNow + plannedLeft + neatLeft) : out) : out;
   const goal = (await getSetting<{ mode: string; delta: number }>(env, 'nu_goal')) ?? { mode: 'manter', delta: 0 };
-  const target = projected != null ? Math.round(projected + goal.delta) : null;
+  const pause = await getSetting<{ since: string; until: string }>(env, 'nu_pause');
+  const pausedOn = (dd: string) => !!pause && dd >= pause.since && dd <= pause.until;
+  const paused = pausedOn(date);
+  const target = projected != null && !paused ? Math.round(projected + goal.delta) : null;
   const kg = W.at(-1)?.kg ?? null;
   const pT = kg ? Math.round(kg * (goal.mode === 'deficit' ? 2 : 1.8)) : null, gT = kg ? Math.round(kg * 0.9) : null;
   const cT = target != null && pT != null && gT != null ? Math.max(0, Math.round((target - pT * 4 - gT * 9) / 4)) : null;
@@ -2195,7 +2208,8 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const plan = {
     projected, bmrDay: bmrDay == null ? null : Math.round(bmrDay), activeNow: Math.round(activeNow), plannedLeft, neatLeft, isToday,
     goal, target, left: target != null ? Math.round(target - (intake?.kcal ?? 0)) : null,
-    macros: pT != null ? { p: pT, c: cT, g: gT } : null, phase, suggest,
+    macros: pT != null && !paused ? { p: pT, c: cT, g: gT } : null, phase, suggest,
+    paused, pause: pause && pause.until >= today ? pause : null,
   };
   return {
     date, meals: M, intake, plan,

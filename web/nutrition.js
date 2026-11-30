@@ -35,8 +35,7 @@ let navDate = null, refreshed = false;
 export async function renderNutrition(screen, api, date) {
   navDate = date || navDate || todayIso();
   const d0 = navDate, isToday = d0 === todayIso();
-  screen.innerHTML = `<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header>
-    <h1 class="td-title">Nutrição</h1>
+  screen.innerHTML = `<header class="top"><h1>Nutrição</h1></header>
     <div class="vol-nav nu-nav"><button type="button" data-dn="-1" aria-label="Dia anterior">‹</button><span>${isToday ? 'Hoje' : esc(fmt(d0))}</span><button type="button" data-dn="1" aria-label="Próximo dia" ${isToday ? 'disabled' : ''}>›</button></div>
     <div id="nu"><p class="empty">Carregando…</p></div>`;
   screen.querySelectorAll('[data-dn]').forEach((b) => b.addEventListener('click', () => { navDate = addD(d0, Number(b.dataset.dn)); if (navDate > todayIso()) navDate = todayIso(); renderNutrition(screen, api, navDate); }));
@@ -67,20 +66,24 @@ function draw(screen, api, d, isToday) {
     return `<div style="--c:${c}"><small>${l}</small><b>${n0(has)}<i> g</i></b><span class="nu-mbar"><i style="--w:${(f * 100).toFixed(0)}%"></i></span><span>${t != null ? `de ${n0(t)} g` : ''}</span><span class="nu-left">${t != null ? (t - has > 0 ? `faltam ${n0(t - has)}` : 'meta batida') : ''}</span></div>`; };
   box.innerHTML = `
     <section class="dhero nu-hero">${heroRing({ frac: tgt ? inK / tgt : 0, text: left == null ? n0(inK) : n0(Math.abs(left)), count: left == null ? Math.round(inK) : Math.round(Math.abs(left)), stops: ['#ff8a4c80', C_IN], size: 'md',
-      sub: left == null ? 'kcal consumidas' : left >= 0 ? `kcal ainda cabem${isToday ? ' hoje' : ''}` : 'kcal acima da meta' })}
-      <p class="nu-bal">${n0(inK)} de ${n0(tgt)} kcal · ${esc(GL[G.mode])}${G.delta ? ` de ${n0(Math.abs(G.delta))}` : ''}</p>
+      sub: P.paused ? 'kcal consumidas · pausa' : left == null ? 'kcal consumidas' : left >= 0 ? `kcal ainda cabem${isToday ? ' hoje' : ''}` : 'kcal acima da meta' })}
+      <p class="nu-bal">${P.paused ? `Pausa${P.pause ? ` até ${esc(fmt(P.pause.until, { day: 'numeric', month: 'short' }))}` : ''}: sem meta do dia` : `${n0(inK)} de ${n0(tgt)} kcal · ${esc(GL[G.mode])}${G.delta ? ` de ${n0(Math.abs(G.delta))}` : ''}`}</p>
       ${P.projected != null ? `<p class="nu-burn">${P.isToday ? 'Gasto previsto do dia' : 'Gasto do dia'} <b>${n0(P.projected)}</b>${P.isToday && P.bmrDay != null ? ` = basal ${n0(P.bmrDay)} + ativas até agora ${n0(P.activeNow)}${P.plannedLeft ? ` + treino que falta ${n0(P.plannedLeft)}` : ''}${P.neatLeft ? ` + resto do dia ${n0(P.neatLeft)}` : ''}` : ''}</p>` : '<p class="nu-burn">O gasto ainda não chegou da Garmin.</p>'}
     </section>
 
-    <section class="card">${cardHead('trend', 'Objetivo', { color: C_IN })}
+    <section class="card">${cardHead('trend', P.paused ? 'Objetivo (vale depois da pausa)' : 'Objetivo', { color: C_IN })}
       <div class="seg nu-goal">${['deficit', 'manter', 'superavit'].map((k) => `<button type="button" data-goal="${k}" aria-selected="${G.mode === k}">${GL[k]}${P.suggest === k ? ' ·' : ''}</button>`).join('')}</div>
       ${G.mode !== 'manter' ? `<div class="nu-delta"><button type="button" data-dd="-50" aria-label="Menos">−</button><span>${G.delta > 0 ? '+' : '−'}${n0(Math.abs(G.delta))} kcal por dia</span><button type="button" data-dd="50" aria-label="Mais">+</button></div>` : ''}
-      ${sugTxt ? `<p class="note">${esc(sugTxt)}</p>` : ''}
+      ${sugTxt && !P.paused ? `<p class="note">${esc(sugTxt)}</p>` : ''}
+      <div class="nu-pause">${P.pause
+        ? `<p><b>Pausa ${P.pause.until === P.pause.since ? 'hoje (day off)' : `até ${esc(fmt(P.pause.until, { day: 'numeric', month: 'long' }))}`}</b>. Esses dias não contam déficit nem superávit e ficam fora da média da semana.</p><button type="button" class="btn ghost nu-unpause">Encerrar pausa</button>`
+        : `<p class="nu-ph">Dia livre ou férias? Pause a contagem:</p>
+          <div class="nu-row"><button type="button" class="btn ghost nu-dayoff">Day off (hoje)</button><label class="nu-until">Férias até<input type="date" min="${todayIso()}" value="${addD(todayIso(), 6)}"></label><button type="button" class="btn ghost nu-vac">Pausar</button></div>`}</div>
     </section>
 
     <section class="card">${cardHead('fork', 'Macros', { color: C_IN })}
       <div class="nu-macro">${mb('p', 'Proteína', C_P)}${mb('c', 'Carbo', C_C)}${mb('g', 'Gordura', C_G)}</div>
-      ${P.macros ? `<p class="note">Metas do dia pela sua meta de kcal: proteína ${G.mode === 'deficit' ? '2' : '1,8'} g/kg, gordura 0,9 g/kg e o resto em carbo.${!d.weight.last ? '' : ` Peso usado: ${n1(d.weight.last.kg)} kg.`}</p>` : '<p class="note">Registre o peso para o app calcular as metas de macros.</p>'}
+      ${P.paused ? '<p class="note">Em pausa: sem metas de macros.</p>' : P.macros ? `<p class="note">Metas do dia pela sua meta de kcal: proteína ${G.mode === 'deficit' ? '2' : '1,8'} g/kg, gordura 0,9 g/kg e o resto em carbo.${!d.weight.last ? '' : ` Peso usado: ${n1(d.weight.last.kg)} kg.`}</p>` : '<p class="note">Registre o peso para o app calcular as metas de macros.</p>'}
     </section>
 
     <section class="card">${cardHead('fork', 'Refeições', { color: C_IN, right: d.meals.length ? `${d.meals.length}` : '' })}
@@ -113,6 +116,10 @@ function draw(screen, api, d, isToday) {
   // objetivo do dia: déficit, manter ou superávit (guardado no servidor)
   const setGoal = async (mode, delta) => { try { await api('/api/nutrition/goal', { method: 'POST', body: JSON.stringify({ mode, delta }) }); renderNutrition(screen, api, d.date); } catch {} };
   box.querySelectorAll('[data-goal]').forEach((b) => b.addEventListener('click', () => setGoal(b.dataset.goal, b.dataset.goal === G.mode ? G.delta : undefined)));
+  const pause = async (body) => { try { await api('/api/nutrition/pause', { method: 'POST', body: JSON.stringify(body) }); renderNutrition(screen, api, d.date); } catch {} };
+  box.querySelector('.nu-dayoff')?.addEventListener('click', () => pause({ until: todayIso() }));
+  box.querySelector('.nu-vac')?.addEventListener('click', () => pause({ until: box.querySelector('.nu-until input').value }));
+  box.querySelector('.nu-unpause')?.addEventListener('click', () => pause({ off: true }));
   box.querySelectorAll('[data-dd]').forEach((b) => b.addEventListener('click', () => { const m = Math.max(100, Math.abs(G.delta) + Number(b.dataset.dd)); setGoal(G.mode, m); }));
 
   // formulário de refeição: colar a resposta da IA ou digitar
@@ -165,7 +172,7 @@ const alertMsg = (box, t) => { const p = box.querySelector('.nu-wform'); p.inser
 function weekBars(week) {
   const mx = Math.max(300, ...week.map((x) => Math.abs(x.bal ?? 0)));
   return `<div class="nu-week">${week.map((x) => { const h = x.bal == null ? 0 : (Math.abs(x.bal) / mx) * 50;
-    return `<div><span class="nu-wb"><i class="${x.bal == null ? '' : x.bal < 0 ? 'def' : 'sup'}" style="height:${h}%;${x.bal != null && x.bal < 0 ? 'top:50%' : `bottom:50%`}"></i></span><small>${new Date(x.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'narrow' })}</small><em>${x.bal == null ? '·' : `${x.bal < 0 ? '−' : '+'}${n0(Math.abs(x.bal))}`}</em></div>`; }).join('')}</div>`;
+    return `<div><span class="nu-wb${x.paused ? ' is-pause' : ''}"><i class="${x.bal == null || x.paused ? '' : x.bal < 0 ? 'def' : 'sup'}" style="height:${h}%;${x.bal != null && x.bal < 0 ? 'top:50%' : `bottom:50%`}"></i></span><small>${new Date(x.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'narrow' })}</small><em>${x.paused ? 'pausa' : x.bal == null ? '·' : `${x.bal < 0 ? '−' : '+'}${n0(Math.abs(x.bal))}`}</em></div>`; }).join('')}</div>`;
 }
 function weightChart(s) {
   const W = 340, H = 110, t0 = new Date(s[0].date + 'T12:00:00').getTime(), t1 = new Date(s.at(-1).date + 'T12:00:00').getTime() || t0 + 1;
@@ -187,7 +194,7 @@ export function nutritionCardHtml(n) {
   const P = n.plan ?? {}, left = P.left;
   return `<a class="card nu-card" href="#nutricao">
     ${cardHead('fork', 'Nutrição', { color: C_IN, right: '›' })}
-    <div class="nu-cardrow"><div><b>${n0(n.intake?.kcal ?? 0)}</b><small>consumidas</small></div><div><b>${n0(P.target)}</b><small>meta do dia</small></div>
+    <div class="nu-cardrow"><div><b>${n0(n.intake?.kcal ?? 0)}</b><small>consumidas</small></div><div><b>${P.paused ? 'pausa' : n0(P.target)}</b><small>meta do dia</small></div>
       <div><b class="${left == null ? '' : left >= 0 ? 'def' : 'sup'}">${left == null ? '–' : n0(Math.abs(left))}</b><small>${left == null || left >= 0 ? 'ainda cabem' : 'acima'}</small></div>
       <div><b>${n0(n.intake?.p ?? 0)}<i> g</i></b><small>proteína${P.macros ? ` de ${P.macros.p}` : ''}</small></div></div>
   </a>`;
