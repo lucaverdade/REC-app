@@ -11,7 +11,11 @@
 // Tudo usa dados até ONTEM (o treino de hoje só conta amanhã), então o número não muda ao longo do dia.
 import { phi } from './rec.ts';
 
-export const READY_WEIGHTS = { corpo: 0.55, carga: 0.2, ontem: 0.1, sono: 0.15 } as const;
+export const READY_DEFAULT = { corpo: 0.55, carga: 0.2, ontem: 0.1, sono: 0.15 } as const;
+export type ReadyWeights = Record<keyof typeof READY_DEFAULT, number>;
+/** Pesos em uso: o padrão ou os da recalibração (30/11), definidos pelo servidor a cada pedido. */
+export let READY_WEIGHTS: ReadyWeights = { ...READY_DEFAULT };
+export function setReadyWeights(w: ReadyWeights | null) { READY_WEIGHTS = w ? { ...w } : { ...READY_DEFAULT }; }
 const CLAMP = 2.5;
 // a média ponderada de partes pouco correlacionadas encolhe a escala; K devolve a dispersão do REC (backtest de 12 meses)
 export const SPREAD = 1.3;
@@ -28,7 +32,7 @@ export function phiInv(p: number) {
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const sd = (xs: number[]) => { const m = mean(xs); return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, xs.length - 1)); };
 
-export interface ReadyPart { key: keyof typeof READY_WEIGHTS; label: string; z: number | null; detail: string; dir: 'up' | 'down' | 'flat' | null }
+export interface ReadyPart { key: keyof typeof READY_DEFAULT; label: string; z: number | null; detail: string; dir: 'up' | 'down' | 'flat' | null }
 export interface Readiness { score: number | null; parts: ReadyPart[]; cap: string | null }
 
 /**
@@ -90,13 +94,21 @@ export function readiness(rec: number | null, loads: number[], debtH: number | n
 
   // sem o corpo não há Prontidão (mesma regra do REC: traço)
   if (zBody == null) return { score: null, parts, cap: null };
+  const { score, cap } = scoreFromParts(parts, rec, READY_WEIGHTS, K);
+  return { score, parts, cap };
+}
+
+/** Prontidão a partir das partes (z) com um conjunto de pesos: usada também na recalibração. */
+export function scoreFromParts(parts: { key: keyof typeof READY_DEFAULT; z: number | null }[], rec: number | null, W: ReadyWeights, K = SPREAD) {
   let sw = 0, sz = 0;
-  for (const p of parts) if (p.z != null) { sw += READY_WEIGHTS[p.key]; sz += READY_WEIGHTS[p.key] * p.z; }
+  for (const p of parts) if (p.z != null) { sw += W[p.key]; sz += W[p.key] * p.z; }
+  if (!sw) return { score: null, cap: null };
   let score = 100 * phi((sz / sw) * K);
   let cap: string | null = null;
+  const zY = parts.find((p) => p.key === 'ontem')?.z ?? null;
   if (zY != null && zY <= -CAP_Z && score > 60) { score = 60; cap = 'Ontem foi bem acima do seu treino típico: a Prontidão fica no máximo em 60.'; }
   // o corpo manda: carga leve e descanso podem somar no máximo 15 pontos ao REC (um REC baixo com semana leve
   // costuma ser doença ou estresse, não prontidão). Para baixo não há limite.
   if (rec != null && score > rec + 15) { score = rec + 15; cap = cap ?? 'Carga leve e descanso somam no máximo 15 pontos ao REC: o corpo manda.'; }
-  return { score: Math.round(score * 10) / 10, parts, cap };
+  return { score: Math.round(score * 10) / 10, cap };
 }

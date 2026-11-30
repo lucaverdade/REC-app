@@ -15,7 +15,7 @@ import { longTrend } from '../src/longtrend.ts';
 import { dailySummary, recTrend } from '../src/daily.ts';
 import { dayHeadline } from '../src/headline.ts';
 import { strainTargetV2 } from '../src/target.ts';
-import { readiness } from '../src/readiness.ts';
+import { readiness, scoreFromParts, setReadyWeights, READY_DEFAULT, READY_WEIGHTS, type ReadyWeights } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
 import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchCaloriesRange, fetchProfileVo2, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
 import SCHEMA from './schema.sql';
@@ -75,8 +75,13 @@ async function hasTonight(env: Env, date: string) {
 
 // --- banco: cria as tabelas sozinho no primeiro acesso (sem CLI) ---
 let schemaReady = false;
+let wAt = 0;
 async function ensureSchema(env: Env) {
-  if (schemaReady) return;
+  if (schemaReady) {
+    // pesos da Prontidão (recalibração 30/11): relidos a cada minuto no máximo
+    if (Date.now() - wAt > 60e3) { wAt = Date.now(); setReadyWeights(await getSetting<ReadyWeights>(env, 'ready_weights')); }
+    return;
+  }
   const stmts = SCHEMA.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n')
     .split(';').map((x) => x.trim()).filter(Boolean);
   await env.DB.batch(stmts.map((q) => env.DB.prepare(q)));
@@ -313,6 +318,62 @@ async function monthlyCalib(env: Env, force = false) {
   const next = [...log.filter((x) => x.month !== month), snap].slice(-24);
   await setSetting(env, 'calib_log', next);
   return next;
+}
+
+// --- recalibração da Prontidão (30/11, depois da prova) ---
+// Para cada dia com "como me sinto": as 4 partes (z) da Prontidão. Busca em grade os pesos (passo 0,05; corpo ≥ 0,4,
+// porque o corpo manda) que mais acompanham as notas (Spearman). Confere em metades (dias pares × ímpares) para não
+// decorar ruído e mostra como ficaria a distribuição em 12 meses. Só recomenda com 40+ notas e ganho que se sustenta.
+async function recalibReady(env: Env) {
+  const { results: feels } = await env.DB.prepare('SELECT f.date, f.value feel, r.rec FROM feel_notes f JOIN rec_daily r ON r.date = f.date WHERE r.rec IS NOT NULL ORDER BY f.date').all<{ date: string; feel: number; rec: number }>();
+  const today = brtToday(), from = addDays(today, -365);
+  const first = feels[0]?.date ?? today, start = first < from ? first : from;
+  const loads = await dailyLoads(env, addDays(start, -400), today);
+  const li = new Map(loads.map((x, i) => [x.date, i])), L = loads.map((x) => x.load);
+  const { results: nights } = await env.DB.prepare('SELECT date, sleep_h, nap_h, sleep_start, sleep_end FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(start, -140), today).all<SleepNight>();
+  const need = (await sleepBase(env, today)).hours;
+  const debt = new Map<string, number | null>();
+  for (let x = addDays(start, -120); x <= today; x = addDays(x, 1)) debt.set(x, sleepDebt(nights, need, x));
+  const partsOn = (date: string, rec: number) => {
+    const i = li.get(date); if (i == null) return null;
+    const dh: number[] = []; for (let x = addDays(date, -120); x < date; x = addDays(x, 1)) { const v = debt.get(x); if (v != null) dh.push(v); }
+    return readiness(rec, L, debt.get(date) ?? null, dh, undefined, i - 1).parts;
+  };
+  const rows = feels.map((f) => ({ date: f.date, feel: f.feel, rec: f.rec, parts: partsOn(f.date, f.rec) })).filter((r) => r.parts) as { date: string; feel: number; rec: number; parts: ReturnType<typeof partsOn> & object }[];
+  const rhoOf = (w: ReadyWeights, rs = rows) => { const sc = rs.map((r) => scoreFromParts(r.parts, r.rec, w).score); const ok = rs.filter((_, k) => sc[k] != null); return ok.length >= 5 ? spearman(sc.filter((x) => x != null) as number[], ok.map((r) => r.feel)) : null; };
+  // grade
+  const grid: ReadyWeights[] = [];
+  for (let c = 40; c <= 85; c += 5) for (let l = 0; l <= 100 - c; l += 5) for (let o = 0; o <= 100 - c - l; o += 5) grid.push({ corpo: c / 100, carga: l / 100, ontem: o / 100, sono: (100 - c - l - o) / 100 });
+  const best = (rs: typeof rows) => { let b = { w: { ...READY_DEFAULT } as ReadyWeights, rho: rhoOf(READY_DEFAULT, rs) ?? -1 }; for (const w of grid) { const r = rhoOf(w, rs); if (r != null && r > b.rho + 1e-9) b = { w, rho: r }; } return b; };
+  const cur = READY_WEIGHTS, rhoCur = rhoOf(cur), rhoDef = rhoOf(READY_DEFAULT);
+  const all = rows.length >= 10 ? best(rows) : null;
+  // metades: ajusta numa, testa na outra (as duas direções)
+  const A = rows.filter((_, k) => k % 2 === 0), B = rows.filter((_, k) => k % 2 === 1);
+  let holdout: number | null = null;
+  if (rows.length >= 20) {
+    const bA = best(A), bB = best(B);
+    const gA = (rhoOf(bA.w, B) ?? 0) - (rhoOf(cur, B) ?? 0), gB = (rhoOf(bB.w, A) ?? 0) - (rhoOf(cur, A) ?? 0);
+    holdout = Math.round(((gA + gB) / 2) * 100) / 100;
+  }
+  // distribuição em 12 meses com os pesos propostos × atuais
+  const { results: yr } = await env.DB.prepare('SELECT date, rec FROM rec_daily WHERE date BETWEEN ?1 AND ?2 AND rec IS NOT NULL ORDER BY date').bind(from, today).all<{ date: string; rec: number }>();
+  const yrParts = yr.map((r) => ({ rec: r.rec, p: partsOn(r.date, r.rec) })).filter((x) => x.p);
+  const dist = async (w: ReadyWeights) => {
+    const v: number[] = [];
+    for (const r of yrParts) { const sc = scoreFromParts(r.p!, r.rec, w).score; if (sc != null) v.push(sc); }
+    const m = v.reduce((a, b) => a + b, 0) / (v.length || 1), sdv = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length || 1));
+    return { n: v.length, mean: Math.round(m), sd: Math.round(sdv), zones: [v.filter((x) => x <= 33).length, v.filter((x) => x > 33 && x <= 66).length, v.filter((x) => x > 66).length] };
+  };
+  const r2 = (x: number | null | undefined) => (x == null ? null : Math.round(x * 100) / 100);
+  const gain = all && rhoCur != null ? all.rho - rhoCur : null;
+  const recommend = !!all && rows.length >= 40 && gain != null && gain >= 0.05 && holdout != null && holdout > 0;
+  const custom = !!(await getSetting<ReadyWeights>(env, 'ready_weights'));
+  return {
+    n: rows.length, target: 40, custom,
+    current: { w: cur, rho: r2(rhoCur) }, standard: { w: READY_DEFAULT, rho: r2(rhoDef) },
+    best: all ? { w: all.w, rho: r2(all.rho) } : null, gain: r2(gain), holdout, recommend,
+    dist: all ? { current: await dist(cur), best: await dist(all.w) } : null,
+  };
 }
 
 // --- semana da prova (04/11): reta final — noites, sono, taper e Prontidão; aparece a partir de 28 dias ---
@@ -1616,7 +1677,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-11-30d'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-11-30e'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -1805,6 +1866,19 @@ async function handle(req: Request, env: Env): Promise<Response> {
     }
     if (url.pathname === '/api/coach-report' && req.method === 'POST') {
       try { return json(await publishCoach(env, req, 'manual')); } catch (e) { return json({ ok: false, error: e instanceof Error ? e.message : 'erro' }, 502); }
+    }
+    if (url.pathname === '/api/recalib' && req.method === 'GET') return json(await recalibReady(env));
+    if (url.pathname === '/api/recalib' && req.method === 'POST') {
+      // corpo: { w: {corpo, carga, ontem, sono} } aplica; { w: null } volta ao padrão
+      const body = await req.json<{ w: ReadyWeights | null }>().catch(() => ({ w: null }));
+      const w = body.w;
+      if (w) {
+        const ks = ['corpo', 'carga', 'ontem', 'sono'] as const, sum = ks.reduce((a, k) => a + Number(w[k] ?? NaN), 0);
+        if (ks.some((k) => !(Number(w[k]) >= 0)) || Math.abs(sum - 1) > 0.01 || w.corpo < 0.4) return json({ error: 'pesos_invalidos' }, 400);
+        await setSetting(env, 'ready_weights', Object.fromEntries(ks.map((k) => [k, Number(w[k])])));
+      } else await env.DB.prepare("DELETE FROM settings WHERE key = 'ready_weights'").run();
+      wAt = 0; setReadyWeights(w ?? null);
+      return json({ ok: true });
     }
     if (url.pathname === '/api/calibration' && req.method === 'GET') {
       const { results } = await env.DB.prepare(`SELECT f.date, f.value feel, r.rec, r.z_hrv, r.z_sleep, r.z_rhr, r.z_resp, r.z_stress

@@ -375,9 +375,37 @@ async function calibSec(box, api) {
       <p class="note">Sinal que mais acompanha a sua nota: ${d.signals.filter((x) => x.rho != null).sort((a, b) => b.rho - a.rho).slice(0, 2).map((x) => `${SN[x.k]} (${nf(x.rho, 2)})`).join(', ') || '–'}.</p>` : ''}
     ${d.withRec >= 15 && d.ready?.rho != null ? `<p class="note">Prontidão × como me sinto: concordância <b>${nf(d.ready.rho, 2)}</b> (${d.ready.n} dias)${d.rho != null ? `; o REC sozinho: ${nf(d.rho, 2)}` : ''}. Se a Prontidão ficar abaixo do REC, os pesos da carga e do sono precisam de ajuste.</p>` : ''}
     ${calibLogHtml(bt?.log ?? [])}
+    <div id="recal"></div>
     <div id="bbrec"></div>
-    <p class="note">${d.enough ? 'Já dá para calibrar: ajustar os pesos do REC para seguir melhor como você se sente.' : 'Marque a nota "como me sinto" na aba Hoje todo dia. Com 40 notas dá para ajustar os pesos e limites do REC (planejado para depois de Aracaju).'}</p>`;
+    <p class="note">${d.enough ? 'Já dá para calibrar: ajustar os pesos do REC para seguir melhor como você se sente.' : 'Marque a nota "como me sinto" na aba Hoje todo dia. Com 40 notas a recalibração da Prontidão (acima) passa a poder ser aplicada.'}</p>`;
   bbRecSec(sec, api);
+  recalSec(sec, api);
+}
+
+// Recalibração da Prontidão (30/11, depois da prova): pesos que mais acompanham "como me sinto", conferidos em metades
+async function recalSec(sec, api) {
+  const el = sec.querySelector('#recal'); if (!el) return;
+  let d; try { d = await api('/api/recalib'); } catch { el.innerHTML = ''; return; }
+  const K = [['corpo', 'Corpo (REC)'], ['carga', 'Carga de 7 dias'], ['ontem', 'Treino de ontem'], ['sono', 'Sono acumulado']];
+  const pc = (x) => `${Math.round(x * 100)}%`;
+  const head = '<h3 class="cal-h">Recalibrar a Prontidão</h3>';
+  if (!d.best) { el.innerHTML = `${head}<p class="empty">Com 10 notas "como me sinto" aparece a primeira prévia (agora: ${d.n}).</p>`; return; }
+  const same = K.every(([k]) => Math.abs(d.best.w[k] - d.current.w[k]) < 0.001);
+  const why = d.recommend ? 'Os pesos novos acompanham melhor como você se sente e o ganho se repete nas duas metades dos dias.'
+    : same ? 'Os pesos atuais já são os que mais acompanham as suas notas.'
+    : d.n < d.target ? `Ainda é prévia: com ${d.target} notas (agora ${d.n}) dá para confiar no ajuste.`
+    : (d.gain ?? 0) < 0.05 ? 'O ganho é pequeno demais para mudar.' : 'O ganho não se repete quando separo os dias em duas metades: seria ajustar ao acaso.';
+  const dz = (x) => `média ${x.mean} · variação ${x.sd} · faixas ${x.zones.map((z) => Math.round((z / Math.max(1, x.n)) * 100)).join(' / ')}%`;
+  el.innerHTML = `${head}
+    <p class="bb-ans">${esc(why)}</p>
+    <ul class="rc-w">${K.map(([k, l]) => `<li><span>${l}</span><b>${pc(d.current.w[k])}</b><i>→</i><b>${pc(d.best.w[k])}</b></li>`).join('')}</ul>
+    <p class="note">Concordância com a nota: <b>${d.current.rho == null ? '–' : nf(d.current.rho, 2)}</b> hoje → <b>${nf(d.best.rho, 2)}</b> com os pesos novos (${d.n} dias)${d.holdout != null ? `; em metades separadas, ganho de ${d.holdout > 0 ? '+' : ''}${nf(d.holdout, 2)}` : ''}.</p>
+    ${d.dist ? `<p class="note">12 meses: agora ${dz(d.dist.current)}; com os novos ${dz(d.dist.best)} (vermelho / amarelo / verde).</p>` : ''}
+    <div class="rc-act">${!same ? `<button type="button" class="btn" id="rc-apply" ${d.recommend ? '' : 'disabled'}>Aplicar estes pesos</button>` : ''}${d.custom ? '<button type="button" class="btn ghost" id="rc-reset">Voltar ao padrão (55/20/10/15)</button>' : ''}</div>
+    <p class="note">O REC continua com os pesos da especificação (HRV 2, FC 1, sono 1,5, respiração 0,7, estresse 0,5); aqui muda só a Prontidão. Aplicar refaz a Prontidão de todos os dias, e dá para voltar ao padrão a qualquer hora.</p>`;
+  const post = async (w) => { await api('/api/recalib', { method: 'POST', body: JSON.stringify({ w }) }); recalSec(sec, api); };
+  el.querySelector('#rc-apply')?.addEventListener('click', () => post(d.best.w));
+  el.querySelector('#rc-reset')?.addEventListener('click', () => post(null));
 }
 
 // Body Battery × REC (30/11): a mesma história? Correlação, mesma faixa, dias que discordam e as duas linhas
