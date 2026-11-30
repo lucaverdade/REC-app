@@ -56,6 +56,7 @@ Lista viva do que o Luca pediu para depois.
 - [x] **Coerência das leituras** (04/11): status de treino só diz "corpo cansado" com duas confirmações (HRV + recuperação de 7 dias); respostas das abas citam os sinais de apoio; tabela "qual leitura responde o quê" no Guia (8.0).
 - [x] **Completar treinos (12 meses)** (04/11): Garmin → Completar treinos troca as linhas do CSV pelas da API (sem duplicar), em janelas de 31 dias. **Pendente: o Luca rodar (antes de recalcular zonas).**
 - **Decidido 30/11:** as marcações do registro (noite, dia, recuperação) **não entram no cálculo do REC** — variável demais. Seguem só como correlação em Corpo → O que mexe no meu REC.
+- [x] **Recalibração da Prontidão (30/11)**: Ajustes → O REC acerta? → Recalibrar a Prontidão. Grade de pesos (corpo ≥ 40%) contra "como me sinto", conferida em metades; só libera "Aplicar" com 40+ notas e ganho que se repete. REC segue com os pesos da especificação.
 - [ ] **Calibrar e testar sempre (pedido do Luca, contínuo)**: toda mudança de métrica roda backtest de 12 meses (média, DP, zonas, maiores diferenças) antes de subir; conferir REC e Prontidão × "Como me sinto" todo mês; recalibrar pesos depois da prova.
 - [x] **Cor da Prontidão** (04/11): opção C3, arco cheio com cor contínua brasa → rosa-claro → lavanda → azul → gelo; o número leva a mesma cor. Tendências → Corpo → "O REC acerta?" agora mostra também Prontidão × como me sinto.
 - [x] **Visual v3.1** (05/11): transições entre telas (detalhe entra da direita, voltar da esquerda, abas com fade), esqueleto brilhante no lugar de "Carregando…", cartões sem aninhamento, estresse acumulado em grade, Ajustes → Personalizar o Hoje (mostrar/ocultar e ordem). Plano: campo `esforco` (escala v3) substitui `strain`.
@@ -82,7 +83,7 @@ Lista viva do que o Luca pediu para depois.
 - [ ] Resumo diário publicado no repositório para o chat de treino ler (chave do GitHub só para esse arquivo, em segredo no servidor).
 - [ ] Experimentos: testar um hábito por 2 semanas e comparar REC/HRV/sono antes × durante.
 - [ ] Dia da prova ao vivo: linha do tempo da manhã, plano por etapa e carbo por hora.
-- [ ] Relatório da prova (multiesporte da Garmin: etapas e transições × plano) e dias até o REC/HRV voltarem à base.
+- [x] Relatório da prova (30/11): etapas e transições com segundos; por etapa, o FIT do relógio × regras do `prova.json` (janela inicial, faixa e teto de FC, ritmo/velocidade, meta de tempo), metades, eficiência e parciais; dias até REC/HRV voltarem à base.
 - [ ] Planejador da temporada (provas, fases e Fitness-alvo por data) — 2027.
 - [ ] Retrospectiva da temporada em story (horas, km, recordes, evolução) — dezembro.
 - [ ] Segurança: Cloudflare Access (login por e-mail) antes de widget/atalhos.
@@ -99,7 +100,8 @@ Objetivo: o chat de treino (o outro, que já está treinado) lê os dados do Luc
 - [ ] Uma segunda pessoa usar o REC com os dados dela: login separado, dados separados por pessoa no banco, conexão com o Garmin dela (a chave pessoal é individual: ela precisaria da própria chave, ou o caminho Intervals.icu), plano/treinos dela e o envio para o relógio dela. Bases (120 dias) e calibração por pessoa. Antes: decidir hospedagem (mesmo Worker com várias contas × uma cópia separada) e privacidade (LGPD, dados de saúde de outra pessoa).
 
 ## Fases da temporada na aba Treino (pedido 24/11) — feito 30/11
-- [x] Treino → Temporada + linha no topo da Semana; formato em `Formato_Plano.md`. **Falta: o chat de treino publicar `web/plan/temporada.json`.** Ainda não ligado: Strain esperado por fase e a frase do dia citando a fase.
+- [x] Treino → Temporada + linha no topo da Semana; formato em `Formato_Plano.md`. **Falta: o chat de treino publicar `web/plan/temporada.json`.**
+- [x] (30/11) Strain esperado por fase (faixa sobre a semana normal ou `strain` no arquivo) no mapa, no topo e em cada fase; frase do dia cita a fase (recuperação/transição/polimento) e avisa semana acima da faixa.
 
 ### (pedido original)
 Hoje o app só mostra a fase da semana ("Polimento, semana 1 de 2", vinda do plano). Ideia: ver o caminho inteiro até a prova.

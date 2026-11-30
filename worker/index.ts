@@ -1117,6 +1117,18 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   const lastSync = await env.DB.prepare('SELECT at, status, detail FROM sync_log ORDER BY id DESC LIMIT 1').first();
   const ln = await loadOn(env, date);
   const phase = req ? (await readPlan(env, req, mondayOf(date)))?.fase ?? null : null;
+  // fase da temporada para a frase do dia (30/11)
+  let seasonNow: { tipo: string; name: string; weekStrain: number | null; band: [number, number] | null } | null = null;
+  if (req) {
+    try {
+      const sp = (await seasonPayload(env, req)).season;
+      const ph = sp?.phases.find((p) => date >= p.inicio && date <= p.fim);
+      if (ph) {
+        const wk = sp!.weeks.find((w) => w.monday === mondayOf(date));
+        seasonNow = { tipo: ph.tipo, name: PHASE_NAME[ph.tipo] ?? ph.tipo, weekStrain: wk?.strain ?? null, band: ph.band };
+      }
+    } catch { /* sem temporada */ }
+  }
   const tomorrow = req ? await (async () => {
     const t = addDays(date, 1), pl = await readPlan(env, req, mondayOf(t));
     if (!pl) return null;
@@ -1196,7 +1208,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       const hl = dayHeadline({
         date, ready: ready.score, rec: recR, parts: ready.parts, trend, planned, target: target?.target ?? null,
         sleepH: lastNight?.sleep_h ?? null, sleepBase: sb.hours, debtH: debt, raceDays: daysBetween(date, RACE.date),
-        illness: illnessNow, hasWeekPlan,
+        illness: illnessNow, hasWeekPlan, phase: seasonNow,
       });
       return { summary: hl?.title ?? dailySummary(recR, ln.zone?.key ?? null), why: hl?.why ?? [], trend, target };
     })(),
@@ -1677,7 +1689,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-11-30e'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-11-30f'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2163,25 +2175,41 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
 // ---------- Temporada (30/11): fases até a prova-alvo, publicadas pelo chat de treino em plan/temporada.json ----------
 const SEASON_TYPES = new Set(['base', 'forca', 'construcao', 'especifico', 'polimento', 'prova', 'recuperacao', 'transicao']);
-interface SeasonFile { prova?: { nome?: string; data?: string }; fases?: { tipo?: string; nome?: string; inicio?: string; semanas?: number; objetivo?: string }[]; atualizado?: string }
+interface SeasonFile { prova?: { nome?: string; data?: string }; fases?: { tipo?: string; nome?: string; inicio?: string; semanas?: number; objetivo?: string; strain?: number[] }[]; atualizado?: string }
+// Strain semanal esperado por tipo de fase (30/11), como fração da SUA semana normal (mediana das 26 semanas antes da
+// temporada). O chat de treino pode fixar a faixa da fase com "strain": [mín, máx].
+const PHASE_LOAD: Record<string, [number, number]> = {
+  recuperacao: [0.25, 0.55], transicao: [0.3, 0.7], base: [0.7, 1.0], forca: [0.6, 0.9],
+  construcao: [0.9, 1.2], especifico: [0.9, 1.15], polimento: [0.5, 0.75], prova: [0.4, 0.7],
+};
+const PHASE_NAME: Record<string, string> = { base: 'base', forca: 'força', construcao: 'construção', especifico: 'específico', polimento: 'polimento', prova: 'prova', recuperacao: 'recuperação', transicao: 'transição' };
 async function seasonPayload(env: Env, req: Request) {
   let f: SeasonFile | null = null;
   try { const r = await env.ASSETS.fetch(new Request(new URL('/plan/temporada.json', req.url))); if (r.ok) f = await r.json(); } catch { /* sem arquivo */ }
   const today = brtToday();
   if (!f || !Array.isArray(f.fases) || !f.fases.length) return { today, season: null };
   // fases em ordem; início = segunda informada ou logo depois da fase anterior
-  const phases: { tipo: string; nome: string; inicio: string; semanas: number; fim: string; objetivo: string | null }[] = [];
+  const phases: { tipo: string; nome: string; inicio: string; semanas: number; fim: string; objetivo: string | null; fix: [number, number] | null; band: [number, number] | null }[] = [];
   let cursor: string | null = null;
   for (const x of f.fases) {
     const tipo = SEASON_TYPES.has(String(x.tipo)) ? String(x.tipo) : 'construcao';
     const inicio = isDate(x.inicio ?? null) ? mondayOf(x.inicio as string) : cursor; if (!inicio) continue;
     const semanas = Math.max(1, Math.min(52, Math.round(Number(x.semanas) || 1)));
     const fim = addDays(inicio, 7 * semanas - 1);
-    phases.push({ tipo, nome: String(x.nome ?? '').slice(0, 60) || tipo, inicio, semanas, fim, objetivo: x.objetivo ? String(x.objetivo).slice(0, 200) : null });
+    const fix = Array.isArray(x.strain) && x.strain.length === 2 && x.strain.every((v) => Number(v) >= 0) ? [Number(x.strain[0]), Number(x.strain[1])].sort((p, q) => p - q) as [number, number] : null;
+    phases.push({ tipo, nome: String(x.nome ?? '').slice(0, 60) || tipo, inicio, semanas, fim, objetivo: x.objetivo ? String(x.objetivo).slice(0, 200) : null, fix, band: null });
     cursor = addDays(fim, 1);
   }
   if (!phases.length) return { today, season: null };
   const start = phases[0].inicio, end = phases.at(-1)!.fim;
+  // semana normal: mediana do Strain das 26 semanas completas antes da temporada (semanas zeradas fora)
+  const { results: prev } = await env.DB.prepare(
+    `SELECT date(date, '-' || ((CAST(strftime('%w', date) AS INTEGER) + 6) % 7) || ' days') wk, SUM(COALESCE(${STRAIN_SQL}, 0)) st
+     FROM activities WHERE date BETWEEN ?1 AND ?2 GROUP BY wk`,
+  ).bind(addDays(start, -7 * 26), addDays(start, -1)).all<{ wk: string; st: number }>();
+  const pv = prev.map((r) => r.st).filter((v) => v > 0).sort((a, b) => a - b);
+  const normal = pv.length >= 6 ? pv[Math.floor(pv.length / 2)] : null;
+  for (const p of phases) { const f = PHASE_LOAD[p.tipo]; p.band = p.fix ?? (normal && f ? [Math.round(normal * f[0]), Math.round(normal * f[1])] : null); }
   // carga feita por semana (Strain e horas), para comparar com o que cada fase pede
   const { results } = await env.DB.prepare(
     `SELECT date(date, '-' || ((CAST(strftime('%w', date) AS INTEGER) + 6) % 7) || ' days') wk, SUM(COALESCE(${STRAIN_SQL}, 0)) st, SUM(min) / 60.0 h
@@ -2198,7 +2226,7 @@ async function seasonPayload(env: Env, req: Request) {
     today, updated: f.atualizado ?? null,
     season: {
       race: raceDate ? { name: f.prova?.nome ?? 'Prova', date: raceDate, days: daysBetween(today, raceDate) } : null,
-      start, end, phases, weeks,
+      start, end, phases: phases.map(({ fix, ...p }) => ({ ...p, fixed: !!fix })), weeks, normal: normal == null ? null : Math.round(normal),
       current: cur ? { index: curIdx, week: Math.floor(daysBetween(cur.inicio, today) / 7) + 1, of: cur.semanas, left: Math.ceil((daysBetween(today, cur.fim) + 1) / 7) } : null,
       status: today < start ? 'antes' : today > end ? 'depois' : 'em_curso',
     },

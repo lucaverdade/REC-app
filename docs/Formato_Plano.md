@@ -111,4 +111,6 @@ O mapa das fases da temporada. **Sem prova-alvo obrigatória (30/11):** o Luca d
 - `tipo`: `base`, `forca`, `construcao`, `especifico`, `polimento`, `prova`, `recuperacao` ou `transicao` (define a cor e a explicação no app).
 - `inicio` só é obrigatório na primeira fase (uma segunda-feira); as outras começam logo depois da anterior. Pode repetir `inicio` para forçar uma data.
 - `semanas`: inteiro de 1 a 52. `nome` e `objetivo` são opcionais (o nome padrão é o do tipo).
+- `strain` (opcional): `[mín, máx]` do Strain semanal esperado na fase. Sem ele, o app usa a faixa padrão do tipo sobre a semana normal do Luca (mediana das 26 semanas antes da temporada): recuperação 25–55%, transição 30–70%, base 70–100%, força 60–90%, construção 90–120%, específico 90–115%, polimento 50–75%, prova 40–70%.
+- O app usa a fase em Treino → Temporada (faixa esperada × feito por semana) e na frase do dia: em recuperação, transição e polimento o título lembra a fase quando o corpo está bem, e uma semana acima da faixa aparece no porquê.
 - Mudou o plano? Reescreva o arquivo inteiro; o app relê.

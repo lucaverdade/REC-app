@@ -18,7 +18,16 @@ export interface HeadlineIn {
   raceDays: number;
   illness: boolean;
   hasWeekPlan: boolean; // existe plano para a semana (sem sessão hoje = folga)
+  /** fase da temporada (30/11): tipo, nome curto e o Strain da semana até agora × a faixa esperada */
+  phase?: { tipo: string; name: string; weekStrain: number | null; band: [number, number] | null } | null;
 }
+
+// fases em que "pode ir forte" contradiz o plano: o título lembra a fase quando o corpo está bem
+const CALM: Record<string, string[]> = {
+  recuperacao: ['Corpo em ordem; a fase ainda é de recuperação.', 'Bem, mas ainda em recuperação.'],
+  transicao: ['Corpo em ordem; fase livre.', 'Bem, sem compromisso com carga.'],
+  polimento: ['Pronto; só o que o polimento pede.', 'Corpo pronto, polimento segue.'],
+};
 
 const pick = <T>(xs: T[], seed: string) => { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return xs[h % xs.length]; };
 
@@ -81,7 +90,9 @@ export function dayHeadline(i: HeadlineIn): { title: string; why: string[] } | n
 
   const key = i.planned.some((p) => p.chave), hasPlan = i.planned.length > 0;
   const sit: Sit = key ? 'chave' : hasPlan ? 'treino' : i.hasWeekPlan ? 'folga' : 'sem_plano';
-  const title = pick(TITLES[band(v)][sit], seed + sit);
+  const ph = i.phase ?? null;
+  const calm = ph && CALM[ph.tipo] && (band(v) === 'alta' || band(v) === 'boa') && sit !== 'folga' && sit !== 'chave';
+  const title = calm ? pick(CALM[ph!.tipo], seed + 'ph') : pick(TITLES[band(v)][sit], seed + sit);
 
   // uma linha curta: o que mais puxou (para baixo nas faixas baixas, para cima nas altas) + mais um se também pesa
   const parts = i.parts.filter((p) => p.z != null);
@@ -92,7 +103,12 @@ export function dayHeadline(i: HeadlineIn): { title: string; why: string[] } | n
   if (main && Math.abs(main.z as number) >= 0.4) { const b = bit(main, seed + 'r'); if (b) bits.push(b); }
   const second = parts.filter((p) => p !== main && (p.z as number) <= -1 && (main?.z as number) < 0).sort((a, b) => (a.z as number) - (b.z as number))[0];
   if (second) { const b = bit(second, seed + 's'); if (b) bits.push(b); }
+  // fase: semana acima do esperado entra na frente; nas fases calmas, o nome da fase completa a linha
+  const over = ph?.band && ph.weekStrain != null && ph.weekStrain > ph.band[1];
+  if (over) { const keep = bits.filter((b) => !/semana|carga/.test(b)); bits.length = 0; bits.push(`semana acima do esperado para a ${ph!.name}`, ...keep); }
+  if (bits.length > 2) bits.length = 2;
   if (bits.length < 2 && i.trend && i.trend.dir !== 'flat' && i.trend.days >= 3) bits.push(i.trend.dir === 'up' ? 'REC subindo' : 'REC em queda');
+  if (!over && !calm && ph && CALM[ph.tipo] && bits.length < 2) bits.push(`fase de ${ph.name}`);
   const why = bits.length ? [sentence(bits)] : [];
   if (i.target != null && sit !== 'folga') why.push(`Meta de Strain: ${i.target}.`);
   return { title, why };

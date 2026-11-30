@@ -23,4 +23,11 @@ ok(dayHeadline({ ...base, raceDays: 1 })!.title === 'Véspera da prova.', 'vésp
 ok(dayHeadline({ ...base, illness: true })!.why.length === 0, 'doença');
 ok(dayHeadline({ ...base, ready: 32 })!.why.every((w) => !/\d/.test(w) || /^Meta/.test(w)), 'sem números no porquê');
 ok(dayHeadline({ ...base, ready: null, rec: null }) === null, 'sem dados');
+const good = base.parts.map((p) => ({ ...p, z: 0.8 }));
+const h5 = show('recuperação, corpo bem', { ready: 85, parts: good, planned: [{ label: 'Corrida', strain: 40 }], phase: { tipo: 'recuperacao', name: 'recuperação', weekStrain: 30, band: [80, 170] } });
+ok(/recuperação/.test(h5.title), 'fase calma no título');
+const h6 = show('recuperação, semana acima', { ready: 55, planned: [{ label: 'Corrida', strain: 40 }], phase: { tipo: 'recuperacao', name: 'recuperação', weekStrain: 220, band: [80, 170] } });
+ok(/acima do esperado para a recuperação/.test(h6.why[0]), 'semana acima da fase');
+const h7 = show('construção, normal', { ready: 70, phase: { tipo: 'construcao', name: 'construção', weekStrain: 200, band: [300, 400] } });
+ok(!/construção/.test(h7.title + h7.why.join(' ')), 'fase normal não aparece');
 console.log(fail ? `headline: ${fail} falha(s)` : 'headline OK'); if (fail) process.exit(1);
