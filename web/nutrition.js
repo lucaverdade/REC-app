@@ -31,7 +31,7 @@ export function parseMeal(text) {
   return { name: /kcal|prote|carbo|gord/i.test(name) ? '' : name, kcal, p, c, g };
 }
 
-let navDate = null;
+let navDate = null, refreshed = false;
 export async function renderNutrition(screen, api, date) {
   navDate = date || navDate || todayIso();
   const d0 = navDate, isToday = d0 === todayIso();
@@ -42,6 +42,12 @@ export async function renderNutrition(screen, api, date) {
   screen.querySelectorAll('[data-dn]').forEach((b) => b.addEventListener('click', () => { navDate = addD(d0, Number(b.dataset.dn)); if (navDate > todayIso()) navDate = todayIso(); renderNutrition(screen, api, navDate); }));
   let d; try { d = await api(`/api/nutrition?date=${d0}`); } catch (e) { screen.querySelector('#nu').innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
   draw(screen, api, d, isToday);
+  // hoje: pede o gasto atualizado à Garmin e redesenha se mudou
+  if (isToday && !refreshed) {
+    refreshed = true;
+    try { const r = await api('/api/refresh?auto=1', { method: 'POST' }); if (r?.changed && location.hash.startsWith('#nutricao')) { const d2 = await api(`/api/nutrition?date=${d0}`); draw(screen, api, d2, isToday); } } catch {}
+    setTimeout(() => { refreshed = false; }, 5 * 60e3);
+  }
 }
 
 function draw(screen, api, d, isToday) {
@@ -52,18 +58,29 @@ function draw(screen, api, d, isToday) {
   const kc = (x) => (x ?? 0);
   const macroK = d.intake ? { p: kc(d.intake.p) * 4, c: kc(d.intake.c) * 4, g: kc(d.intake.g) * 9 } : null, mk = macroK ? macroK.p + macroK.c + macroK.g || 1 : 1;
   const W = d.weight;
+  const P = d.plan ?? {}, G = P.goal ?? { mode: 'manter', delta: 0 };
+  const left = P.left, tgt = P.target;
+  const GL = { deficit: 'Déficit', manter: 'Manter', superavit: 'Superávit' };
+  const PH = { base: 'base', forca: 'força', construcao: 'construção', especifico: 'específico', polimento: 'polimento', prova: 'prova', recuperacao: 'recuperação', transicao: 'transição' };
+  const sugTxt = P.phase ? (P.suggest === 'deficit' ? `Fase de ${PH[P.phase.tipo] ?? P.phase.tipo}: intensidade baixa, dá para um déficit leve (−300 a −500).` : `Fase de ${PH[P.phase.tipo] ?? P.phase.tipo}: melhor comer o que gasta para treinar bem.`) : null;
+  const mb = (k, l, c) => { const has = d.intake?.[k] ?? 0, t = P.macros?.[k]; const f = t ? Math.min(1, has / t) : 0;
+    return `<div style="--c:${c}"><small>${l}</small><b>${n0(has)}<i> g</i></b><span class="nu-mbar"><i style="--w:${(f * 100).toFixed(0)}%"></i></span><span>${t != null ? `de ${n0(t)} g` : ''}</span><span class="nu-left">${t != null ? (t - has > 0 ? `faltam ${n0(t - has)}` : 'meta batida') : ''}</span></div>`; };
   box.innerHTML = `
-    <section class="dhero nu-hero">${heroRing({ frac: out ? inK / out : 0, text: n0(inK), count: Math.round(inK), stops: ['#ff8a4c80', C_IN], size: 'md', empty: !d.intake,
-      sub: `kcal consumidas${out != null ? ` · ${n0(out)} gastas` : ''}` })}
-      <p class="nu-bal ${bal == null ? '' : bal < 0 ? 'def' : 'sup'}">${esc(balTxt)}${isToday && bal != null ? ' até agora' : ''}</p>
-      ${d.burn ? `<p class="nu-burn">Gasto (Garmin): basal ${n0(d.burn.bmr)} + ativas ${n0(d.burn.active)}${isToday ? ' · o dia ainda não acabou' : ''}</p>` : ''}
+    <section class="dhero nu-hero">${heroRing({ frac: tgt ? inK / tgt : 0, text: left == null ? n0(inK) : n0(Math.abs(left)), count: left == null ? Math.round(inK) : Math.round(Math.abs(left)), stops: ['#ff8a4c80', C_IN], size: 'md',
+      sub: left == null ? 'kcal consumidas' : left >= 0 ? `kcal ainda cabem${isToday ? ' hoje' : ''}` : 'kcal acima da meta' })}
+      <p class="nu-bal">${n0(inK)} de ${n0(tgt)} kcal · ${esc(GL[G.mode])}${G.delta ? ` de ${n0(Math.abs(G.delta))}` : ''}</p>
+      ${P.projected != null ? `<p class="nu-burn">${P.isToday ? 'Gasto previsto do dia' : 'Gasto do dia'} <b>${n0(P.projected)}</b>${P.isToday && P.bmrDay != null ? ` = basal ${n0(P.bmrDay)} + ativas até agora ${n0(P.activeNow)}${P.plannedLeft ? ` + treino que falta ${n0(P.plannedLeft)}` : ''}${P.neatLeft ? ` + resto do dia ${n0(P.neatLeft)}` : ''}` : ''}</p>` : '<p class="nu-burn">O gasto ainda não chegou da Garmin.</p>'}
+    </section>
+
+    <section class="card">${cardHead('trend', 'Objetivo', { color: C_IN })}
+      <div class="seg nu-goal">${['deficit', 'manter', 'superavit'].map((k) => `<button type="button" data-goal="${k}" aria-selected="${G.mode === k}">${GL[k]}${P.suggest === k ? ' ·' : ''}</button>`).join('')}</div>
+      ${G.mode !== 'manter' ? `<div class="nu-delta"><button type="button" data-dd="-50" aria-label="Menos">−</button><span>${G.delta > 0 ? '+' : '−'}${n0(Math.abs(G.delta))} kcal por dia</span><button type="button" data-dd="50" aria-label="Mais">+</button></div>` : ''}
+      ${sugTxt ? `<p class="note">${esc(sugTxt)}</p>` : ''}
     </section>
 
     <section class="card">${cardHead('fork', 'Macros', { color: C_IN })}
-      ${d.intake ? `<div class="nu-macro">${[['p', 'Proteína', C_P], ['c', 'Carbo', C_C], ['g', 'Gordura', C_G]].map(([k, l, c]) => `<div style="--c:${c}"><small>${l}</small><b>${n0(d.intake[k])}<i> g</i></b><span>${Math.round((macroK[k] / mk) * 100)}%</span></div>`).join('')}</div>
-        <div class="nu-split">${[['p', C_P], ['c', C_C], ['g', C_G]].map(([k, c]) => `<i style="flex:${macroK[k] || 0.001};background:${c}"></i>`).join('')}</div>
-        ${d.protein?.perKg != null ? `<p class="note">Proteína: ${n1(d.protein.perKg)} g por kg de peso (referência comum para quem treina: 1,6 g/kg ≈ ${d.protein.ref} g).</p>` : ''}`
-      : '<p class="empty">Nenhuma refeição registrada neste dia.</p>'}
+      <div class="nu-macro">${mb('p', 'Proteína', C_P)}${mb('c', 'Carbo', C_C)}${mb('g', 'Gordura', C_G)}</div>
+      ${P.macros ? `<p class="note">Metas do dia pela sua meta de kcal: proteína ${G.mode === 'deficit' ? '2' : '1,8'} g/kg, gordura 0,9 g/kg e o resto em carbo.${!d.weight.last ? '' : ` Peso usado: ${n1(d.weight.last.kg)} kg.`}</p>` : '<p class="note">Registre o peso para o app calcular as metas de macros.</p>'}
     </section>
 
     <section class="card">${cardHead('fork', 'Refeições', { color: C_IN, right: d.meals.length ? `${d.meals.length}` : '' })}
@@ -92,6 +109,11 @@ function draw(screen, api, d, isToday) {
       <p class="note">Pese de manhã, em jejum, a cada 2–4 dias. A linha é a média de 7 dias, que tira a variação de água.</p>
     </section>`;
   animateRings(box); countUp(box);
+
+  // objetivo do dia: déficit, manter ou superávit (guardado no servidor)
+  const setGoal = async (mode, delta) => { try { await api('/api/nutrition/goal', { method: 'POST', body: JSON.stringify({ mode, delta }) }); renderNutrition(screen, api, d.date); } catch {} };
+  box.querySelectorAll('[data-goal]').forEach((b) => b.addEventListener('click', () => setGoal(b.dataset.goal, b.dataset.goal === G.mode ? G.delta : undefined)));
+  box.querySelectorAll('[data-dd]').forEach((b) => b.addEventListener('click', () => { const m = Math.max(100, Math.abs(G.delta) + Number(b.dataset.dd)); setGoal(G.mode, m); }));
 
   // formulário de refeição: colar a resposta da IA ou digitar
   const form = box.querySelector('.nu-form');
@@ -162,11 +184,11 @@ function weightChart(s) {
 /** Linha do Hoje: consumido × gasto e proteína, com atalho para registrar. */
 export function nutritionCardHtml(n) {
   if (!n) return '';
-  const bal = n.balance;
+  const P = n.plan ?? {}, left = P.left;
   return `<a class="card nu-card" href="#nutricao">
     ${cardHead('fork', 'Nutrição', { color: C_IN, right: '›' })}
-    <div class="nu-cardrow"><div><b>${n0(n.intake?.kcal ?? 0)}</b><small>consumidas</small></div><div><b>${n0(n.burn?.total)}</b><small>gastas</small></div>
-      <div><b class="${bal == null ? '' : bal < 0 ? 'def' : 'sup'}">${bal == null ? '–' : `${bal < 0 ? '−' : '+'}${n0(Math.abs(bal))}`}</b><small>${bal == null ? 'saldo' : bal < 0 ? 'déficit' : 'superávit'}</small></div>
-      <div><b>${n0(n.intake?.p)}<i> g</i></b><small>proteína</small></div></div>
+    <div class="nu-cardrow"><div><b>${n0(n.intake?.kcal ?? 0)}</b><small>consumidas</small></div><div><b>${n0(P.target)}</b><small>meta do dia</small></div>
+      <div><b class="${left == null ? '' : left >= 0 ? 'def' : 'sup'}">${left == null ? '–' : n0(Math.abs(left))}</b><small>${left == null || left >= 0 ? 'ainda cabem' : 'acima'}</small></div>
+      <div><b>${n0(n.intake?.p ?? 0)}<i> g</i></b><small>proteína${P.macros ? ` de ${P.macros.p}` : ''}</small></div></div>
   </a>`;
 }

@@ -399,3 +399,10 @@ export async function probeGarmin(env: GarminEnv, date: string, from: string) {
   if (fa) out.idade_fitness = { campos: keys(fa).slice(0, 20), componentes: keys(fa.components), vo2: findNum(fa.components, (k) => /vo2/i.test(k)) };
   return out;
 }
+
+/** Gasto do dia até agora (30/11): só o resumo diário de um dia (1 chamada), para a Nutrição acompanhar ao longo do dia. */
+export async function fetchDayCalories(env: GarminEnv, date: string) {
+  const j = await get(env, '/usersummary-service/v2/dailysummaries', { startDate: date, endDate: date });
+  const s = parseDailySummaries(j).get(date);
+  return s ? { total: s.kcal_total, active: s.kcal_active, bmr: s.kcal_bmr } : null;
+}

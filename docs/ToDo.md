@@ -111,6 +111,7 @@ Hoje o app só mostra a fase da semana ("Polimento, semana 1 de 2", vinda do pla
 
 ## Nutrição: calorias, macros e peso — feito 30/11
 - [x] Tela Nutrição (cartão no Hoje → `#nutricao`): gasto do dia da Garmin (basal + ativas, colunas novas em daily_metrics) × refeições; refeição entra colando a linha da IA ("Nome | kcal | P g | C g | G g", botão "Copiar pedido para a IA") ou digitando; macros e % das kcal; proteína por kg; saldo dos últimos 7 dias; peso com média de 7 dias, variação em ~4 semanas e percepção (secando/estável/engordando). Sem metas agressivas.
+- [x] v2 (30/11): gasto do dia atualizado ao abrir o app/a Nutrição (resumo diário da Garmin na rotina leve); gasto previsto = basal (mediana 14 dias) + ativas até agora + treino do plano que falta (kcal/min típico da modalidade) + resto do dia (ativo fora de treino × horas acordado que faltam); objetivo Déficit/Manter/Superávit com ajuste de 50 em 50 kcal (guardado no servidor); meta do dia e quanto ainda cabe; metas de macros (proteína 1,8 g/kg, 2 no déficit; gordura 0,9 g/kg; resto carbo); sugestão pela fase da temporada (base/força/transição → déficit leve; demais → manter).
 - [ ] Depois: atalho do iPhone para mandar a refeição direto; peso da balança Garmin se vier pela API; cruzar déficit × REC do dia seguinte.
 
 ### (ideia original, 16/11)

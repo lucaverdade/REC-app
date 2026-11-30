@@ -1893,3 +1893,12 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .sv-steps { margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--text-2); }
 .sv-steps b { color: var(--text); word-break: break-all; }
 .sv-st { margin: 0 0 8px; }
+/* Nutrição v2: objetivo e metas de macros */
+.nu-goal { margin: 4px 0 8px; }
+.nu-delta { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 6px; font: 500 15px var(--font-display); font-variant-numeric: tabular-nums; }
+.nu-delta button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: none; color: var(--text); font-size: 18px; }
+.nu-burn b { color: var(--text); font-weight: 600; }
+.nu-mbar { display: block; height: 4px; border-radius: 2px; margin: 6px 0 4px; background: color-mix(in srgb, var(--c) 18%, transparent); position: relative; overflow: hidden; }
+.nu-mbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--c); border-radius: 2px; animation: grow .9s .3s cubic-bezier(.2, .8, .2, 1) forwards; }
+.nu-macro b i { font-size: 12px; }
+.nu-macro span { display: block; } .nu-left { color: var(--text) !important; font-size: 12.5px; }

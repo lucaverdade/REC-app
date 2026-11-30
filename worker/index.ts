@@ -17,7 +17,7 @@ import { dayHeadline } from '../src/headline.ts';
 import { strainTargetV2 } from '../src/target.ts';
 import { readiness } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
-import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchProfileVo2, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
+import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchProfileVo2, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
 import SCHEMA from './schema.sql';
 
 export interface Env {
@@ -182,6 +182,16 @@ async function morningRoutine(env: Env, trigger: 'cron' | 'manual' | 'open') {
     } else if (light && trigger !== 'manual') {
       const na = await writeActivities(env, await fetchActivities(env, addDays(today, -1), today));
       detail = `garmin: atividades (${na})`; changed = na > 0;
+      // gasto do dia até agora (30/11): a Nutrição acompanha ao longo do dia
+      try {
+        const k = await fetchDayCalories(env, today);
+        if (k?.total != null) {
+          const prev = await env.DB.prepare('SELECT kcal_total FROM daily_metrics WHERE date = ?1').bind(today).first<{ kcal_total: number | null }>();
+          await env.DB.prepare("INSERT INTO daily_metrics (date, kcal_total, kcal_active, kcal_bmr, source, updated_at) VALUES (?1, ?2, ?3, ?4, 'garmin_api', datetime('now')) ON CONFLICT(date) DO UPDATE SET kcal_total = excluded.kcal_total, kcal_active = excluded.kcal_active, kcal_bmr = excluded.kcal_bmr")
+            .bind(today, k.total, k.active, k.bmr).run();
+          if (Math.round(prev?.kcal_total ?? -1) !== Math.round(k.total)) changed = true;
+        }
+      } catch { /* sem resumo: fica o último */ }
     } else {
       const from = addDays(today, -2);
       const { days } = await fetchDays(env, from, today);
@@ -1874,7 +1884,15 @@ async function handle(req: Request, env: Env): Promise<Response> {
     }
     if (url.pathname === '/api/strava/sync' && req.method === 'POST') return json(await stravaSync(env, { force: true, days: Number(url.searchParams.get('days')) || 30 }));
     if (url.pathname === '/api/strava/disconnect' && req.method === 'POST') { await env.DB.prepare("DELETE FROM settings WHERE key IN ('strava_auth', 'strava_last')").run(); return json({ ok: true }); }
-    if (url.pathname === '/api/nutrition' && req.method === 'GET') { const d = url.searchParams.get('date'); return json(await nutritionPayload(env, isDate(d) ? d : brtToday())); }
+    if (url.pathname === '/api/nutrition' && req.method === 'GET') { const d = url.searchParams.get('date'); return json(await nutritionPayload(env, isDate(d) ? d : brtToday(), req)); }
+    if (url.pathname === '/api/nutrition/goal' && req.method === 'POST') {
+      const b = (await req.json().catch(() => ({}))) as { mode?: string; delta?: number };
+      const mode = ['deficit', 'manter', 'superavit'].includes(String(b.mode)) ? String(b.mode) : 'manter';
+      const def = { deficit: -400, manter: 0, superavit: 300 }[mode as 'deficit'];
+      const delta = Number.isFinite(Number(b.delta)) ? Math.max(-1000, Math.min(1000, Math.round(Number(b.delta) / 50) * 50)) : def;
+      await setSetting(env, 'nu_goal', { mode, delta: mode === 'manter' ? 0 : mode === 'deficit' ? -Math.abs(delta) : Math.abs(delta) });
+      return json({ ok: true });
+    }
     if (url.pathname === '/api/meal' && req.method === 'POST') {
       const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
       const num = (v: unknown) => { if (v == null || String(v).trim() === '') return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 && n < 20000 ? Math.round(n * 10) / 10 : null; };
@@ -2117,7 +2135,7 @@ async function bbRecPayload(env: Env) {
 // ---------- Nutrição e peso (30/11) ----------
 // Gasto: calorias do dia da Garmin (basal + ativas). Consumo: refeições registradas aos poucos (kcal e macros).
 // Peso: registro a cada alguns dias, média de 7 dias e a percepção (secando, estável, engordando).
-async function nutritionPayload(env: Env, date: string) {
+async function nutritionPayload(env: Env, date: string, req?: Request) {
   const from = addDays(date, -89), w0 = addDays(date, -6);
   const [meals, burn, weekIn, weekOut, weights] = await Promise.all([
     env.DB.prepare('SELECT id, time, name, kcal, p, c, g FROM meals WHERE date = ?1 ORDER BY COALESCE(time, created_at)').bind(date).all<{ id: number; time: string | null; name: string | null; kcal: number; p: number | null; c: number | null; g: number | null }>(),
@@ -2138,8 +2156,49 @@ async function nutritionPayload(env: Env, date: string) {
   const series = W.filter((x) => x.date >= from).map((x) => { const win = W.filter((y) => y.date <= x.date && y.date > addDays(x.date, -7)); return { date: x.date, kg: x.kg, avg7: Math.round((win.reduce((a, y) => a + y.kg, 0) / win.length) * 10) / 10 }; });
   const last = W.at(-1) ?? null, ago28 = W.filter((x) => x.date <= addDays(date, -21)).at(-1) ?? null;
   const feelLast = weights.results.filter((x) => x.feel).at(-1) ?? null;
+  // ---- gasto previsto do dia e meta (30/11) ----
+  const today = brtToday(), isToday = date === today;
+  const hist = await env.DB.prepare('SELECT date, kcal_bmr, kcal_active FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 AND kcal_bmr IS NOT NULL ORDER BY date').bind(addDays(date, -15), addDays(date, -1)).all<{ date: string; kcal_bmr: number; kcal_active: number | null }>();
+  const med = (xs: number[]) => { const a = xs.filter((x) => Number.isFinite(x)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
+  const bmrDay = isToday ? med(hist.results.map((r) => r.kcal_bmr)) ?? burn?.kcal_bmr ?? null : burn?.kcal_bmr ?? null;
+  // ativo fora de treino (passos, rotina): ativo do dia − ativo dos treinos, mediana de 14 dias
+  const wk = await env.DB.prepare('SELECT date, sport, min, kcal, kcal_bmr FROM activities WHERE date BETWEEN ?1 AND ?2').bind(addDays(date, -90), date).all<{ date: string; sport: string; min: number | null; kcal: number | null; kcal_bmr: number | null }>();
+  const actKcal = (a: { kcal: number | null; kcal_bmr: number | null }) => (a.kcal == null ? null : a.kcal - (a.kcal_bmr ?? 0));
+  const neat = med(hist.results.filter((r) => r.kcal_active != null).map((r) => (r.kcal_active as number) - wk.results.filter((a) => a.date === r.date).reduce((x, a) => x + (actKcal(a) ?? 0), 0)));
+  let plannedLeft = 0, neatLeft = 0;
+  if (isToday) {
+    const h = Number(new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 13));
+    neatLeft = neat != null ? Math.max(0, Math.round(neat * Math.max(0, Math.min(1, (22 - h) / 16)))) : 0;
+    if (req) {
+      const plan = await readPlan(env, req, mondayOf(date));
+      const sessions = ((plan?.dias as Record<string, PlanSession[]> | undefined)?.[date] ?? []) as PlanSession[];
+      const doneSports = wk.results.filter((a) => a.date === date).map((a) => a.sport);
+      for (const ps of sessions) {
+        const sp = normSport(ps.modalidade); if (!sp) continue;
+        const i = doneSports.indexOf(sp); if (i >= 0) { doneSports.splice(i, 1); continue; } // já feito: entra no ativo até agora
+        const rate = med(wk.results.filter((a) => a.sport === sp && a.min && a.kcal != null).map((a) => (actKcal(a) as number) / (a.min as number)));
+        plannedLeft += Math.round((rate ?? 8) * (Number(ps.minutos) || 45));
+      }
+    }
+  }
+  const activeNow = burn?.kcal_active ?? 0;
+  const projected = isToday ? (bmrDay != null ? Math.round(bmrDay + activeNow + plannedLeft + neatLeft) : out) : out;
+  const goal = (await getSetting<{ mode: string; delta: number }>(env, 'nu_goal')) ?? { mode: 'manter', delta: 0 };
+  const target = projected != null ? Math.round(projected + goal.delta) : null;
+  const kg = W.at(-1)?.kg ?? null;
+  const pT = kg ? Math.round(kg * (goal.mode === 'deficit' ? 2 : 1.8)) : null, gT = kg ? Math.round(kg * 0.9) : null;
+  const cT = target != null && pT != null && gT != null ? Math.max(0, Math.round((target - pT * 4 - gT * 9) / 4)) : null;
+  // sugestão pela fase da temporada
+  let phase: { tipo: string; nome: string } | null = null;
+  if (req) { try { const sp = await seasonPayload(env, req); const c = sp.season?.current ? sp.season.phases[sp.season.current.index] : null; if (c) phase = { tipo: c.tipo, nome: c.nome }; } catch { /* sem temporada */ } }
+  const suggest = !phase ? null : ['base', 'forca', 'transicao'].includes(phase.tipo) ? 'deficit' : 'manter';
+  const plan = {
+    projected, bmrDay: bmrDay == null ? null : Math.round(bmrDay), activeNow: Math.round(activeNow), plannedLeft, neatLeft, isToday,
+    goal, target, left: target != null ? Math.round(target - (intake?.kcal ?? 0)) : null,
+    macros: pT != null ? { p: pT, c: cT, g: gT } : null, phase, suggest,
+  };
   return {
-    date, meals: M, intake,
+    date, meals: M, intake, plan,
     burn: burn ? { total: burn.kcal_total == null ? null : Math.round(burn.kcal_total), active: burn.kcal_active == null ? null : Math.round(burn.kcal_active), bmr: burn.kcal_bmr == null ? null : Math.round(burn.kcal_bmr) } : null,
     balance: intake && out != null ? Math.round(intake.kcal - out) : null,
     protein: last ? { perKg: intake?.p != null ? Math.round((intake.p / last.kg) * 10) / 10 : null, ref: Math.round(last.kg * 1.6) } : null,
