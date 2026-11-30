@@ -78,10 +78,16 @@ async function ensureSchema(env: Env) {
     .split(';').map((x) => x.trim()).filter(Boolean);
   await env.DB.batch(stmts.map((q) => env.DB.prepare(q)));
   // migrações de colunas (ignora "duplicate column" quando já existem)
-  for (const q of ['ALTER TABLE daily_metrics ADD COLUMN sleep_start TEXT', 'ALTER TABLE daily_metrics ADD COLUMN sleep_end TEXT', 'ALTER TABLE daily_metrics ADD COLUMN nap_h REAL', 'DROP TABLE IF EXISTS activity_fit', 'ALTER TABLE daily_metrics ADD COLUMN spo2_avg REAL', 'ALTER TABLE daily_metrics ADD COLUMN spo2_low REAL', 'ALTER TABLE daily_metrics ADD COLUMN bb_wake REAL', 'ALTER TABLE daily_metrics ADD COLUMN bb_high REAL', 'ALTER TABLE activities ADD COLUMN z_orig TEXT', 'ALTER TABLE activities ADD COLUMN te_label TEXT', 'ALTER TABLE activities ADD COLUMN z_err TEXT', 'ALTER TABLE activities ADD COLUMN vo2 REAL', 'ALTER TABLE activities ADD COLUMN z_src TEXT', 'ALTER TABLE activities ADD COLUMN name TEXT', 'ALTER TABLE activities ADD COLUMN kcal REAL', 'ALTER TABLE activities ADD COLUMN kcal_bmr REAL', 'ALTER TABLE activities ADD COLUMN elev REAL', 'ALTER TABLE activities ADD COLUMN speed REAL', 'ALTER TABLE activities ADD COLUMN maxspeed REAL', 'ALTER TABLE activities ADD COLUMN power REAL', 'ALTER TABLE activities ADD COLUMN te_ana REAL', 'ALTER TABLE activities ADD COLUMN cadence REAL']) {
+  for (const q of ['ALTER TABLE daily_metrics ADD COLUMN sleep_start TEXT', 'ALTER TABLE daily_metrics ADD COLUMN sleep_end TEXT', 'ALTER TABLE daily_metrics ADD COLUMN nap_h REAL', 'DROP TABLE IF EXISTS activity_fit', 'ALTER TABLE daily_metrics ADD COLUMN spo2_avg REAL', 'ALTER TABLE daily_metrics ADD COLUMN spo2_low REAL', 'ALTER TABLE daily_metrics ADD COLUMN bb_wake REAL', 'ALTER TABLE daily_metrics ADD COLUMN bb_high REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_total REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_active REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_bmr REAL', 'ALTER TABLE activities ADD COLUMN z_orig TEXT', 'ALTER TABLE activities ADD COLUMN te_label TEXT', 'ALTER TABLE activities ADD COLUMN z_err TEXT', 'ALTER TABLE activities ADD COLUMN vo2 REAL', 'ALTER TABLE activities ADD COLUMN z_src TEXT', 'ALTER TABLE activities ADD COLUMN name TEXT', 'ALTER TABLE activities ADD COLUMN kcal REAL', 'ALTER TABLE activities ADD COLUMN kcal_bmr REAL', 'ALTER TABLE activities ADD COLUMN elev REAL', 'ALTER TABLE activities ADD COLUMN speed REAL', 'ALTER TABLE activities ADD COLUMN maxspeed REAL', 'ALTER TABLE activities ADD COLUMN power REAL', 'ALTER TABLE activities ADD COLUMN te_ana REAL', 'ALTER TABLE activities ADD COLUMN cadence REAL']) {
     try { await env.DB.prepare(q).run(); } catch { /* já existe */ }
   }
   try { await env.DB.prepare('ALTER TABLE activities ADD COLUMN trimp REAL').run(); } catch { /* já existe */ }
+  // nutrição e peso (30/11)
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, time TEXT, name TEXT, kcal REAL, p REAL, c REAL, g REAL, created_at TEXT)'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS meals_date ON meals(date)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
+  ]);
   // Strain v3: calcula a coluna trimp de todas as atividades uma vez
   const sv = await env.DB.prepare("SELECT value FROM settings WHERE key = 'strain_v'").first<{ value: string }>();
   if (sv?.value !== '3') {
@@ -96,8 +102,8 @@ async function ensureSchema(env: Env) {
 
 async function writeDays(env: Env, days: GarminDay[]) {
   const st = env.DB.prepare(
-    `INSERT INTO daily_metrics (date, hrv, rhr, sleep_h, sleep_score, resp, stress, sleep_start, sleep_end, nap_h, spo2_avg, spo2_low, bb_wake, bb_high, source, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 'garmin_api', datetime('now'))
+    `INSERT INTO daily_metrics (date, hrv, rhr, sleep_h, sleep_score, resp, stress, sleep_start, sleep_end, nap_h, spo2_avg, spo2_low, bb_wake, bb_high, kcal_total, kcal_active, kcal_bmr, source, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'garmin_api', datetime('now'))
      ON CONFLICT(date) DO UPDATE SET
        hrv = COALESCE(excluded.hrv, hrv), rhr = COALESCE(excluded.rhr, rhr), sleep_h = COALESCE(excluded.sleep_h, sleep_h),
        sleep_score = COALESCE(excluded.sleep_score, sleep_score), resp = COALESCE(excluded.resp, resp),
@@ -105,10 +111,11 @@ async function writeDays(env: Env, days: GarminDay[]) {
        sleep_end = COALESCE(excluded.sleep_end, sleep_end), nap_h = COALESCE(excluded.nap_h, nap_h),
        spo2_avg = COALESCE(excluded.spo2_avg, spo2_avg), spo2_low = COALESCE(excluded.spo2_low, spo2_low),
        bb_wake = COALESCE(excluded.bb_wake, bb_wake), bb_high = COALESCE(excluded.bb_high, bb_high),
+       kcal_total = COALESCE(excluded.kcal_total, kcal_total), kcal_active = COALESCE(excluded.kcal_active, kcal_active), kcal_bmr = COALESCE(excluded.kcal_bmr, kcal_bmr),
        source = 'garmin_api', updated_at = datetime('now')`,
   );
-  const useful = days.filter((d) => [d.hrv, d.rhr, d.sleep_h, d.resp, d.stress].some((v) => v !== null));
-  if (useful.length) await env.DB.batch(useful.map((d) => st.bind(d.date, d.hrv, d.rhr, d.sleep_h, d.sleep_score, d.resp, d.stress, d.sleep_start, d.sleep_end, d.nap_h, d.spo2_avg ?? null, d.spo2_low ?? null, d.bb_wake ?? null, d.bb_high ?? null)));
+  const useful = days.filter((d) => [d.hrv, d.rhr, d.sleep_h, d.resp, d.stress, d.kcal_total].some((v) => v != null));
+  if (useful.length) await env.DB.batch(useful.map((d) => st.bind(d.date, d.hrv, d.rhr, d.sleep_h, d.sleep_score, d.resp, d.stress, d.sleep_start, d.sleep_end, d.nap_h, d.spo2_avg ?? null, d.spo2_low ?? null, d.bb_wake ?? null, d.bb_high ?? null, d.kcal_total ?? null, d.kcal_active ?? null, d.kcal_bmr ?? null)));
   // fases do sono (tabela própria: o JSON da noite)
   const withStages = days.filter((d) => d.stages);
   if (withStages.length) {
@@ -1576,7 +1583,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // --- cálculos prontos (03/11 → 04/11): respostas GET guardadas no D1 por "versão dos dados" ---
 // Qualquer escrita (sincronização com dado novo, nota, diário, recálculo…) sobe a versão e invalida tudo.
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
-const CACHEABLE = new Set(['/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
+const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
@@ -1851,6 +1858,30 @@ async function handle(req: Request, env: Env): Promise<Response> {
         .bind(addDays(from, -14), e).all<{ date: string; rec: number | null; z_hrv: number | null; z_rhr: number | null; z_sleep: number | null; z_resp: number | null; z_stress: number | null }>();
       return json(longTrend({ from, to: e, loads, metrics: dm, recs: rc, sleepNeed: (await sleepBase(env, e)).hours }));
     }
+    if (url.pathname === '/api/nutrition' && req.method === 'GET') { const d = url.searchParams.get('date'); return json(await nutritionPayload(env, isDate(d) ? d : brtToday())); }
+    if (url.pathname === '/api/meal' && req.method === 'POST') {
+      const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      const num = (v: unknown) => { if (v == null || String(v).trim() === '') return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 && n < 20000 ? Math.round(n * 10) / 10 : null; };
+      const date = isDate(String(b.date ?? '')) ? String(b.date) : brtToday();
+      const time = /^\d{2}:\d{2}$/.test(String(b.time ?? '')) ? String(b.time) : null;
+      const kcal = num(b.kcal), p = num(b.p), c = num(b.c), g = num(b.g);
+      if (kcal == null && p == null && c == null && g == null) return json({ error: 'sem números' }, 400);
+      const kc = kcal ?? Math.round((p ?? 0) * 4 + (c ?? 0) * 4 + (g ?? 0) * 9);
+      if (b.id) await env.DB.prepare('UPDATE meals SET date=?2, time=?3, name=?4, kcal=?5, p=?6, c=?7, g=?8 WHERE id=?1').bind(Number(b.id), date, time, String(b.name ?? '').slice(0, 80) || null, kc, p, c, g).run();
+      else await env.DB.prepare("INSERT INTO meals (date, time, name, kcal, p, c, g, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, datetime('now'))").bind(date, time, String(b.name ?? '').slice(0, 80) || null, kc, p, c, g).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === '/api/meal' && req.method === 'DELETE') { await env.DB.prepare('DELETE FROM meals WHERE id = ?1').bind(Number(url.searchParams.get('id'))).run(); return json({ ok: true }); }
+    if (url.pathname === '/api/weight' && req.method === 'POST') {
+      const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      const date = isDate(String(b.date ?? '')) ? String(b.date) : brtToday();
+      const kg = Number(String(b.kg ?? '').replace(',', '.')), feel = ['secando', 'estavel', 'engordando'].includes(String(b.feel)) ? String(b.feel) : null;
+      if (b.delete) { await env.DB.prepare('DELETE FROM weights WHERE date = ?1').bind(date).run(); return json({ ok: true }); }
+      if (!(kg > 30 && kg < 250) && !feel) return json({ error: 'peso inválido' }, 400);
+      await env.DB.prepare("INSERT INTO weights (date, kg, feel, updated_at) VALUES (?1, ?2, ?3, datetime('now')) ON CONFLICT(date) DO UPDATE SET kg = COALESCE(excluded.kg, kg), feel = COALESCE(excluded.feel, feel), updated_at = excluded.updated_at")
+        .bind(date, kg > 30 && kg < 250 ? Math.round(kg * 10) / 10 : null, feel).run();
+      return json({ ok: true });
+    }
     if (url.pathname === '/api/bb-rec' && req.method === 'GET') return json(await bbRecPayload(env));
     if (url.pathname === '/api/season' && req.method === 'GET') return json(await seasonPayload(env, req));
     if (url.pathname === '/api/vol-weeks' && req.method === 'GET') {
@@ -2064,5 +2095,39 @@ async function bbRecPayload(env: Env) {
     meanRec: avg(days.map((d) => d.rec)), meanBb: avg(days.map((d) => d.bb)),
     sameZone: days.length ? Math.round((days.filter((d) => zone(d.rec) === zone(d.bb)).length / days.length) * 100) : null,
     days, disagree,
+  };
+}
+
+// ---------- Nutrição e peso (30/11) ----------
+// Gasto: calorias do dia da Garmin (basal + ativas). Consumo: refeições registradas aos poucos (kcal e macros).
+// Peso: registro a cada alguns dias, média de 7 dias e a percepção (secando, estável, engordando).
+async function nutritionPayload(env: Env, date: string) {
+  const from = addDays(date, -89), w0 = addDays(date, -6);
+  const [meals, burn, weekIn, weekOut, weights] = await Promise.all([
+    env.DB.prepare('SELECT id, time, name, kcal, p, c, g FROM meals WHERE date = ?1 ORDER BY COALESCE(time, created_at)').bind(date).all<{ id: number; time: string | null; name: string | null; kcal: number; p: number | null; c: number | null; g: number | null }>(),
+    env.DB.prepare('SELECT kcal_total, kcal_active, kcal_bmr FROM daily_metrics WHERE date = ?1').bind(date).first<{ kcal_total: number | null; kcal_active: number | null; kcal_bmr: number | null }>(),
+    env.DB.prepare('SELECT date, SUM(kcal) kcal, SUM(p) p FROM meals WHERE date BETWEEN ?1 AND ?2 GROUP BY date').bind(w0, date).all<{ date: string; kcal: number; p: number | null }>(),
+    env.DB.prepare('SELECT date, kcal_total FROM daily_metrics WHERE date BETWEEN ?1 AND ?2').bind(w0, date).all<{ date: string; kcal_total: number | null }>(),
+    env.DB.prepare('SELECT date, kg, feel FROM weights WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(date, -364), date).all<{ date: string; kg: number | null; feel: string | null }>(),
+  ]);
+  const M = meals.results, sum = (k: 'kcal' | 'p' | 'c' | 'g') => Math.round(M.reduce((a, m) => a + (m[k] ?? 0), 0));
+  const intake = M.length ? { kcal: sum('kcal'), p: sum('p'), c: sum('c'), g: sum('g') } : null;
+  const out = burn?.kcal_total ?? null;
+  const inBy = new Map(weekIn.results.map((r) => [r.date, r])), outBy = new Map(weekOut.results.map((r) => [r.date, r.kcal_total]));
+  const week = Array.from({ length: 7 }, (_, i) => { const d = addDays(w0, i); const i_ = inBy.get(d)?.kcal ?? null, o = outBy.get(d) ?? null;
+    return { date: d, in: i_ == null ? null : Math.round(i_), out: o == null ? null : Math.round(o), bal: i_ != null && o != null ? Math.round(i_ - o) : null }; });
+  const full = week.filter((x) => x.bal != null && x.date < date);
+  const W = weights.results.filter((x) => x.kg != null) as { date: string; kg: number; feel: string | null }[];
+  // média dos últimos 7 dias com pesagem, para cada pesagem
+  const series = W.filter((x) => x.date >= from).map((x) => { const win = W.filter((y) => y.date <= x.date && y.date > addDays(x.date, -7)); return { date: x.date, kg: x.kg, avg7: Math.round((win.reduce((a, y) => a + y.kg, 0) / win.length) * 10) / 10 }; });
+  const last = W.at(-1) ?? null, ago28 = W.filter((x) => x.date <= addDays(date, -21)).at(-1) ?? null;
+  const feelLast = weights.results.filter((x) => x.feel).at(-1) ?? null;
+  return {
+    date, meals: M, intake,
+    burn: burn ? { total: burn.kcal_total == null ? null : Math.round(burn.kcal_total), active: burn.kcal_active == null ? null : Math.round(burn.kcal_active), bmr: burn.kcal_bmr == null ? null : Math.round(burn.kcal_bmr) } : null,
+    balance: intake && out != null ? Math.round(intake.kcal - out) : null,
+    protein: last ? { perKg: intake?.p != null ? Math.round((intake.p / last.kg) * 10) / 10 : null, ref: Math.round(last.kg * 1.6) } : null,
+    week, weekAvg: full.length >= 3 ? Math.round(full.reduce((a, x) => a + (x.bal as number), 0) / full.length) : null, weekDays: full.length,
+    weight: { last, change4w: last && ago28 ? Math.round((last.kg - ago28.kg) * 10) / 10 : null, series, feel: feelLast },
   };
 }

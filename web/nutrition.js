@@ -1,0 +1,172 @@
+// Nutrição e peso (30/11): gasto (Garmin) × consumo (refeições registradas aos poucos), macros e peso.
+// As refeições entram coladas do que a IA respondeu sobre a foto do prato (ou digitadas).
+import { cardHead, heroRing, animateRings, countUp } from './ui.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const n0 = (v) => (v == null ? '–' : Math.round(v).toLocaleString('pt-BR'));
+const n1 = (v) => (v == null ? '–' : (Math.round(v * 10) / 10).toLocaleString('pt-BR'));
+const addD = (iso, k) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
+const todayIso = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const fmt = (iso, o = { weekday: 'long', day: 'numeric', month: 'long' }) => { const s = new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', o).replace('.', ''); return s[0].toUpperCase() + s.slice(1); };
+const C_IN = '#ff8a4c', C_P = '#74e6ff', C_C = '#ffd166', C_G = '#d98aa6';
+
+export const AI_PROMPT = 'Analise a foto do meu prato e responda só uma linha, sem mais nada, neste formato: Nome do prato | kcal | P g | C g | G g. Exemplo: Frango com arroz e feijão | 650 kcal | P 45 g | C 70 g | G 18 g';
+
+/** Lê a resposta da IA: "Nome | 650 kcal | P 45 g | C 70 g | G 18 g", JSON ou texto solto com kcal/proteína/carbo/gordura. */
+export function parseMeal(text) {
+  const t = String(text ?? '').trim(); if (!t) return null;
+  try { const j = JSON.parse(t); const o = Array.isArray(j) ? j[0] : j;
+    const g = (...ks) => { for (const k of ks) for (const kk of Object.keys(o)) if (kk.toLowerCase() === k) return Number(String(o[kk]).replace(',', '.')); return null; };
+    return { name: o.nome ?? o.name ?? o.prato ?? '', kcal: g('kcal', 'calorias', 'calories', 'energia'), p: g('p', 'proteina', 'proteína', 'protein', 'proteinas'), c: g('c', 'carbo', 'carboidratos', 'carbs', 'carbohydrates'), g: g('g', 'gordura', 'gorduras', 'fat', 'lipidios') };
+  } catch { /* não é JSON */ }
+  const num = (re) => { const m = re.exec(t); return m ? Number(m[1].replace(',', '.')) : null; };
+  const N = '(\\d+(?:[.,]\\d+)?)';
+  const kcal = num(new RegExp(`${N}\\s*(?:kcal|cal(?:orias)?)`, 'i')) ?? num(new RegExp(`(?:kcal|calorias)\\s*[:=]?\\s*${N}`, 'i'));
+  const p = num(new RegExp(`(?:\\bP|prote[ií]nas?)\\s*[:=]?\\s*${N}`, 'i')) ?? num(new RegExp(`${N}\\s*g?\\s*(?:de\\s+)?prote`, 'i'));
+  const c = num(new RegExp(`(?:\\bC|carbo(?:idratos?)?)\\s*[:=]?\\s*${N}`, 'i')) ?? num(new RegExp(`${N}\\s*g?\\s*(?:de\\s+)?carbo`, 'i'));
+  const g = num(new RegExp(`(?:\\bG|gorduras?|lip[ií]dios)\\s*[:=]?\\s*${N}`, 'i')) ?? num(new RegExp(`${N}\\s*g?\\s*(?:de\\s+)?gord`, 'i'));
+  const first = t.split(/\n|\|/)[0].trim();
+  const name = /\d/.test(first) && first.length < 4 ? '' : first.replace(/[:–-]\s*$/, '').slice(0, 80);
+  if (kcal == null && p == null && c == null && g == null) return null;
+  return { name: /kcal|prote|carbo|gord/i.test(name) ? '' : name, kcal, p, c, g };
+}
+
+let navDate = null;
+export async function renderNutrition(screen, api, date) {
+  navDate = date || navDate || todayIso();
+  const d0 = navDate, isToday = d0 === todayIso();
+  screen.innerHTML = `<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header>
+    <h1 class="td-title">Nutrição</h1>
+    <div class="vol-nav nu-nav"><button type="button" data-dn="-1" aria-label="Dia anterior">‹</button><span>${isToday ? 'Hoje' : esc(fmt(d0))}</span><button type="button" data-dn="1" aria-label="Próximo dia" ${isToday ? 'disabled' : ''}>›</button></div>
+    <div id="nu"><p class="empty">Carregando…</p></div>`;
+  screen.querySelectorAll('[data-dn]').forEach((b) => b.addEventListener('click', () => { navDate = addD(d0, Number(b.dataset.dn)); if (navDate > todayIso()) navDate = todayIso(); renderNutrition(screen, api, navDate); }));
+  let d; try { d = await api(`/api/nutrition?date=${d0}`); } catch (e) { screen.querySelector('#nu').innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
+  draw(screen, api, d, isToday);
+}
+
+function draw(screen, api, d, isToday) {
+  const box = screen.querySelector('#nu');
+  const inK = d.intake?.kcal ?? 0, out = d.burn?.total ?? null;
+  const bal = d.balance;
+  const balTxt = bal == null ? (out == null ? 'gasto ainda não chegou da Garmin' : 'nenhuma refeição registrada') : bal < 0 ? `déficit de ${n0(-bal)}` : bal > 0 ? `superávit de ${n0(bal)}` : 'empatado';
+  const kc = (x) => (x ?? 0);
+  const macroK = d.intake ? { p: kc(d.intake.p) * 4, c: kc(d.intake.c) * 4, g: kc(d.intake.g) * 9 } : null, mk = macroK ? macroK.p + macroK.c + macroK.g || 1 : 1;
+  const W = d.weight;
+  box.innerHTML = `
+    <section class="dhero nu-hero">${heroRing({ frac: out ? inK / out : 0, text: n0(inK), count: Math.round(inK), stops: ['#ff8a4c80', C_IN], size: 'md', empty: !d.intake,
+      sub: `kcal consumidas${out != null ? ` · ${n0(out)} gastas` : ''}` })}
+      <p class="nu-bal ${bal == null ? '' : bal < 0 ? 'def' : 'sup'}">${esc(balTxt)}${isToday && bal != null ? ' até agora' : ''}</p>
+      ${d.burn ? `<p class="nu-burn">Gasto (Garmin): basal ${n0(d.burn.bmr)} + ativas ${n0(d.burn.active)}${isToday ? ' · o dia ainda não acabou' : ''}</p>` : ''}
+    </section>
+
+    <section class="card">${cardHead('fork', 'Macros', { color: C_IN })}
+      ${d.intake ? `<div class="nu-macro">${[['p', 'Proteína', C_P], ['c', 'Carbo', C_C], ['g', 'Gordura', C_G]].map(([k, l, c]) => `<div style="--c:${c}"><small>${l}</small><b>${n0(d.intake[k])}<i> g</i></b><span>${Math.round((macroK[k] / mk) * 100)}%</span></div>`).join('')}</div>
+        <div class="nu-split">${[['p', C_P], ['c', C_C], ['g', C_G]].map(([k, c]) => `<i style="flex:${macroK[k] || 0.001};background:${c}"></i>`).join('')}</div>
+        ${d.protein?.perKg != null ? `<p class="note">Proteína: ${n1(d.protein.perKg)} g por kg de peso (referência comum para quem treina: 1,6 g/kg ≈ ${d.protein.ref} g).</p>` : ''}`
+      : '<p class="empty">Nenhuma refeição registrada neste dia.</p>'}
+    </section>
+
+    <section class="card">${cardHead('fork', 'Refeições', { color: C_IN, right: d.meals.length ? `${d.meals.length}` : '' })}
+      <ul class="nu-list">${d.meals.map((m) => `<li><button type="button" data-meal='${esc(JSON.stringify(m))}'><span class="nu-t">${esc(m.time ?? '')}</span><span class="nu-n"><b>${esc(m.name || 'Refeição')}</b><small>P ${n0(m.p)} · C ${n0(m.c)} · G ${n0(m.g)}</small></span><em>${n0(m.kcal)}</em></button></li>`).join('')}</ul>
+      <button type="button" class="btn nu-add">+ Refeição</button>
+      <div class="nu-form" hidden></div>
+    </section>
+
+    <section class="card">${cardHead('bars', 'Últimos 7 dias', { color: C_IN, right: d.weekAvg != null ? `média ${d.weekAvg < 0 ? '−' : '+'}${n0(Math.abs(d.weekAvg))}/dia` : '' })}
+      ${weekBars(d.week)}
+      <p class="note">Barra para baixo: déficit (comeu menos do que gastou). Para cima: superávit. Só conta dia com refeição registrada e gasto da Garmin; o dia de hoje ainda está em andamento.</p>
+    </section>
+
+    <section class="card">${cardHead('trend', 'Peso', { color: 'var(--text-2)', right: W.last ? `${n1(W.last.kg)} kg` : '' })}
+      ${W.series.length >= 2 ? `<div class="nu-wchart">${weightChart(W.series)}</div>` : ''}
+      <div class="nu-wstats">
+        ${W.last ? `<div><small>Última pesagem</small><b>${n1(W.last.kg)}<i> kg</i></b><span>${esc(fmt(W.last.date, { day: 'numeric', month: 'short' }))}</span></div>` : ''}
+        ${W.change4w != null ? `<div><small>Em ~4 semanas</small><b>${W.change4w > 0 ? '+' : W.change4w < 0 ? '−' : ''}${n1(Math.abs(W.change4w))}<i> kg</i></b><span>${W.change4w < -0.2 ? 'caindo' : W.change4w > 0.2 ? 'subindo' : 'estável'}</span></div>` : ''}
+        ${W.feel ? `<div><small>Sua percepção</small><b class="nu-feel">${{ secando: 'Secando', estavel: 'Estável', engordando: 'Engordando' }[W.feel.feel]}</b><span>${esc(fmt(W.feel.date, { day: 'numeric', month: 'short' }))}</span></div>` : ''}
+      </div>
+      <form class="nu-wform">
+        <input name="kg" inputmode="decimal" placeholder="Peso (kg)" aria-label="Peso em kg">
+        <div class="seg seg-sm nu-feelseg">${[['secando', 'Secando'], ['estavel', 'Estável'], ['engordando', 'Engordando']].map(([k, l]) => `<button type="button" data-feel="${k}" aria-selected="false">${l}</button>`).join('')}</div>
+        <button class="btn" type="submit">Salvar</button>
+      </form>
+      <p class="note">Pese de manhã, em jejum, a cada 2–4 dias. A linha é a média de 7 dias, que tira a variação de água.</p>
+    </section>`;
+  animateRings(box); countUp(box);
+
+  // formulário de refeição: colar a resposta da IA ou digitar
+  const form = box.querySelector('.nu-form');
+  const openForm = (m = null) => {
+    const now = new Date(); const hh = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    form.hidden = false;
+    form.innerHTML = `
+      <textarea class="nu-paste" rows="3" placeholder="Cole aqui o que a IA respondeu sobre a foto do prato">${''}</textarea>
+      <div class="nu-row"><button type="button" class="btn ghost nu-copy">Copiar pedido para a IA</button><button type="button" class="btn ghost nu-read">Ler</button></div>
+      <div class="nu-fields">
+        <label class="w2">Nome<input name="name" value="${esc(m?.name ?? '')}"></label>
+        <label>Hora<input name="time" type="time" value="${esc(m?.time ?? hh)}"></label>
+        <label>kcal<input name="kcal" inputmode="decimal" value="${m?.kcal ?? ''}"></label>
+        <label>Proteína (g)<input name="p" inputmode="decimal" value="${m?.p ?? ''}"></label>
+        <label>Carbo (g)<input name="c" inputmode="decimal" value="${m?.c ?? ''}"></label>
+        <label>Gordura (g)<input name="g" inputmode="decimal" value="${m?.g ?? ''}"></label>
+      </div>
+      <div class="nu-row"><button type="button" class="btn nu-save">${m ? 'Salvar mudanças' : 'Adicionar'}</button>${m ? '<button type="button" class="btn ghost nu-del">Apagar</button>' : ''}<button type="button" class="btn ghost nu-cancel">Cancelar</button></div>
+      <p class="nu-msg" aria-live="polite"></p>`;
+    const q = (n) => form.querySelector(`[name="${n}"]`), msg = form.querySelector('.nu-msg');
+    const fill = () => { const r = parseMeal(form.querySelector('.nu-paste').value); if (!r) { msg.textContent = 'Não achei os números. Confira se tem kcal e os gramas.'; return; }
+      if (r.name) q('name').value = r.name; ['kcal', 'p', 'c', 'g'].forEach((k) => { if (r[k] != null) q(k).value = String(r[k]).replace('.', ','); }); msg.textContent = 'Lido. Confira e toque em Adicionar.'; };
+    form.querySelector('.nu-paste').addEventListener('paste', () => setTimeout(fill, 0));
+    form.querySelector('.nu-read').addEventListener('click', fill);
+    form.querySelector('.nu-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(AI_PROMPT); msg.textContent = 'Pedido copiado. Cole na IA junto com a foto.'; } catch { msg.textContent = AI_PROMPT; } });
+    form.querySelector('.nu-cancel').addEventListener('click', () => { form.hidden = true; form.innerHTML = ''; });
+    form.querySelector('.nu-save').addEventListener('click', async (e) => {
+      e.target.disabled = true;
+      try { await api('/api/meal', { method: 'POST', body: JSON.stringify({ id: m?.id, date: d.date, time: q('time').value, name: q('name').value, kcal: q('kcal').value, p: q('p').value, c: q('c').value, g: q('g').value }) });
+        renderNutrition(screen, api, d.date); } catch (er) { msg.textContent = `Não salvou: ${er.message}`; e.target.disabled = false; }
+    });
+    form.querySelector('.nu-del')?.addEventListener('click', async () => { await api(`/api/meal?id=${m.id}`, { method: 'DELETE' }); renderNutrition(screen, api, d.date); });
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  box.querySelector('.nu-add').addEventListener('click', () => openForm());
+  box.querySelectorAll('[data-meal]').forEach((b) => b.addEventListener('click', () => openForm(JSON.parse(b.dataset.meal))));
+
+  // peso + percepção
+  let feel = null;
+  box.querySelectorAll('[data-feel]').forEach((b) => b.addEventListener('click', () => { feel = feel === b.dataset.feel ? null : b.dataset.feel; box.querySelectorAll('[data-feel]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.feel === feel))); }));
+  box.querySelector('.nu-wform').addEventListener('submit', async (e) => {
+    e.preventDefault(); const kg = e.target.kg.value;
+    if (!kg && !feel) return;
+    try { await api('/api/weight', { method: 'POST', body: JSON.stringify({ date: d.date, kg, feel }) }); renderNutrition(screen, api, d.date); } catch (er) { alertMsg(box, er.message); }
+  });
+}
+const alertMsg = (box, t) => { const p = box.querySelector('.nu-wform'); p.insertAdjacentHTML('afterend', `<p class="note">Não salvou: ${esc(t)}</p>`); };
+
+function weekBars(week) {
+  const mx = Math.max(300, ...week.map((x) => Math.abs(x.bal ?? 0)));
+  return `<div class="nu-week">${week.map((x) => { const h = x.bal == null ? 0 : (Math.abs(x.bal) / mx) * 50;
+    return `<div><span class="nu-wb"><i class="${x.bal == null ? '' : x.bal < 0 ? 'def' : 'sup'}" style="height:${h}%;${x.bal != null && x.bal < 0 ? 'top:50%' : `bottom:50%`}"></i></span><small>${new Date(x.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'narrow' })}</small><em>${x.bal == null ? '·' : `${x.bal < 0 ? '−' : '+'}${n0(Math.abs(x.bal))}`}</em></div>`; }).join('')}</div>`;
+}
+function weightChart(s) {
+  const W = 340, H = 110, t0 = new Date(s[0].date + 'T12:00:00').getTime(), t1 = new Date(s.at(-1).date + 'T12:00:00').getTime() || t0 + 1;
+  const ks = s.flatMap((x) => [x.kg, x.avg7]), lo = Math.floor(Math.min(...ks) - 0.5), hi = Math.ceil(Math.max(...ks) + 0.5);
+  const X = (d) => 6 + ((new Date(d + 'T12:00:00').getTime() - t0) / Math.max(1, t1 - t0)) * (W - 50), Y = (v) => 6 + (1 - (v - lo) / (hi - lo)) * (H - 12);
+  const line = s.map((x, i) => `${i ? 'L' : 'M'}${X(x.date).toFixed(1)},${Y(x.avg7).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H + 16}" class="chart" role="img" aria-label="Peso">
+    ${[lo, (lo + hi) / 2, hi].map((v) => `<line x1="0" x2="${W - 40}" y1="${Y(v)}" y2="${Y(v)}" class="pg-grid"/><text x="${W}" y="${Y(v) + 4}" class="ax" text-anchor="end">${n1(v)} kg</text>`).join('')}
+    ${s.map((x) => `<circle cx="${X(x.date).toFixed(1)}" cy="${Y(x.kg).toFixed(1)}" r="2.6" class="nu-wdot"/>`).join('')}
+    <path d="${line}" class="nu-wline bl-draw" pathLength="1"/>
+    <text x="6" y="${H + 14}" class="ax">${new Date(s[0].date + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')}</text>
+    <text x="${W - 40}" y="${H + 14}" class="ax" text-anchor="end">${new Date(s.at(-1).date + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')}</text>
+  </svg>`;
+}
+
+/** Linha do Hoje: consumido × gasto e proteína, com atalho para registrar. */
+export function nutritionCardHtml(n) {
+  if (!n) return '';
+  const bal = n.balance;
+  return `<a class="card nu-card" href="#nutricao">
+    ${cardHead('fork', 'Nutrição', { color: C_IN, right: '›' })}
+    <div class="nu-cardrow"><div><b>${n0(n.intake?.kcal ?? 0)}</b><small>consumidas</small></div><div><b>${n0(n.burn?.total)}</b><small>gastas</small></div>
+      <div><b class="${bal == null ? '' : bal < 0 ? 'def' : 'sup'}">${bal == null ? '–' : `${bal < 0 ? '−' : '+'}${n0(Math.abs(bal))}`}</b><small>${bal == null ? 'saldo' : bal < 0 ? 'déficit' : 'superávit'}</small></div>
+      <div><b>${n0(n.intake?.p)}<i> g</i></b><small>proteína</small></div></div>
+  </a>`;
+}

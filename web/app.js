@@ -1,6 +1,7 @@
 // REC — app. Sem framework.
 import { renderTrends, renderProgress, renderTrendDetail, zoneOfPct, FORM_ZONES } from './trends.js';
 import { renderTrain, setWeek } from './train.js';
+import { renderNutrition, nutritionCardHtml } from './nutrition.js';
 import { renderRace, renderReport } from './race.js';
 import { reviewHtml } from './review.js';
 import { renderShare } from './share.js';
@@ -602,7 +603,7 @@ function formCard(d) {
 
 
 // ordem e visibilidade dos blocos do Hoje (Ajustes → Personalizar o Hoje; guardado neste aparelho)
-const HOJE_BLOCKS = [['frase', 'Frase do dia'], ['portas', 'Sono · Strain · Recuperação'], ['carga', 'Fitness · Fadiga · Forma'], ['treinos', 'Treinos de hoje'], ['registro', 'Registro do dia']];
+const HOJE_BLOCKS = [['frase', 'Frase do dia'], ['portas', 'Sono · Strain · Recuperação'], ['carga', 'Fitness · Fadiga · Forma'], ['treinos', 'Treinos de hoje'], ['nutricao', 'Nutrição'], ['registro', 'Registro do dia']];
 function hojePrefs() {
   let p = null; try { p = JSON.parse(localStorage.getItem('rec.hoje') || 'null'); } catch {}
   const known = HOJE_BLOCKS.map((x) => x[0]);
@@ -756,6 +757,7 @@ function render(d) {
       ${cardHead('bolt', d.isToday ? 'Treinos de hoje' : 'Treinos do dia', { color: 'var(--strain)', right: (d.planned?.length || d.activities.length) ? `Strain ${d.load?.strain ?? 0}${d.planned?.length ? ` de ${d.planned.reduce((x, p) => x + (p.strain ?? 0), 0)} previsto` : ''}` : '' })}
       ${sessionsHtml(d.planned ?? [], d.activities)}
     </section>`,
+      nutricao: '<div id="nu-slot"></div>',
       registro: `<section class="card reg">
       ${cardHead('smile', d.isToday ? 'Registro do dia' : 'Registro', { color: 'var(--accent)', info: 'Como me sinto (1 a 10) e o diário do dia. Noite passada: marque de manhã como foi a noite. Hoje: marque à noite o que aconteceu no dia, conta para o REC de amanhã; o efeito de cada hábito aparece em Corpo → O que mexe no meu REC.' })}
       <div class="feel-dots" role="radiogroup" aria-label="Como me sinto, de 1 a 10">${Array.from({ length: 10 }, (_, i) => i + 1).map((v) => `<button type="button" role="radio" data-feel="${v}" aria-checked="${d.feel === v}">${v}</button>`).join('')}</div>
@@ -782,6 +784,8 @@ function render(d) {
 
   animateRings(screen);
   fillWeekBits(d);
+  // nutrição do dia (30/11): consumido × gasto, num cartão que leva à tela de Nutrição
+  if (screen.querySelector('#nu-slot')) api(`/api/nutrition?date=${d.date}`).then((n) => { const el = screen.querySelector('#nu-slot'); if (el && onHoje()) el.outerHTML = nutritionCardHtml(n); }).catch(() => {});
   // anéis: animação única ao abrir
   requestAnimationFrame(() => requestAnimationFrame(() => {
     screen.querySelectorAll('.rt-arc').forEach((a) => { a.style.strokeDashoffset = a.dataset.target; });
@@ -1283,7 +1287,7 @@ function route() {
   const h = location.hash || '#hoje';
   navAnim(h);
   document.querySelectorAll('.tab[href]').forEach((t) => {
-    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') ? '#prova' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
+    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') ? '#prova' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#nutricao') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
     t.classList.toggle('is-active', on);
     if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
@@ -1311,6 +1315,7 @@ function route() {
   else if (h.startsWith('#strain/')) renderStrainDetail(h.slice(8));
   else if (h.startsWith('#semana/')) renderWeekReview(page(), api, h.slice(8));
   else if (h === '#progresso') renderProgress(page(), api);
+  else if (h === '#nutricao' || h.startsWith('#nutricao/')) renderNutrition(page(), api, h.slice(10) || null);
   else load();
 }
 window.addEventListener('hashchange', route);

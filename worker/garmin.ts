@@ -19,6 +19,7 @@ export interface GarminDay {
   nap_h: number | null; // cochilos do dia (h)
   spo2_avg?: number | null; spo2_low?: number | null; // SpO2 da noite (%), se o relógio mede no sono
   bb_wake?: number | null; bb_high?: number | null;   // Body Battery ao acordar e máximo do dia
+  kcal_total?: number | null; kcal_active?: number | null; kcal_bmr?: number | null; // gasto do dia (30/11)
   stages?: SleepStages | null; // fases da noite (04/11), quando a Garmin manda
 }
 
@@ -167,7 +168,7 @@ export function findNum(obj: any, test: (key: string) => boolean): number | null
   return null;
 }
 
-type Summary = { rhr: number | null; stress: number | null; resp: number | null; spo2_avg: number | null; spo2_low: number | null; bb_wake: number | null; bb_high: number | null };
+type Summary = { rhr: number | null; stress: number | null; resp: number | null; spo2_avg: number | null; spo2_low: number | null; bb_wake: number | null; bb_high: number | null; kcal_total: number | null; kcal_active: number | null; kcal_bmr: number | null };
 export function parseDailySummaries(j: any): Map<string, Summary> {
   const m = new Map<string, Summary>();
   for (const s of arr(j, 'data', 'dailySummaries')) {
@@ -180,7 +181,11 @@ export function parseDailySummaries(j: any): Map<string, Summary> {
     const spo2_low = first(s.lowestSpo2, s.lowestSpO2) ?? findNum(s.spo2 ?? s.pulseOx, (k) => /low|min/i.test(k));
     const bb_wake = first(s.bodyBatteryAtWakeTime) ?? findNum(s.bodyBattery, (k) => /wake/i.test(k));
     const bb_high = first(s.bodyBatteryHighestValue) ?? findNum(s.bodyBattery, (k) => /high|max/i.test(k));
-    m.set(d, { rhr, stress: st !== null && st >= 0 ? st : null, resp, spo2_avg, spo2_low, bb_wake, bb_high });
+    // gasto do dia (30/11): total = basal + ativas
+    const kcal_active = first(s.activeKilocalories) ?? findNum(s.calories, (k) => /active/i.test(k));
+    const kcal_bmr = first(s.bmrKilocalories) ?? findNum(s.calories, (k) => /bmr|resting/i.test(k));
+    const kcal_total = first(s.totalKilocalories) ?? findNum(s.calories, (k) => /total/i.test(k)) ?? (kcal_active != null && kcal_bmr != null ? kcal_active + kcal_bmr : null);
+    m.set(d, { rhr, stress: st !== null && st >= 0 ? st : null, resp, spo2_avg, spo2_low, bb_wake, bb_high, kcal_total, kcal_active, kcal_bmr });
   }
   return m;
 }
@@ -273,6 +278,7 @@ export async function fetchDays(env: GarminEnv, from: string, to: string): Promi
       spo2_low: s?.spo2_low ?? sum.get(d)?.spo2_low ?? null,
       bb_wake: sum.get(d)?.bb_wake ?? null,
       bb_high: sum.get(d)?.bb_high ?? null,
+      kcal_total: sum.get(d)?.kcal_total ?? null, kcal_active: sum.get(d)?.kcal_active ?? null, kcal_bmr: sum.get(d)?.kcal_bmr ?? null,
       stages: stages.get(d) ?? null,
     };
   });

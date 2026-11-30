@@ -1,6 +1,6 @@
 // Cache só do app (HTML/CSS/JS/ícones). Dados de /api nunca ficam em cache.
-const CACHE = 'rec-shell-v117';
-const SHELL = ['/', '/index.html', '/app.css', '/app.js', '/charts.js', '/trends.js', '/train.js', '/race.js', '/review.js', '/ui.js', '/share.js', '/activity.js', '/zones.js', '/fit.js', '/views.js', '/season.js', '/fonts/manrope.woff2', '/manifest.webmanifest', '/icon-192.png'];
+const CACHE = 'rec-shell-v118';
+const SHELL = ['/', '/index.html', '/app.css', '/app.js', '/charts.js', '/trends.js', '/train.js', '/race.js', '/review.js', '/ui.js', '/share.js', '/activity.js', '/zones.js', '/fit.js', '/views.js', '/season.js', '/nutrition.js', '/fonts/manrope.woff2', '/manifest.webmanifest', '/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
