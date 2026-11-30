@@ -375,7 +375,33 @@ async function calibSec(box, api) {
       <p class="note">Sinal que mais acompanha a sua nota: ${d.signals.filter((x) => x.rho != null).sort((a, b) => b.rho - a.rho).slice(0, 2).map((x) => `${SN[x.k]} (${nf(x.rho, 2)})`).join(', ') || '–'}.</p>` : ''}
     ${d.withRec >= 15 && d.ready?.rho != null ? `<p class="note">Prontidão × como me sinto: concordância <b>${nf(d.ready.rho, 2)}</b> (${d.ready.n} dias)${d.rho != null ? `; o REC sozinho: ${nf(d.rho, 2)}` : ''}. Se a Prontidão ficar abaixo do REC, os pesos da carga e do sono precisam de ajuste.</p>` : ''}
     ${calibLogHtml(bt?.log ?? [])}
+    <div id="bbrec"></div>
     <p class="note">${d.enough ? 'Já dá para calibrar: ajustar os pesos do REC para seguir melhor como você se sente.' : 'Marque a nota "como me sinto" na aba Hoje todo dia. Com 40 notas dá para ajustar os pesos e limites do REC (planejado para depois de Aracaju).'}</p>`;
+  bbRecSec(sec, api);
+}
+
+// Body Battery × REC (30/11): a mesma história? Correlação, mesma faixa, dias que discordam e as duas linhas
+async function bbRecSec(sec, api) {
+  const el = sec.querySelector('#bbrec'); if (!el) return;
+  let d; try { d = await api('/api/bb-rec'); } catch { el.innerHTML = ''; return; }
+  if (d.n < 10) { el.innerHTML = `<h3 class="cal-h">Body Battery × REC</h3><p class="empty">Ainda poucos dias com Body Battery guardado (${d.n}). Ele é guardado desde 04/11.</p>`; return; }
+  const word = (r) => (r == null ? '–' : r >= 0.7 ? 'forte' : r >= 0.5 ? 'boa' : r >= 0.3 ? 'fraca' : 'quase nenhuma');
+  const fd = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+  el.innerHTML = `<h3 class="cal-h">Body Battery × REC</h3>
+    <p class="bb-ans">${d.rRec >= 0.5 ? 'Contam a mesma história na maior parte dos dias.' : d.rRec >= 0.3 ? 'Andam juntos às vezes, mas discordam bastante.' : 'Medem coisas diferentes no seu caso.'}</p>
+    <div class="bb-grid">
+      <div><small>REC × Body Battery</small><b>${d.rRec == null ? '–' : nf(d.rRec, 2)}</b><span>relação ${word(d.rRec)}</span></div>
+      <div><small>Nota do dia × Body Battery</small><b>${d.rReady == null ? '–' : nf(d.rReady, 2)}</b><span>relação ${word(d.rReady)}</span></div>
+      <div><small>Mesma faixa (0–33, 34–66, 67–100)</small><b>${d.sameZone}%</b><span>dos ${d.n} dias</span></div>
+      <div><small>Média</small><b>${d.meanRec} × ${d.meanBb}</b><span>REC × Body Battery</span></div>
+    </div>
+    <div class="bb-chart"></div>
+    ${d.disagree.length ? `<p class="cal-sub">Dias em que mais discordaram</p><ul class="bb-dis">${d.disagree.map((x) => `<li><a href="#rec/${x.date}"><span>${fd(x.date)}</span><b style="color:${readyColor(x.rec)}">REC ${x.rec}</b><b>Body Battery ${Math.round(x.bb)}</b><i>›</i></a></li>`).join('')}</ul>` : ''}
+    <p class="note">Body Battery ao acordar, calculado pela Garmin (HRV, estresse, sono e atividade, sem olhar a sua base de 120 dias). O REC compara cada sinal com o seu normal; por isso os dois podem discordar em dias de noite curta com HRV alto, ou ao contrário. Relação: 1 = andam juntos sempre; 0 = nada a ver.</p>`;
+  bandLine(el.querySelector('.bb-chart'), { dates: d.days.map((x) => x.date), values: d.days.map((x) => x.rec), color: '#b3a7e6', height: 110, axes: 'x', label: 'REC',
+    extra: [{ values: d.days.map((x) => x.bb), color: '#74e6ff', width: 1.4 }], area: false,
+    tip: (i) => `<div><span>REC</span><b>${d.days[i].rec}</b></div><div><span>Body Battery</span><b>${d.days[i].bb}</b></div>` });
+  el.querySelector('.bb-chart').insertAdjacentHTML('beforeend', '<p class="b-leg"><span><i style="background:#b3a7e6"></i>REC</span><span><i style="background:#74e6ff"></i>Body Battery ao acordar</span></p>');
 }
 
 // O ano em quadradinhos: 53 colunas (semanas) × 7 linhas (seg a dom)

@@ -1576,7 +1576,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // --- cálculos prontos (03/11 → 04/11): respostas GET guardadas no D1 por "versão dos dados" ---
 // Qualquer escrita (sincronização com dado novo, nota, diário, recálculo…) sobe a versão e invalida tudo.
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
-const CACHEABLE = new Set(['/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
+const CACHEABLE = new Set(['/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
@@ -1851,6 +1851,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
         .bind(addDays(from, -14), e).all<{ date: string; rec: number | null; z_hrv: number | null; z_rhr: number | null; z_sleep: number | null; z_resp: number | null; z_stress: number | null }>();
       return json(longTrend({ from, to: e, loads, metrics: dm, recs: rc, sleepNeed: (await sleepBase(env, e)).hours }));
     }
+    if (url.pathname === '/api/bb-rec' && req.method === 'GET') return json(await bbRecPayload(env));
     if (url.pathname === '/api/season' && req.method === 'GET') return json(await seasonPayload(env, req));
     if (url.pathname === '/api/vol-weeks' && req.method === 'GET') {
       // horas por semana (seg–dom) e por modalidade, das últimas n semanas (inclui a atual)
@@ -2036,5 +2037,32 @@ async function seasonPayload(env: Env, req: Request) {
       current: cur ? { index: curIdx, week: Math.floor(daysBetween(cur.inicio, today) / 7) + 1, of: cur.semanas, left: Math.ceil((daysBetween(today, cur.fim) + 1) / 7) } : null,
       status: today < start ? 'antes' : today > end ? 'depois' : 'em_curso',
     },
+  };
+}
+
+// ---------- Body Battery × REC (30/11): o Body Battery ao acordar, da Garmin, conta a mesma história que o REC? ----------
+async function bbRecPayload(env: Env) {
+  const to = brtToday(), from = addDays(to, -89);
+  const [series, { results }] = await Promise.all([
+    readinessSeries(env, from, to),
+    env.DB.prepare('SELECT date, bb_wake FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 AND bb_wake IS NOT NULL').bind(from, to).all<{ date: string; bb_wake: number }>(),
+  ]);
+  const bb = new Map(results.map((r) => [r.date, Math.round(r.bb_wake)]));
+  const days = series.filter((x) => x.rec != null && bb.has(x.date)).map((x) => ({ date: x.date, rec: x.rec as number, ready: x.ready, bb: bb.get(x.date) as number }));
+  const pear = (a: number[], b: number[]) => { const n = a.length; if (n < 5) return null; const ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n;
+    let sab = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); sa += (a[i] - ma) ** 2; sb += (b[i] - mb) ** 2; } return sa && sb ? Math.round((sab / Math.sqrt(sa * sb)) * 100) / 100 : null; };
+  const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((s, v) => s + v, 0) / xs.length) : null);
+  const rd = days.filter((d) => d.ready != null);
+  // dias em que discordam: um diz "bom" (≥ 67) e o outro "ruim" (≤ 33), ou diferença de 35+ pontos
+  const disagree = days.filter((d) => Math.abs(d.rec - d.bb) >= 35 || (d.rec >= 67 && d.bb <= 33) || (d.rec <= 33 && d.bb >= 67))
+    .sort((a, b) => Math.abs(b.rec - b.bb) - Math.abs(a.rec - a.bb)).slice(0, 8);
+  const zone = (v: number) => (v <= 33 ? 0 : v <= 66 ? 1 : 2);
+  return {
+    n: days.length, from: days[0]?.date ?? null,
+    rRec: pear(days.map((d) => d.rec), days.map((d) => d.bb)),
+    rReady: pear(rd.map((d) => d.ready as number), rd.map((d) => d.bb)),
+    meanRec: avg(days.map((d) => d.rec)), meanBb: avg(days.map((d) => d.bb)),
+    sameZone: days.length ? Math.round((days.filter((d) => zone(d.rec) === zone(d.bb)).length / days.length) * 100) : null,
+    days, disagree,
   };
 }
