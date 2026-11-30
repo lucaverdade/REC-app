@@ -1,4 +1,4 @@
-// Temporada (30/11): o mapa das fases até a prova-alvo. O chat de treino publica plan/temporada.json;
+// Temporada (30/11): o mapa das fases (prova-alvo é opcional; sem ela, nada de contagem). O chat de treino publica plan/temporada.json;
 // os treinos continuam chegando semana a semana. Aqui: fase atual, linha do tempo, carga feita por semana e
 // uma explicação curta de cada tipo de fase.
 import { cardHead } from './ui.js';
@@ -40,7 +40,7 @@ export async function renderSeason(box, api) {
   const s = d.season;
   if (!s) {
     box.innerHTML = `<section class="card">${cardHead('flag', 'Temporada')}
-      <p class="empty">Nenhuma temporada publicada ainda. Quando o chat de treino montar a próxima, as fases aparecem aqui: onde você está, quanto falta em cada uma e o que cada fase pede.</p></section>
+      <p class="empty">Nenhuma temporada publicada ainda. Quando o chat de treino montar as próximas fases, elas aparecem aqui: onde você está, quanto falta em cada uma e o que cada fase pede.</p></section>
       ${legendHtml()}`;
     return;
   }

@@ -95,11 +95,10 @@ O app publica no mesmo repositório **`relatorio/ultimo.md`** (sempre o mais rec
 
 
 ## Temporada (30/11) — `web/plan/temporada.json`
-O mapa das fases até a prova-alvo. Os treinos continuam em `web/plan/<segunda>.json`, semana a semana; este arquivo só diz em que fase cada semana está. O app mostra em Treino → Temporada (fase atual, linha do tempo, carga feita por semana e uma explicação curta de cada fase) e numa linha no topo de Treino → Semana.
+O mapa das fases da temporada. **Sem prova-alvo obrigatória (30/11):** o Luca decide se e quando quer uma; sem `prova`, o app mostra só as fases, sem contagem. Os treinos continuam em `web/plan/<segunda>.json`, semana a semana; este arquivo só diz em que fase cada semana está. O app mostra em Treino → Temporada (fase atual, linha do tempo, carga feita por semana e uma explicação curta de cada fase) e numa linha no topo de Treino → Semana.
 
 ```json
 {
-  "prova": { "nome": "Nome da prova", "data": "AAAA-MM-DD" },
   "atualizado": "AAAA-MM-DD",
   "fases": [
     { "tipo": "recuperacao", "nome": "Volta da prova", "inicio": "AAAA-MM-DD", "semanas": 2, "objetivo": "uma frase" },
@@ -108,6 +107,7 @@ O mapa das fases até a prova-alvo. Os treinos continuam em `web/plan/<segunda>.
   ]
 }
 ```
+- `prova` (opcional, só quando o Luca pedir): `{ "nome": "...", "data": "AAAA-MM-DD" }` — liga a contagem até a prova.
 - `tipo`: `base`, `forca`, `construcao`, `especifico`, `polimento`, `prova`, `recuperacao` ou `transicao` (define a cor e a explicação no app).
 - `inicio` só é obrigatório na primeira fase (uma segunda-feira); as outras começam logo depois da anterior. Pode repetir `inicio` para forçar uma data.
 - `semanas`: inteiro de 1 a 52. `nome` e `objetivo` são opcionais (o nome padrão é o do tipo).
