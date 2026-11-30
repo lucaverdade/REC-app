@@ -55,6 +55,7 @@ Lista viva do que o Luca pediu para depois.
 - [x] **Velocidade** (04/11): respostas GET guardadas no D1 por versão dos dados (`api_cache`); qualquer escrita invalida; a rotina aquece Hoje e Tendências depois de buscar dados. Aba Hoje: ~140 ms → ~15 ms no teste local.
 - [x] **Coerência das leituras** (04/11): status de treino só diz "corpo cansado" com duas confirmações (HRV + recuperação de 7 dias); respostas das abas citam os sinais de apoio; tabela "qual leitura responde o quê" no Guia (8.0).
 - [x] **Completar treinos (12 meses)** (04/11): Garmin → Completar treinos troca as linhas do CSV pelas da API (sem duplicar), em janelas de 31 dias. **Pendente: o Luca rodar (antes de recalcular zonas).**
+- **Decidido 30/11:** as marcações do registro (noite, dia, recuperação) **não entram no cálculo do REC** — variável demais. Seguem só como correlação em Corpo → O que mexe no meu REC.
 - [ ] **Calibrar e testar sempre (pedido do Luca, contínuo)**: toda mudança de métrica roda backtest de 12 meses (média, DP, zonas, maiores diferenças) antes de subir; conferir REC e Prontidão × "Como me sinto" todo mês; recalibrar pesos depois da prova.
 - [x] **Cor da Prontidão** (04/11): opção C3, arco cheio com cor contínua brasa → rosa-claro → lavanda → azul → gelo; o número leva a mesma cor. Tendências → Corpo → "O REC acerta?" agora mostra também Prontidão × como me sinto.
 - [x] **Visual v3.1** (05/11): transições entre telas (detalhe entra da direita, voltar da esquerda, abas com fade), esqueleto brilhante no lugar de "Carregando…", cartões sem aninhamento, estresse acumulado em grade, Ajustes → Personalizar o Hoje (mostrar/ocultar e ordem). Plano: campo `esforco` (escala v3) substitui `strain`.
@@ -97,7 +98,10 @@ Objetivo: o chat de treino (o outro, que já está treinado) lê os dados do Luc
 ## Depois de Aracaju: app para mais uma pessoa (pedido 17/11)
 - [ ] Uma segunda pessoa usar o REC com os dados dela: login separado, dados separados por pessoa no banco, conexão com o Garmin dela (a chave pessoal é individual: ela precisaria da própria chave, ou o caminho Intervals.icu), plano/treinos dela e o envio para o relógio dela. Bases (120 dias) e calibração por pessoa. Antes: decidir hospedagem (mesmo Worker com várias contas × uma cópia separada) e privacidade (LGPD, dados de saúde de outra pessoa).
 
-## Fases da temporada na aba Treino (pedido 24/11, fazer depois)
+## Fases da temporada na aba Treino (pedido 24/11) — feito 30/11
+- [x] Treino → Temporada + linha no topo da Semana; formato em `Formato_Plano.md`. **Falta: o chat de treino publicar `web/plan/temporada.json`.** Ainda não ligado: Strain esperado por fase e a frase do dia citando a fase.
+
+### (pedido original)
 Hoje o app só mostra a fase da semana ("Polimento, semana 1 de 2", vinda do plano). Ideia: ver o caminho inteiro até a prova.
 - [ ] **Dados**: arquivo novo publicado pelo chat de treino (ex.: `web/plan/temporada.json`) com a prova-alvo e as fases em ordem: nome, tipo (base, força, construção/progressão, específico/pico, polimento, recuperação/transição), início e número de semanas, objetivo em uma frase. Os treinos continuam chegando semana a semana; a temporada só dá o mapa.
 - [ ] **Tela**: em Treino, uma faixa do tempo com as fases (cor por tipo, largura = semanas), marcador "você está aqui", semanas que faltam em cada fase e até a prova. Toque numa fase abre a explicação.

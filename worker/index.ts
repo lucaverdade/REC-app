@@ -1576,7 +1576,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // --- cálculos prontos (03/11 → 04/11): respostas GET guardadas no D1 por "versão dos dados" ---
 // Qualquer escrita (sincronização com dado novo, nota, diário, recálculo…) sobe a versão e invalida tudo.
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
-const CACHEABLE = new Set(['/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
+const CACHEABLE = new Set(['/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
@@ -1851,6 +1851,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
         .bind(addDays(from, -14), e).all<{ date: string; rec: number | null; z_hrv: number | null; z_rhr: number | null; z_sleep: number | null; z_resp: number | null; z_stress: number | null }>();
       return json(longTrend({ from, to: e, loads, metrics: dm, recs: rc, sleepNeed: (await sleepBase(env, e)).hours }));
     }
+    if (url.pathname === '/api/season' && req.method === 'GET') return json(await seasonPayload(env, req));
     if (url.pathname === '/api/vol-weeks' && req.method === 'GET') {
       // horas por semana (seg–dom) e por modalidade, das últimas n semanas (inclui a atual)
       const n = Math.min(Math.max(Number(url.searchParams.get('n')) || 26, 4), 210);
@@ -1992,4 +1993,48 @@ async function handle(req: Request, env: Env): Promise<Response> {
       return json({ dias: await recompute(env, isDate(to) ? to : brtToday(), keep) });
     }
     return json({ error: 'nao_encontrado' }, 404);
+}
+
+// ---------- Temporada (30/11): fases até a prova-alvo, publicadas pelo chat de treino em plan/temporada.json ----------
+const SEASON_TYPES = new Set(['base', 'forca', 'construcao', 'especifico', 'polimento', 'prova', 'recuperacao', 'transicao']);
+interface SeasonFile { prova?: { nome?: string; data?: string }; fases?: { tipo?: string; nome?: string; inicio?: string; semanas?: number; objetivo?: string }[]; atualizado?: string }
+async function seasonPayload(env: Env, req: Request) {
+  let f: SeasonFile | null = null;
+  try { const r = await env.ASSETS.fetch(new Request(new URL('/plan/temporada.json', req.url))); if (r.ok) f = await r.json(); } catch { /* sem arquivo */ }
+  const today = brtToday();
+  if (!f || !Array.isArray(f.fases) || !f.fases.length) return { today, season: null };
+  // fases em ordem; início = segunda informada ou logo depois da fase anterior
+  const phases: { tipo: string; nome: string; inicio: string; semanas: number; fim: string; objetivo: string | null }[] = [];
+  let cursor: string | null = null;
+  for (const x of f.fases) {
+    const tipo = SEASON_TYPES.has(String(x.tipo)) ? String(x.tipo) : 'construcao';
+    const inicio = isDate(x.inicio ?? null) ? mondayOf(x.inicio as string) : cursor; if (!inicio) continue;
+    const semanas = Math.max(1, Math.min(52, Math.round(Number(x.semanas) || 1)));
+    const fim = addDays(inicio, 7 * semanas - 1);
+    phases.push({ tipo, nome: String(x.nome ?? '').slice(0, 60) || tipo, inicio, semanas, fim, objetivo: x.objetivo ? String(x.objetivo).slice(0, 200) : null });
+    cursor = addDays(fim, 1);
+  }
+  if (!phases.length) return { today, season: null };
+  const start = phases[0].inicio, end = phases.at(-1)!.fim;
+  // carga feita por semana (Strain e horas), para comparar com o que cada fase pede
+  const { results } = await env.DB.prepare(
+    `SELECT date(date, '-' || ((CAST(strftime('%w', date) AS INTEGER) + 6) % 7) || ' days') wk, SUM(COALESCE(${STRAIN_SQL}, 0)) st, SUM(min) / 60.0 h
+     FROM activities WHERE date BETWEEN ?1 AND ?2 GROUP BY wk`,
+  ).bind(start, today < end ? today : end).all<{ wk: string; st: number; h: number }>();
+  const done = new Map(results.map((r) => [r.wk, r]));
+  const weeks: { monday: string; phase: number; strain: number | null; hours: number | null }[] = [];
+  phases.forEach((p, i) => { for (let k = 0; k < p.semanas; k++) { const m = addDays(p.inicio, 7 * k), r = done.get(m);
+    weeks.push({ monday: m, phase: i, strain: m <= today ? Math.round(r?.st ?? 0) : null, hours: m <= today ? Math.round((r?.h ?? 0) * 10) / 10 : null }); } });
+  const curIdx = phases.findIndex((p) => today >= p.inicio && today <= p.fim);
+  const cur = curIdx >= 0 ? phases[curIdx] : null;
+  const raceDate = isDate(f.prova?.data ?? null) ? (f.prova!.data as string) : null;
+  return {
+    today, updated: f.atualizado ?? null,
+    season: {
+      race: raceDate ? { name: f.prova?.nome ?? 'Prova', date: raceDate, days: daysBetween(today, raceDate) } : null,
+      start, end, phases, weeks,
+      current: cur ? { index: curIdx, week: Math.floor(daysBetween(cur.inicio, today) / 7) + 1, of: cur.semanas, left: Math.ceil((daysBetween(today, cur.fim) + 1) / 7) } : null,
+      status: today < start ? 'antes' : today > end ? 'depois' : 'em_curso',
+    },
+  };
 }

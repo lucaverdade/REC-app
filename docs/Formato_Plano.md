@@ -92,3 +92,23 @@ O Strain do REC agora usa a mesma régua do **Relative Effort do Strava** (FC m�
 ## Relatório do REC para o chat de treino (04/11)
 O app publica no mesmo repositório **`relatorio/ultimo.md`** (sempre o mais recente) e **`relatorio/AAAA-MM-DD.md`** (histórico), duas vezes por dia: assim que a noite chega da Garmin e às 20 h. Conteúdo: Prontidão (com as 4 partes), REC e sinais contra a base, sono e dívida, Fitness/Fadiga/Forma, status de treino, alertas, "como me sinto", tabela dos últimos 14 dias (Prontidão, REC, HRV, FC de repouso, sono, Strain, treinos com RPE, diário) e a semana atual planejado × feito.
 **Antes de montar ou ajustar treinos, leia `relatorio/ultimo.md`.** O relatório só traz números e fatos; a decisão do treino é do chat de treino.
+
+
+## Temporada (30/11) — `web/plan/temporada.json`
+O mapa das fases até a prova-alvo. Os treinos continuam em `web/plan/<segunda>.json`, semana a semana; este arquivo só diz em que fase cada semana está. O app mostra em Treino → Temporada (fase atual, linha do tempo, carga feita por semana e uma explicação curta de cada fase) e numa linha no topo de Treino → Semana.
+
+```json
+{
+  "prova": { "nome": "Nome da prova", "data": "AAAA-MM-DD" },
+  "atualizado": "AAAA-MM-DD",
+  "fases": [
+    { "tipo": "recuperacao", "nome": "Volta da prova", "inicio": "AAAA-MM-DD", "semanas": 2, "objetivo": "uma frase" },
+    { "tipo": "base", "semanas": 6, "objetivo": "uma frase" },
+    { "tipo": "construcao", "semanas": 6 }
+  ]
+}
+```
+- `tipo`: `base`, `forca`, `construcao`, `especifico`, `polimento`, `prova`, `recuperacao` ou `transicao` (define a cor e a explicação no app).
+- `inicio` só é obrigatório na primeira fase (uma segunda-feira); as outras começam logo depois da anterior. Pode repetir `inicio` para forçar uma data.
+- `semanas`: inteiro de 1 a 52. `nome` e `objetivo` são opcionais (o nome padrão é o do tipo).
+- Mudou o plano? Reescreva o arquivo inteiro; o app relê.

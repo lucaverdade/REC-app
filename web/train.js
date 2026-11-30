@@ -4,6 +4,7 @@ import { nf } from './charts.js';
 import { distBar, renderEvolution } from './trends.js';
 import { reviewHtml } from './review.js';
 import { cardHead, readyColor, heroRing, animateRings, countUp } from './ui.js';
+import { renderSeason, seasonLine } from './season.js';
 
 let offset = 0;
 let picked = null; // data escolhida na faixa da semana
@@ -88,7 +89,7 @@ export async function renderTrain(screen, api) {
   document.documentElement.style.setProperty('--rec', 'var(--text-3)');
   screen.innerHTML = `
     <header class="top"><h1>Treino</h1></header>
-    <div class="seg tr-mode" role="tablist">${[['semana', 'Semana'], ['mes', 'Mês'], ['evolucao', 'Evolução']].map(([k, l]) => `<button role="tab" data-mode="${k}" aria-selected="${k === mode}">${l}</button>`).join('')}</div>
+    <div class="seg tr-mode" role="tablist">${[['semana', 'Semana'], ['mes', 'Mês'], ['temporada', 'Temporada'], ['evolucao', 'Evolução']].map(([k, l]) => `<button role="tab" data-mode="${k}" aria-selected="${k === mode}">${l}</button>`).join('')}</div>
     <div id="tr-body"></div>`;
   screen.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
     mode = b.dataset.mode; try { localStorage.setItem('rec.trmode', mode); } catch {}
@@ -101,13 +102,18 @@ async function show(screen, api) {
   const box = screen.querySelector('#tr-body');
   if (mode === 'evolucao') return renderEvolution(box, api);
   if (mode === 'mes') return monthView(box, api);
+  if (mode === 'temporada') return renderSeason(box, api);
   box.innerHTML = `
     <div class="vol-nav">
       <button type="button" data-step="1" aria-label="Semana anterior">‹</button>
       <span id="wk-title"></span>
       <button type="button" data-step="-1" aria-label="Próxima semana">›</button>
     </div>
+    <div id="ss-slot"></div>
     <div id="wk-body"><p class="empty">Carregando…</p></div>`;
+  // fase da temporada em uma linha; toque leva para Temporada
+  seasonLine(api).then((h) => { const sl = box.querySelector('#ss-slot'); if (!sl || !h) return; sl.innerHTML = h;
+    sl.querySelector('[data-go-season]')?.addEventListener('click', () => screen.querySelector('[data-mode="temporada"]')?.click()); });
   box.querySelectorAll('.vol-nav button').forEach((b) => b.addEventListener('click', () => {
     offset = Math.max(-1, offset + Number(b.dataset.step)); picked = null; body(screen, api); // -1 = próxima semana (plano publicado)
   }));
