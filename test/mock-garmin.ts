@@ -79,7 +79,7 @@ createServer((req, res) => {
   if ((m = u.pathname.match(/^\/usersummary-service\/stats\/stress\/daily\/(.+)\/(.+)$/)))
     return send(200, range(m[1], m[2]).filter((d) => num(daily.get(d)?.stress) !== null).map((d) => ({ calendarDate: d, values: { overallStressLevel: num(daily.get(d)!.stress), highStressDuration: 0 } })));
   if (u.pathname === '/usersummary-service/v2/dailysummaries')
-    return send(200, { data: range(u.searchParams.get('startDate')!, u.searchParams.get('endDate')!).map((d) => ({ calendarDate: d, restingHeartRate: num(daily.get(d)?.rhr ?? ''), averageStressLevel: num(daily.get(d)?.stress ?? '') })) });
+    return send(200, { data: range(u.searchParams.get('startDate')!, u.searchParams.get('endDate')!).map((d) => ({ calendarDate: d, restingHeartRate: num(daily.get(d)?.rhr ?? ''), averageStressLevel: num(daily.get(d)?.stress ?? ''), ...mockKcal(d) })) });
   if (u.pathname === '/sleep-service/sleep/dailySleep') {
     const d = u.searchParams.get('date')!, r = daily.get(d);
     if (!r || num(r.sleep_h) === null) return send(200, { dailySleepDTO: { calendarDate: d } });
@@ -127,4 +127,13 @@ function mockStages(d: string, h: number, rhr: number | null) {
   for (let x = startG; x < end; x += 120000) { const k = (x - startG) / (end - startG); hr.push({ startGMT: iso(x), value: Math.round((rhr ?? 45) + 8 * Math.abs(Math.sin(k * 9)) + (k < 0.15 ? 6 : 0)) }); }
   return { sleepLevels: levels, sleepHeartRate: hr, dailySleepDTOExtra: null,
     _stages: { deepSleepSeconds: secs[0], lightSleepSeconds: secs[1], remSleepSeconds: secs[2], awakeSleepSeconds: secs[3], sleepStartTimestampGMT: startG } };
+}
+
+// calorias (30/11): basal acumulado até agora no dia de hoje, dia inteiro nos anteriores
+function mockKcal(d: string) {
+  const now = new Date(Date.now() - 3 * 3600e3), today = now.toISOString().slice(0, 10);
+  if (d > today) return {};
+  const frac = d === today ? (now.getUTCHours() + now.getUTCMinutes() / 60) / 24 : 1;
+  const bmr = Math.round(1965 * frac), act = d === today ? 50 : 600;
+  return { bmrKilocalories: bmr, activeKilocalories: act, totalKilocalories: bmr + act };
 }

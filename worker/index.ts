@@ -1600,6 +1600,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
+const CODE_VER = '2026-11-30b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -1615,7 +1616,7 @@ async function liveToday(env: Env, date: string) {
   return { lastSync, minsSinceSync, syncIssue: await syncIssueOf(env, date, lastSync, minsSinceSync) };
 }
 async function cachedGet(env: Env, url: URL, compute: () => Promise<Response>): Promise<Response> {
-  const key = `${url.pathname}?${url.searchParams.toString()}|${brtToday()}`;
+  const key = `${url.pathname}?${url.searchParams.toString()}|${brtToday()}|${CODE_VER}`;
   const ver = await dataVer(env);
   const hit = await env.DB.prepare('SELECT body, ver, at FROM api_cache WHERE key = ?1').bind(key).first<{ body: string; ver: number; at: number }>();
   let body: string | null = hit && hit.ver === ver && Date.now() - hit.at < CACHE_TTL ? hit.body : null;

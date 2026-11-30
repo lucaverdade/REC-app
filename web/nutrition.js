@@ -68,7 +68,8 @@ function draw(screen, api, d, isToday) {
     <section class="dhero nu-hero">${heroRing({ frac: tgt ? inK / tgt : 0, text: left == null ? n0(inK) : n0(Math.abs(left)), count: left == null ? Math.round(inK) : Math.round(Math.abs(left)), stops: ['#ff8a4c80', C_IN], size: 'md',
       sub: P.paused ? 'kcal consumidas · pausa' : left == null ? 'kcal consumidas' : left >= 0 ? `kcal ainda cabem${isToday ? ' hoje' : ''}` : 'kcal acima da meta' })}
       <p class="nu-bal">${P.paused ? `Pausa${P.pause ? ` até ${esc(fmt(P.pause.until, { day: 'numeric', month: 'short' }))}` : ''}: sem meta do dia` : `${n0(inK)} de ${n0(tgt)} kcal · ${esc(GL[G.mode])}${G.delta ? ` de ${n0(Math.abs(G.delta))}` : ''}`}</p>
-      ${P.projected != null ? `<p class="nu-burn">${P.isToday ? 'Gasto previsto do dia' : 'Gasto do dia'} <b>${n0(P.projected)}</b>${P.isToday && P.bmrDay != null ? ` = em repouso até agora ${n0(P.bmrNow ?? 0)} + ativas até agora ${n0(P.activeNow)}${P.bmrLeft ? ` + repouso até o fim do dia ${n0(P.bmrLeft)}` : ''}${P.plannedLeft ? ` + treino que falta ${n0(P.plannedLeft)}` : ''}${P.neatLeft ? ` + resto do dia ${n0(P.neatLeft)}` : ''}` : ''}</p>` : '<p class="nu-burn">O gasto ainda não chegou da Garmin.</p>'}
+      ${P.projected != null ? (P.isToday ? `<p class="nu-burn">Gasto previsto do dia <b>${n0(P.projected)}</b></p>
+      <p class="nu-burn">Até agora <b>${n0((P.bmrNow ?? 0) + P.activeNow)}</b> (repouso ${n0(P.bmrNow ?? 0)} + ativas ${n0(P.activeNow)}, igual ao Garmin) · até o fim do dia mais ${n0((P.bmrLeft || 0) + (P.plannedLeft || 0) + (P.neatLeft || 0))}${P.plannedLeft ? `, com ${n0(P.plannedLeft)} do treino que falta` : ''}</p>` : `<p class="nu-burn">Gasto do dia <b>${n0(P.projected)}</b></p>`) : '<p class="nu-burn">O gasto ainda não chegou da Garmin.</p>'}
     </section>
 
     <section class="card">${cardHead('trend', P.paused ? 'Objetivo (vale depois da pausa)' : 'Objetivo', { color: C_IN })}
