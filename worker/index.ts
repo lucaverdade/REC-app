@@ -344,7 +344,6 @@ async function finalStretch(env: Env, today: string, projection: { raceDay?: { f
 async function raceReport(env: Env, req: Request, date: string) {
   const { results: acts } = await env.DB.prepare(`SELECT id, time, type, sport, COALESCE(s_name, name) name, s_desc, min, km, avghr, maxhr, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`).bind(date)
     .all<{ id: string; time: string | null; type: string; sport: Sport; name: string | null; min: number; km: number | null; avghr: number | null; maxhr: number | null; strain: number | null }>();
-  const toMin = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
   const multi = acts.find((a) => a.type === 'multi_sport') ?? null;
   const legs = acts.filter((a) => a !== multi && ['natacao', 'bike', 'corrida'].includes(a.sport));
   const pace = (a: (typeof legs)[number]) => {
@@ -353,15 +352,32 @@ async function raceReport(env: Env, req: Request, date: string) {
     if (a.sport === 'bike') return `${(a.km / (a.min / 60)).toFixed(1).replace('.', ',')} km/h`;
     const s = (a.min * 60) / a.km; return `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} /km`;
   };
+  // horários com segundos e transições da Garmin (1 chamada por dia de prova, guardada): a tabela só tem HH:MM
+  type Det = { at: string; s: Record<string, string>; trans: { s: string; min: number }[] };
+  let det = await getSetting<Det>(env, `rr_${date}`);
+  if ((!det || (date >= addDays(brtToday(), -3) && Date.now() - Date.parse(det.at) > 6 * 3600e3)) && legs.length && hasKey(env)) {
+    try {
+      const list = await fetchActivities(env, date, date);
+      det = { at: new Date().toISOString(), s: Object.fromEntries(list.filter((x) => x.start_s).map((x) => [x.id, x.start_s as string])),
+        trans: list.filter((x) => /transition/i.test(x.type) && x.min != null && x.start_s).map((x) => ({ s: x.start_s as string, min: x.min as number })) };
+      await setSetting(env, `rr_${date}`, det);
+    } catch { /* fica com HH:MM */ }
+  }
+  const toSec = (t: string | null | undefined) => (t ? Number(t.slice(0, 2)) * 3600 + Number(t.slice(3, 5)) * 60 + (t.length >= 8 ? Number(t.slice(6, 8)) : 0) : null);
+  const startS = (a: (typeof legs)[number]) => toSec(det?.s[a.id] ?? a.time);
   const items: { kind: 'leg' | 'trans'; label: string; min: number; km?: number | null; pace?: string | null; avghr?: number | null; strain?: number | null; id?: string; sport?: Sport }[] = [];
   legs.forEach((a, i) => {
     if (i > 0) {
-      const p = legs[i - 1], end = (toMin(p.time) ?? 0) + p.min, st = toMin(a.time);
-      if (st != null && st - end >= 0 && st - end <= 30) items.push({ kind: 'trans', label: `T${i}`, min: Math.round((st - end) * 10) / 10 });
+      const p = legs[i - 1], ps = startS(p), st = startS(a);
+      const end = ps == null ? null : ps + p.min * 60;
+      // transição registrada pela Garmin entre as duas etapas; senão, o intervalo entre o fim de uma e o início da outra
+      const tr = det?.trans.find((t) => { const ts = toSec(t.s)!; return end != null && st != null && ts >= end - 90 && ts <= st + 30; });
+      const gap = tr ? tr.min : end != null && st != null ? (st - end) / 60 : null;
+      if (gap != null && gap >= 0 && gap <= 30) items.push({ kind: 'trans', label: `T${i}`, min: Math.round(gap * 100) / 100 });
     }
     items.push({ kind: 'leg', label: SPORT_LABEL[a.sport], sport: a.sport, id: a.id, min: Math.round(a.min * 10) / 10, km: a.km, pace: pace(a), avghr: a.avghr, strain: a.strain == null ? null : Math.round(a.strain) });
   });
-  const total = multi ? multi.min : (() => { const f = legs[0], l = legs[legs.length - 1]; return f && l && toMin(f.time) != null && toMin(l.time) != null ? (toMin(l.time) as number) + l.min - (toMin(f.time) as number) : items.reduce((a, x) => a + x.min, 0); })();
+  const total = multi ? multi.min : (() => { const f = legs[0], l = legs[legs.length - 1]; const fs = f && startS(f), ls = l && startS(l); return fs != null && ls != null ? (ls - fs) / 60 + l.min : items.reduce((a, x) => a + x.min, 0); })();
   let plan: any = null;
   try { const r = await env.ASSETS.fetch(new Request(new URL('/plan/prova.json', req.url))); if (r.ok) plan = await r.json(); } catch {}
   // volta à base: REC ≥ média dos 30 dias antes da prova; HRV ≥ base do próprio dia
@@ -371,7 +387,7 @@ async function raceReport(env: Env, req: Request, date: string) {
   const after = rd.filter((x) => x.date > date);
   const firstOk = (f: (x: (typeof rd)[number]) => boolean) => { const x = after.find(f); return x ? daysBetween(date, x.date) : null; };
   return {
-    date, total: Math.round(total * 10) / 10, official: !!multi, items, targets: plan?.pace ?? null,
+    date, total: Math.round(total * 100) / 100, official: !!multi, items, targets: plan?.pace ?? null,
     recovery: {
       recBase: recBase == null ? null : Math.round(recBase), daysRec: recBase == null ? null : firstOk((x) => x.rec != null && x.rec >= recBase),
       daysHrv: firstOk((x) => x.v_hrv != null && x.b_hrv != null && x.v_hrv >= x.b_hrv), daysSince: Math.max(0, daysBetween(date, brtToday())),
@@ -1600,7 +1616,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-11-30c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-11-30d'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();

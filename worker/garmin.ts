@@ -58,7 +58,7 @@ export function parseStages(j: any): SleepStages | null {
 }
 
 export interface GarminActivity {
-  id: string; date: string; time: string; type: string;
+  id: string; date: string; time: string; type: string; start_s?: string;
   min: number | null; km: number | null; avghr: number | null; maxhr: number | null;
   load: number | null; te_aer: number | null; rpe: number | null; feel: number | null;
   z: (number | null)[]; // minutos nas zonas 1–5
@@ -196,7 +196,7 @@ export function parseActivity(a: any): GarminActivity | null {
   const sec = (k: string) => { const v = n(a[k]); return v === null ? null : +(v / 60).toFixed(2); };
   return {
     id: String(a.activityId),
-    date: start.slice(0, 10), time: start.slice(11, 16),
+    date: start.slice(0, 10), time: start.slice(11, 16), start_s: start.slice(11, 19),
     type: a.activityType?.typeKey ?? 'other',
     min: n(a.duration) === null ? null : +(a.duration / 60).toFixed(2),
     km: n(a.distance) === null ? null : +(a.distance / 1000).toFixed(2),

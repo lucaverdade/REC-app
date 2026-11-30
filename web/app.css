@@ -1217,6 +1217,20 @@ body.is-share main { padding-bottom: 0; }
 .rr-list em { font-style: normal; font-size: 12px; color: var(--text-3); }
 .rr-list a > b, .rr-t b { font: 400 17px var(--font-display); }
 .rr-t { display: flex; justify-content: space-between; padding: 8px 0 8px 20px; color: var(--text-2); font-size: 13px; }
+.rr-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rr-checks li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; font-size: 14px; line-height: 1.35; color: var(--text); }
+.rr-checks b { font-weight: 600; text-align: center; }
+.rr-halves { display: grid; gap: 4px; margin: 14px 0 0; font-size: 13px; color: var(--text-2); }
+.rr-halves b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.rr-max { margin: 4px 0 0; font-size: 13px; color: var(--text-2); }
+.rr-split, .rr-plan { margin-top: 12px; }
+.rr-split summary, .rr-plan summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
+.rr-split ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; }
+.rr-split li { display: grid; grid-template-columns: 44px 44px 1fr 30px; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.rr-split li b { color: var(--text); font-weight: 500; }
+.rr-split li i { height: 4px; border-radius: 2px; background: var(--text-3); }
+.rr-split li em { font-style: normal; text-align: right; }
+.rr-plan p { font-size: 13px; color: var(--text-2); line-height: 1.45; margin: 8px 0 0; }
 .rr-t b { font-size: 14px; color: var(--text-2); }
 .yd-rr { display: block; margin-top: 10px; font-size: 13px; color: var(--accent); text-decoration: none; }
 .fs-form { margin: 12px 0 0; font-size: 14px; color: var(--text-2); }

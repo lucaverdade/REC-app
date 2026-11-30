@@ -1,4 +1,5 @@
 import { predictions } from './trends.js';
+import { planRules, analyzeLeg, legRecs, fmtPace } from './legfit.js';
 import { ICON, cardHead, countUp, readyColor, heroRing, animateRings } from './ui.js';
 // Modo prova: Ironman 70.3 Aracaju. Ativa sozinho na semana da prova; antes disso abre como prévia.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -157,14 +158,38 @@ export async function renderReport(screen, api, date) {
     ${legs.length ? `<section class="card">${cardHead('route', 'Etapas e transições')}
       <ul class="rr-list">${d.items.map((x) => x.kind === 'trans'
         ? `<li class="rr-t"><span>${x.label}</span><b>${fmtMin(x.min)}</b></li>`
-        : `<li><a href="#atv/${encodeURIComponent(x.id)}"><i class="dot s-${x.sport}"></i><span><b>${esc(x.label)}</b><small>${x.km ? `${String(x.km).replace('.', ',')} km` : ''}${x.pace ? ` · ${esc(x.pace)}` : ''}${x.avghr ? ` · FC ${x.avghr}` : ''}${x.strain != null ? ` · Strain ${x.strain}` : ''}</small>${d.targets?.[T[x.sport]] ? `<em>Plano: ${esc(d.targets[T[x.sport]])}</em>` : ''}</span><b>${fmtMin(x.min)}</b></a></li>`).join('')}</ul></section>`
+        : `<li><a href="#atv/${encodeURIComponent(x.id)}"><i class="dot s-${x.sport}"></i><span><b>${esc(x.label)}</b><small>${x.km ? `${String(x.km).replace('.', ',')} km` : ''}${x.pace ? ` · ${esc(x.pace)}` : ''}${x.avghr ? ` · FC ${x.avghr}` : ''}${x.strain != null ? ` · Strain ${x.strain}` : ''}</small></span><b>${fmtMin(x.min)}</b></a></li>`).join('')}</ul></section>`
       : '<p class="empty">Nenhuma natação, bike ou corrida registrada neste dia.</p>'}
+    ${legs.map((x) => `<section class="card rr-leg" data-id="${esc(x.id)}" data-sport="${x.sport}" data-min="${x.min}" data-km="${x.km ?? ''}">${cardHead(x.sport === 'natacao' ? 'wave' : x.sport === 'bike' ? 'bike' : 'run', `${esc(x.label)} · plano × feito`, { right: fmtMin(x.min) })}<p class="empty">Lendo o arquivo do relógio…</p></section>`).join('')}
     <section class="card">${cardHead('heart', 'Volta à base')}
       ${rc.daysSince === 0 ? '<p class="empty">Aparece a partir de amanhã.</p>' : `<div class="fs-grid fs-2">
         <div><small>REC (base ${rc.recBase ?? '–'}: média dos 30 dias antes)</small><b>${rc.daysRec != null ? `${rc.daysRec} ${rc.daysRec === 1 ? 'dia' : 'dias'}` : 'ainda não'}</b></div>
         <div><small>HRV de volta à base</small><b>${rc.daysHrv != null ? `${rc.daysHrv} ${rc.daysHrv === 1 ? 'dia' : 'dias'}` : 'ainda não'}</b></div></div>
         <div class="fs-bars rr-bars">${rc.series.map((x) => `<span class="fs-b"><i style="height:${x.rec == null ? 4 : Math.max(6, x.rec)}%;background:${x.rec == null ? 'var(--line)' : recVar(x.rec)}"></i><em>${Number(x.date.slice(8))}</em></span>`).join('')}</div>`}
     </section>`;
+  // cada etapa: FIT do relógio × regras do plano (uma por vez, para não pesar)
+  for (const box of screen.querySelectorAll('.rr-leg')) {
+    const sport = box.dataset.sport, plan = d.targets?.[T[sport]] ?? null;
+    try {
+      const a = analyzeLeg(sport, await legRecs(api, box.dataset.id), planRules(plan), Number(box.dataset.min), Number(box.dataset.km) || null);
+      if (!a) throw new Error('arquivo sem dados');
+      box.querySelector('.empty').outerHTML = legHtml(sport, a, plan);
+    } catch (e) { box.querySelector('.empty').textContent = `Não deu para ler o arquivo do relógio (${e.message}).`; }
+  }
+}
+
+const MARK = { true: ['✓', '#74e6ff'], null: ['~', '#d98aa6'], false: ['×', '#e2614f'] };
+function legHtml(sport, a, plan) {
+  const v = (x) => (x == null ? '–' : sport === 'corrida' ? `${fmtPace(3600 / x)}/km` : `${x.toFixed(1).replace('.', ',')} km/h`);
+  const h = a.halves;
+  const halves = h.hr1 ? `<p class="rr-halves"><span>1ª metade <b>${a.hasDist && sport !== 'natacao' ? v(h.v1) + ' · ' : ''}FC ${h.hr1}</b></span><span>2ª metade <b>${a.hasDist && sport !== 'natacao' ? v(h.v2) + ' · ' : ''}FC ${h.hr2}</b></span>${h.drift != null && sport !== 'natacao' ? `<span>Eficiência (velocidade por batimento) <b>${h.drift > 0 ? '+' : ''}${String(h.drift).replace('.', ',')}%</b> da 1ª para a 2ª</span>` : ''}</p>` : '';
+  const hs = a.splits.map((x) => x.hr).filter(Boolean), lo = Math.min(...hs) - 3, hi = Math.max(...hs);
+  const splits = a.splits.length ? `<details class="rr-split"><summary>Parciais ${sport === 'corrida' ? 'por km' : sport === 'bike' ? 'a cada 10 km' : 'a cada 10 min'}</summary>
+    <ul>${a.splits.map((x) => `<li><span>${esc(x.label)}</span><b>${sport === 'natacao' ? '' : sport === 'corrida' ? fmtPace(x.v) : x.v.toFixed(1).replace('.', ',')}</b><i style="width:${x.hr ? Math.max(4, ((x.hr - lo) / Math.max(1, hi - lo)) * 100) : 0}%"></i><em>${x.hr ?? '–'}</em></li>`).join('')}</ul>
+    <p class="note">Barra = FC média do trecho${sport === 'natacao' ? '' : sport === 'corrida' ? '; número = ritmo /km' : '; número = km/h'}.</p></details>` : '';
+  return `${a.checks.length ? `<ul class="rr-checks">${a.checks.map((c) => `<li><b style="color:${MARK[c.ok][1]}">${MARK[c.ok][0]}</b>${esc(c.txt)}</li>`).join('')}</ul>` : '<p class="note">Sem regras de FC ou ritmo no plano desta etapa.</p>'}
+    ${halves}${a.maxHr ? `<p class="rr-max">FC máxima ${a.maxHr}</p>` : ''}${splits}
+    ${plan ? `<details class="rr-plan"><summary>Plano da etapa</summary><p>${esc(plan)}</p></details>` : ''}`;
 }
 
 // Carbo: colunas por dia (altura = gramas); toque mostra a nota do dia
