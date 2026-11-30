@@ -1,0 +1,47 @@
+{
+  "semana": "2026-11-30",
+  "fase": "Recuperação pós-Aracaju (R1)",
+  "notas": "Semana de descanso depois do 70.3: sem corrida, sem Hyrox, sem força pesada; natação e bike só soltas. Segunda e terça livres. Fim de semana fora de casa: sexta só se der caminhar, sábado livre, domingo de manhã algo leve. Domingo é também a checagem para voltar a correr na segunda 07/12: FC de repouso ≤42 e HRV ≥95 por 3 dias seguidos, caminhar 30 min sem dor, descer escada sem dor e 10 elevações de calcanhar por perna com dor ≤2 de 10. Se falhar, o R1 estica 3–4 dias. Durma bem na noite de sábado.",
+  "dias": {
+    "2026-12-02": [
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação solta",
+        "minutos": 30,
+        "zona": "Z1",
+        "detalhe": "Solta, sem olhar pace. Guia: esforço (RPE 2); a FC só confirma. Se o corpo reclamar, 15 min bastam.",
+        "chave": false
+      }
+    ],
+    "2026-12-03": [
+      {
+        "modalidade": "bike",
+        "titulo": "Bike solta",
+        "minutos": 40,
+        "zona": "Z1",
+        "detalhe": "Ao ar livre ou no rolo, cadência leve. Guia: FC como teto, abaixo de 131 (RPE 2). É o último treino antes da viagem.",
+        "chave": false
+      }
+    ],
+    "2026-12-04": [
+      {
+        "modalidade": "caminhada",
+        "titulo": "Caminhada",
+        "minutos": 30,
+        "zona": "Z1",
+        "detalhe": "Se der, durante a viagem; ritmo de passeio. Guia: esforço (RPE 1–2).",
+        "chave": false
+      }
+    ],
+    "2026-12-06": [
+      {
+        "modalidade": "caminhada",
+        "titulo": "Caminhada leve (teste da volta)",
+        "minutos": 35,
+        "zona": "Z1",
+        "detalhe": "De manhã, fora de casa, ritmo de passeio, sem corrida. Se o local tiver piscina, 20–30 min soltinho também serve no lugar. Guia: esforço (RPE 1–2). Se caminhar 30 min sem dor nem cansaço estranho, o R2 segue na segunda.",
+        "chave": false
+      }
+    ]
+  }
+}

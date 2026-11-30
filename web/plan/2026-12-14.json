@@ -1,0 +1,81 @@
+{
+  "semana": "2026-12-14",
+  "fase": "Base, semana 1 de 12 (16 km)",
+  "notas": "Sem intensidade na corrida: a intensidade da semana vem da bike e do Hyrox. Longo antecipado para sexta 18/12 porque sábado é viagem. Viagem de 19 a 26/12: só corrida e academia, sem natação e sem bike. Regras: FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3 de 10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. Tênis em rodízio; Neo Zen (544 km) fora do longo.",
+  "dias": {
+    "2026-12-14": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida fácil (pode ser na esteira)",
+        "minutos": 30,
+        "zona": "Z1–Z2",
+        "detalhe": "De manhã. Grama, terra ou esteira a 1%. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sai se FC de repouso >42 ou HRV <95.",
+        "chave": false
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Força pesada de perna",
+        "minutos": 40,
+        "zona": null,
+        "detalhe": "À noite. 8 min aquec.; 27 min: agachamento ou leg press 3×5 RPE 7, stiff 3×5, avanço ou step-up 3×6 por perna, panturrilha unipodal em pé e sentada 3×8 (3 s para subir, 3 s para descer), quadril lateral 2×12; 5 min solta. Guia: carga e esforço (RPE 7, deixa 2 repetições no tanque, sem falha).",
+        "chave": false
+      }
+    ],
+    "2026-12-15": [
+      {
+        "modalidade": "bike",
+        "titulo": "Bike aeróbica",
+        "minutos": 60,
+        "zona": "Z2",
+        "detalhe": "10 min Z1 (FC abaixo de 131); 40 min Z2 (FC 135–147, RPE 5); 10 min Z1. Guia: FC como principal.",
+        "chave": true
+      },
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação",
+        "minutos": 30,
+        "zona": "Z1",
+        "detalhe": "À noite. Guia: esforço (RPE 3).",
+        "chave": false
+      }
+    ],
+    "2026-12-16": [
+      {
+        "modalidade": "hyrox",
+        "titulo": "Hyrox reduzido",
+        "minutos": 40,
+        "zona": "Z3",
+        "detalhe": "De manhã. Sem as corridas do formato: troque por remo ou ski, sem sled pesado. Guia: esforço (RPE até 6). Primeiro Hyrox depois da prova; se a perna reclamar, corta pela metade.",
+        "chave": false
+      }
+    ],
+    "2026-12-17": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida fácil",
+        "minutos": 30,
+        "zona": "Z1–Z2",
+        "detalhe": "De manhã. Grama, terra ou esteira a 1%. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sai se FC de repouso >42 ou HRV <95.",
+        "chave": false
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Força leve de panturrilha e quadril",
+        "minutos": 25,
+        "zona": null,
+        "detalhe": "À noite. Panturrilha unipodal 3×10 lenta, quadril lateral 2×12, core 2×30 s, equilíbrio unipodal 2×30 s por perna. Guia: esforço (RPE até 5), sem dor no dia seguinte.",
+        "chave": false
+      }
+    ],
+    "2026-12-18": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Longo (45 min)",
+        "minutos": 45,
+        "zona": "Z1–Z2",
+        "detalhe": "Terra batida ou grama plana, nunca o mesmo percurso da semana passada. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sem strides. Se a perna estiver pesada, corta para 35 min. Para se houver dor aguda na canela ou na panturrilha.",
+        "chave": true
+      }
+    ]
+  }
+}
