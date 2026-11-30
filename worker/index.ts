@@ -877,6 +877,7 @@ async function predictionsPayload(env: Env, months: number) {
     calibrated: Object.keys(factors).length > 0,
     current: now ? predictAll(now.vdot, factors) : null,
     fourWeeksAgo: ago ? predictAll(ago.vdot, factors) : null,
+    vo2: now ? { now: Math.round(now.vdot * 10) / 10, ago: ago ? Math.round(ago.vdot * 10) / 10 : null } : null, // 30/11: o VO2máx estimado que gera as previsões
     series,
   };
 }

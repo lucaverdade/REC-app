@@ -921,6 +921,9 @@ export async function predictions(box, api) {
   };
   sec.innerHTML = `
     <h2>Previsões de prova</h2>
+    ${p.vo2 ? `<div class="pd-vo2"><div><small>VO2máx estimado</small><b>${nf(p.vo2.now, 1)}</b></div>
+      ${p.vo2.ago != null ? `<span class="pd-d ${p.vo2.now - p.vo2.ago > 0.05 ? 'up' : p.vo2.now - p.vo2.ago < -0.05 ? 'down' : ''}">${Math.abs(p.vo2.now - p.vo2.ago) < 0.05 ? 'igual a 4 semanas atrás' : `${p.vo2.now > p.vo2.ago ? '+' : '−'}${nf(Math.abs(p.vo2.now - p.vo2.ago), 1)} em 4 semanas`}</span>` : ''}
+      <p>É dele que saem os tempos abaixo: pace e FC das suas corridas ao ar livre${p.calibrated ? ', com o ajuste do Strava por cima' : ''}. O mesmo número aparece em Treino → Evolução → VO2máx.</p></div>` : ''}
     <div class="pd-grid" role="tablist" aria-label="Distância">
       ${PD.map(([k, l]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === pDist}" class="pd">
         <small>${l}</small><b>${tfmt(p.current[k])}</b>${diff(k)}</button>`).join('')}
@@ -936,7 +939,7 @@ export async function predictions(box, api) {
       ${[[1, '1 mês'], [3, '3 meses'], [6, '6 meses']].map(([m, l]) => `<button role="tab" data-m="${m}" aria-selected="${m === pMonths}">${l}</button>`).join('')}
     </div>
     <div class="chart-wrap" id="ch-pred"></div>
-    <p class="note">${p.runsInWindow} corridas ao ar livre nas últimas 24 semanas (esteira fica fora), percurso plano. Atualiza a cada corrida. No 70.3 a corrida vem depois de 90 km de bike.</p>
+    <p class="note">${p.runsInWindow} corridas ao ar livre nas últimas 24 semanas (esteira fica fora), percurso plano. Atualiza a cada corrida.</p>
     <details class="explain">
       <summary>${p.calibrated ? 'Calibrado com o Strava. Ajustar de novo' : 'Ajustar com as previsões do Strava'}</summary>
       <p>Digite o que o Strava mostra hoje (Você → Progresso). O app guarda a diferença para cada distância e aplica dali em diante, então a tendência segue as suas corridas no mesmo nível do Strava.</p>
