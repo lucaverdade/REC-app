@@ -39,6 +39,7 @@ function sessionCard({ sport, title, sub, status, key, planned, done, detail, ex
   return `<li class="ss s-${esc(sport)}-bar${done == null ? ' is-plan' : ''}" style="--c:var(--${esc(sport)}, var(--strain))">
     <div class="ss-top">
       <div class="ss-name"><b>${esc(title)}</b>${key ? '<span class="key">chave</span>' : ''}<span class="ss-sub">${sub}</span>
+        ${ex?.name && ex.name !== title ? `<span class="ss-strava">${esc(ex.name)}</span>` : ''}${ex?.desc ? `<span class="ss-desc">${esc(ex.desc)}</span>` : ''}
         ${status ? `<span class="ss-st st-${status}">${STATUS[status]}${pct != null ? ` · ${pct}%` : ''}</span>` : ''}</div>
       ${ring}
     </div>
@@ -63,7 +64,7 @@ function dayHtml(d) {
         status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: p.detalhe, ex: e,
       });
     }),
-    ...extra.map((e) => sessionCard({ sport: e.sport, title: e.label, sub: `${esc(e.time)} · ${hm(e.min)}`, status: 'feito', planned: null, done: e.strain, ex: e })),
+    ...extra.map((e) => sessionCard({ sport: e.sport, title: e.name || e.label, sub: `${esc(e.time)} · ${hm(e.min)}`, status: 'feito', planned: null, done: e.strain, ex: e })),
   ];
   const dRec = d.rec != null && d.recNext != null ? d.recNext - d.rec : null;
   return `

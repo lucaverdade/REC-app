@@ -30,6 +30,9 @@ export interface Env {
   GITHUB_REPO?: string;       // padrão lucaverdade/REC-app
   GITHUB_BRANCH?: string;     // padrão main
   GITHUB_API?: string;        // só para testes locais
+  STRAVA_CLIENT_ID?: string;     // secret (30/11): app criado em strava.com/settings/api
+  STRAVA_CLIENT_SECRET?: string; // secret
+  STRAVA_API?: string;           // só para testes locais (padrão https://www.strava.com)
 }
 
 const RACE = { name: 'Ironman 70.3 Aracaju', date: '2026-11-29' };
@@ -78,7 +81,7 @@ async function ensureSchema(env: Env) {
     .split(';').map((x) => x.trim()).filter(Boolean);
   await env.DB.batch(stmts.map((q) => env.DB.prepare(q)));
   // migrações de colunas (ignora "duplicate column" quando já existem)
-  for (const q of ['ALTER TABLE daily_metrics ADD COLUMN sleep_start TEXT', 'ALTER TABLE daily_metrics ADD COLUMN sleep_end TEXT', 'ALTER TABLE daily_metrics ADD COLUMN nap_h REAL', 'DROP TABLE IF EXISTS activity_fit', 'ALTER TABLE daily_metrics ADD COLUMN spo2_avg REAL', 'ALTER TABLE daily_metrics ADD COLUMN spo2_low REAL', 'ALTER TABLE daily_metrics ADD COLUMN bb_wake REAL', 'ALTER TABLE daily_metrics ADD COLUMN bb_high REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_total REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_active REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_bmr REAL', 'ALTER TABLE activities ADD COLUMN z_orig TEXT', 'ALTER TABLE activities ADD COLUMN te_label TEXT', 'ALTER TABLE activities ADD COLUMN z_err TEXT', 'ALTER TABLE activities ADD COLUMN vo2 REAL', 'ALTER TABLE activities ADD COLUMN z_src TEXT', 'ALTER TABLE activities ADD COLUMN name TEXT', 'ALTER TABLE activities ADD COLUMN kcal REAL', 'ALTER TABLE activities ADD COLUMN kcal_bmr REAL', 'ALTER TABLE activities ADD COLUMN elev REAL', 'ALTER TABLE activities ADD COLUMN speed REAL', 'ALTER TABLE activities ADD COLUMN maxspeed REAL', 'ALTER TABLE activities ADD COLUMN power REAL', 'ALTER TABLE activities ADD COLUMN te_ana REAL', 'ALTER TABLE activities ADD COLUMN cadence REAL']) {
+  for (const q of ['ALTER TABLE daily_metrics ADD COLUMN sleep_start TEXT', 'ALTER TABLE daily_metrics ADD COLUMN sleep_end TEXT', 'ALTER TABLE daily_metrics ADD COLUMN nap_h REAL', 'DROP TABLE IF EXISTS activity_fit', 'ALTER TABLE daily_metrics ADD COLUMN spo2_avg REAL', 'ALTER TABLE daily_metrics ADD COLUMN spo2_low REAL', 'ALTER TABLE daily_metrics ADD COLUMN bb_wake REAL', 'ALTER TABLE daily_metrics ADD COLUMN bb_high REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_total REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_active REAL', 'ALTER TABLE daily_metrics ADD COLUMN kcal_bmr REAL', 'ALTER TABLE activities ADD COLUMN z_orig TEXT', 'ALTER TABLE activities ADD COLUMN te_label TEXT', 'ALTER TABLE activities ADD COLUMN z_err TEXT', 'ALTER TABLE activities ADD COLUMN vo2 REAL', 'ALTER TABLE activities ADD COLUMN z_src TEXT', 'ALTER TABLE activities ADD COLUMN name TEXT', 'ALTER TABLE activities ADD COLUMN kcal REAL', 'ALTER TABLE activities ADD COLUMN kcal_bmr REAL', 'ALTER TABLE activities ADD COLUMN elev REAL', 'ALTER TABLE activities ADD COLUMN speed REAL', 'ALTER TABLE activities ADD COLUMN maxspeed REAL', 'ALTER TABLE activities ADD COLUMN power REAL', 'ALTER TABLE activities ADD COLUMN te_ana REAL', 'ALTER TABLE activities ADD COLUMN cadence REAL', 'ALTER TABLE activities ADD COLUMN s_id TEXT', 'ALTER TABLE activities ADD COLUMN s_name TEXT', 'ALTER TABLE activities ADD COLUMN s_desc TEXT', 'ALTER TABLE activities ADD COLUMN s_re REAL']) {
     try { await env.DB.prepare(q).run(); } catch { /* já existe */ }
   }
   try { await env.DB.prepare('ALTER TABLE activities ADD COLUMN trimp REAL').run(); } catch { /* já existe */ }
@@ -194,6 +197,7 @@ async function morningRoutine(env: Env, trigger: 'cron' | 'manual' | 'open') {
     detail = garminMsg(e);
   }
   await env.DB.prepare('INSERT INTO sync_log (trigger, status, detail) VALUES (?1, ?2, ?3)').bind(trigger, status, detail).run();
+  try { const sv = await stravaSync(env); if ((sv as any).matched) changed = true; } catch { /* Strava é extra: falha não derruba a rotina */ }
   return { status, detail, changed };
 }
 
@@ -328,7 +332,7 @@ async function finalStretch(env: Env, today: string, projection: { raceDay?: { f
 
 // --- relatório da prova (04/11): etapas e transições do dia × plano; dias até REC e HRV voltarem à base ---
 async function raceReport(env: Env, req: Request, date: string) {
-  const { results: acts } = await env.DB.prepare(`SELECT id, time, type, sport, name, min, km, avghr, maxhr, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`).bind(date)
+  const { results: acts } = await env.DB.prepare(`SELECT id, time, type, sport, COALESCE(s_name, name) name, s_desc, min, km, avghr, maxhr, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`).bind(date)
     .all<{ id: string; time: string | null; type: string; sport: Sport; name: string | null; min: number; km: number | null; avghr: number | null; maxhr: number | null; strain: number | null }>();
   const toMin = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
   const multi = acts.find((a) => a.type === 'multi_sport') ?? null;
@@ -748,7 +752,7 @@ async function weekPayload(env: Env, req: Request, offset: number) {
   const today = brtToday();
   const monday = addDays(mondayOf(today), -7 * offset), sunday = addDays(monday, 6);
   const { results: acts } = await env.DB.prepare(
-    `SELECT id, date, time, sport, min, km, avghr, maxhr, rpe, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain
+    `SELECT id, date, time, sport, COALESCE(s_name, name) name, s_desc, min, km, avghr, maxhr, rpe, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain
      FROM activities WHERE date BETWEEN ?1 AND ?2 ORDER BY date, time`,
   ).bind(monday, sunday).all<Record<string, any>>();
   const { results: recs } = await env.DB.prepare('SELECT date, rec FROM rec_daily WHERE date BETWEEN ?1 AND ?2')
@@ -769,7 +773,7 @@ async function weekPayload(env: Env, req: Request, offset: number) {
       doneMin += a.min ?? 0; strainTot += a.strain ?? 0;
       if (hasZ && a.sport !== 'academia') { dist.low += Math.max(0, (a.min ?? 0) - inZ) + z[0] + z[1]; dist.mid += z[2]; dist.high += z[3] + z[4]; }
       return {
-        id: a.id, time: a.time, sport: a.sport as Sport, label: SPORT_LABEL[a.sport as Sport], min: a.min, km: a.km, avghr: a.avghr, maxhr: a.maxhr,
+        id: a.id, time: a.time, sport: a.sport as Sport, label: SPORT_LABEL[a.sport as Sport], name: a.name ?? null, desc: a.s_desc || null, min: a.min, km: a.km, avghr: a.avghr, maxhr: a.maxhr,
         rpe: a.rpe, strain: a.strain == null ? null : Math.round(a.strain),
         zones: hasZ ? [Math.max(0, (a.min ?? 0) - inZ), ...z].map((m) => Math.round(m)) : null,
         matched: false,
@@ -1016,7 +1020,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   const hist = rows.filter((r) => r.date < date);
   const yesterday = hist.find((r) => r.date === addDays(date, -1));
 
-  const acts = await env.DB.prepare(`SELECT id, time, type, sport, min, km, avghr, maxhr, rpe, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`)
+  const acts = await env.DB.prepare(`SELECT id, time, type, sport, COALESCE(s_name, name) name, s_desc, min, km, avghr, maxhr, rpe, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`)
     .bind(date).all<{ id: string; time: string; type: string; sport: Sport; min: number; km: number; avghr: number; maxhr: number | null; rpe: number | null; strain: number | null; z1: number | null; z2: number | null; z3: number | null; z4: number | null; z5: number | null }>();
   const feel = await env.DB.prepare('SELECT value FROM feel_notes WHERE date = ?1').bind(date).first<{ value: number }>();
   // tags do dia (gravadas hoje) + tags da noite passada (gravadas ontem)
@@ -1083,7 +1087,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       const z = [a.z1, a.z2, a.z3, a.z4, a.z5];
       const has = z.some((v) => v != null), inZ = z.reduce<number>((x, v) => x + (v ?? 0), 0);
       return {
-        id: a.id, time: a.time, type: a.type, sport: a.sport, label: SPORT_LABEL[a.sport], min: a.min, km: a.km, avghr: a.avghr, maxhr: a.maxhr, rpe: a.rpe,
+        id: a.id, time: a.time, type: a.type, sport: a.sport, label: SPORT_LABEL[a.sport], name: (a as any).name ?? null, desc: (a as any).s_desc || null, min: a.min, km: a.km, avghr: a.avghr, maxhr: a.maxhr, rpe: a.rpe,
         strain: a.strain == null ? null : Math.round(a.strain),
         zones: has ? [Math.max(0, (a.min ?? 0) - inZ), ...z.map((v) => v ?? 0)].map((m) => Math.round(m)) : null,
       };
@@ -1208,7 +1212,7 @@ async function activityPayload(env: Env, id: string, req?: Request) {
   const insights = workoutInsights({ id: a.id, date: a.date, type: a.type, min: a.min ?? 0, km: a.km, avghr: a.avghr, strain: a.strain, sport: a.sport, label: SPORT_LABEL[a.sport as Sport] }, past);
   return {
     insights,
-    id: a.id, date: a.date, time: a.time, type: a.type, sport: a.sport as Sport, label: SPORT_LABEL[a.sport as Sport], name: a.name ?? null,
+    id: a.id, date: a.date, time: a.time, type: a.type, sport: a.sport as Sport, label: SPORT_LABEL[a.sport as Sport], name: a.s_name ?? a.name ?? null, desc: a.s_desc || null, stravaId: a.s_id ?? null, relEffort: a.s_re ?? null,
     indoor: /indoor|virtual|treadmill|trainer|pool/i.test(a.type ?? ''),
     min: a.min, km: a.km, avghr: a.avghr, maxhr: a.maxhr, rpe: a.rpe,
     kcal: active == null ? null : Math.round(active), kcalActive: a.kcal_bmr != null,
@@ -1515,7 +1519,7 @@ async function reviewPayload(env: Env, req: Request, monday: string) {
       const best = cur.length ? cur.reduce((a, b) => ((b.ready as number) > (a.ready as number) ? b : a)) : null;
       const nn = wk.filter((n) => n.sleep_h != null);
       const worst = nn.length ? nn.reduce((a, b) => ((b.sleep_h as number) < (a.sleep_h as number) ? b : a)) : null;
-      const top = await env.DB.prepare(`SELECT id, date, sport, name, min, ${STRAIN_SQL} strain FROM activities WHERE date BETWEEN ?1 AND ?2 ORDER BY strain DESC LIMIT 1`).bind(monday, end).first<{ id: string; date: string; sport: Sport; name: string | null; min: number; strain: number | null }>();
+      const top = await env.DB.prepare(`SELECT id, date, sport, COALESCE(s_name, name) name, min, ${STRAIN_SQL} strain FROM activities WHERE date BETWEEN ?1 AND ?2 ORDER BY strain DESC LIMIT 1`).bind(monday, end).first<{ id: string; date: string; sport: Sport; name: string | null; min: number; strain: number | null }>();
       return {
         best: best && { date: best.date, ready: best.ready },
         worstNight: worst && { date: worst.date, h: r1(worst.sleep_h) },
@@ -1631,6 +1635,8 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    // volta do Strava (30/11): o navegador chega aqui sem o código do app; vale o "state" de uso único criado em /api/strava/start
+    if (url.pathname === '/api/strava/callback' && req.method === 'GET') { await ensureSchema(env); return stravaCallback(env, url); }
     if (!authorized(req, env)) return json({ error: 'nao_autorizado' }, 401);
     await ensureSchema(env);
     // lote (17/11): várias leituras numa ida só; o app junta as chamadas GET que saem juntas
@@ -1707,7 +1713,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       const prev = addDays(date, -1);
       const r = await env.DB.prepare('SELECT * FROM rec_daily WHERE date = ?1').bind(date).first<Record<string, number | null>>();
       const m = await env.DB.prepare('SELECT sleep_h, sleep_start, sleep_end, nap_h FROM daily_metrics WHERE date = ?1').bind(date).first<{ sleep_h: number | null; sleep_start: string | null; sleep_end: string | null; nap_h: number | null }>();
-      const { results: acts } = await env.DB.prepare(`SELECT id, sport, type, name, min, km, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`).bind(date).all<{ id: string; sport: Sport; type: string; name: string | null; min: number; km: number | null; strain: number | null }>();
+      const { results: acts } = await env.DB.prepare(`SELECT id, sport, type, COALESCE(s_name, name) name, min, km, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`).bind(date).all<{ id: string; sport: Sport; type: string; name: string | null; min: number; km: number | null; strain: number | null }>();
       const py = await env.DB.prepare(`SELECT SUM(COALESCE(${STRAIN_SQL}, 0)) s FROM activities WHERE date = ?1`).bind(prev).first<{ s: number | null }>();
       const { results: tags } = await env.DB.prepare('SELECT date, tag FROM habit_tags WHERE date IN (?1, ?2)').bind(date, prev).all<{ date: string; tag: string }>();
       const feel = await env.DB.prepare('SELECT value FROM feel_notes WHERE date = ?1').bind(date).first<{ value: number }>();
@@ -1858,6 +1864,16 @@ async function handle(req: Request, env: Env): Promise<Response> {
         .bind(addDays(from, -14), e).all<{ date: string; rec: number | null; z_hrv: number | null; z_rhr: number | null; z_sleep: number | null; z_resp: number | null; z_stress: number | null }>();
       return json(longTrend({ from, to: e, loads, metrics: dm, recs: rc, sleepNeed: (await sleepBase(env, e)).hours }));
     }
+    if (url.pathname === '/api/strava' && req.method === 'GET') return json(await stravaStatus(env));
+    if (url.pathname === '/api/strava/start' && req.method === 'POST') {
+      if (!env.STRAVA_CLIENT_ID || !env.STRAVA_CLIENT_SECRET) return json({ error: 'sem_app_strava' }, 400);
+      const nonce = crypto.randomUUID();
+      await setSetting(env, 'strava_state', { nonce, at: Date.now() });
+      const back = `${url.origin}/api/strava/callback`;
+      return json({ url: `${env.STRAVA_API ?? 'https://www.strava.com'}/oauth/authorize?client_id=${encodeURIComponent(env.STRAVA_CLIENT_ID)}&response_type=code&redirect_uri=${encodeURIComponent(back)}&approval_prompt=auto&scope=activity:read_all&state=${nonce}` });
+    }
+    if (url.pathname === '/api/strava/sync' && req.method === 'POST') return json(await stravaSync(env, { force: true, days: Number(url.searchParams.get('days')) || 30 }));
+    if (url.pathname === '/api/strava/disconnect' && req.method === 'POST') { await env.DB.prepare("DELETE FROM settings WHERE key IN ('strava_auth', 'strava_last')").run(); return json({ ok: true }); }
     if (url.pathname === '/api/nutrition' && req.method === 'GET') { const d = url.searchParams.get('date'); return json(await nutritionPayload(env, isDate(d) ? d : brtToday())); }
     if (url.pathname === '/api/meal' && req.method === 'POST') {
       const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -2130,4 +2146,87 @@ async function nutritionPayload(env: Env, date: string) {
     week, weekAvg: full.length >= 3 ? Math.round(full.reduce((a, x) => a + (x.bal as number), 0) / full.length) : null, weekDays: full.length,
     weight: { last, change4w: last && ago28 ? Math.round((last.kg - ago28.kg) * 10) / 10 : null, series, feel: feelLast },
   };
+}
+
+// ---------- Strava (30/11): nome e descrição que o Luca escreve em cada treino ----------
+// Chaves do app do Strava ficam em secrets (STRAVA_CLIENT_ID/SECRET). O token do Luca fica só no banco (settings), nunca no código.
+type StravaAuth = { access_token: string; refresh_token: string; expires_at: number; athlete?: { id: number; firstname?: string } };
+const stravaBase = (env: Env) => env.STRAVA_API ?? 'https://www.strava.com';
+async function stravaToken(env: Env, body: Record<string, string>) {
+  const r = await fetch(`${stravaBase(env)}/oauth/token`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET, ...body }) });
+  if (!r.ok) throw new Error(`Strava recusou (${r.status})`);
+  return (await r.json()) as StravaAuth;
+}
+async function stravaCallback(env: Env, url: URL) {
+  const st = await getSetting<{ nonce: string; at: number }>(env, 'strava_state');
+  const ok = st && st.nonce === url.searchParams.get('state') && Date.now() - st.at < 15 * 60e3;
+  await env.DB.prepare("DELETE FROM settings WHERE key = 'strava_state'").run();
+  const go = (q: string) => Response.redirect(`${url.origin}/#strava?${q}`, 302);
+  if (!ok) return go('erro=link_expirado');
+  if (url.searchParams.get('error') || !url.searchParams.get('code')) return go('erro=negado');
+  if (!/activity:read/.test(url.searchParams.get('scope') ?? 'activity:read')) return go('erro=sem_permissao');
+  try {
+    const t = await stravaToken(env, { code: url.searchParams.get('code') as string, grant_type: 'authorization_code' });
+    await setSetting(env, 'strava_auth', { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at, athlete: t.athlete ? { id: t.athlete.id, firstname: t.athlete.firstname } : undefined });
+    await stravaSync(env, { force: true, days: 60 }).catch(() => null);
+    return go('ok=1');
+  } catch { return go('erro=troca'); }
+}
+async function stravaAccess(env: Env): Promise<string | null> {
+  const a = await getSetting<StravaAuth>(env, 'strava_auth'); if (!a) return null;
+  if (a.expires_at * 1000 > Date.now() + 120e3) return a.access_token;
+  const t = await stravaToken(env, { refresh_token: a.refresh_token, grant_type: 'refresh_token' });
+  await setSetting(env, 'strava_auth', { ...a, access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at });
+  return t.access_token;
+}
+const S_SPORT: Record<string, string> = { Ride: 'bike', VirtualRide: 'bike', GravelRide: 'bike', MountainBikeRide: 'bike', EBikeRide: 'bike', Run: 'corrida', TrailRun: 'corrida', VirtualRun: 'corrida', Swim: 'natacao', WeightTraining: 'academia', Crossfit: 'hyrox', Workout: 'hyrox' };
+/** Busca as atividades recentes do Strava e casa com as da Garmin (mesmo dia e início até 10 min de diferença). Descrição: 1 chamada por treino, até 20 por vez. */
+async function stravaSync(env: Env, o: { force?: boolean; days?: number } = {}) {
+  if (!env.STRAVA_CLIENT_ID) return { skipped: 'sem_app' };
+  const last = await getSetting<{ at: number }>(env, 'strava_last');
+  if (!o.force && last && Date.now() - last.at < 30 * 60e3) return { skipped: 'recente' };
+  const tok = await stravaAccess(env); if (!tok) return { skipped: 'desconectado' };
+  const after = Math.floor((Date.now() - (o.days ?? 7) * 864e5) / 1000);
+  const H = { authorization: `Bearer ${tok}` };
+  const list: any[] = [];
+  for (let page = 1; page <= 3; page++) {
+    const r = await fetch(`${stravaBase(env)}/api/v3/athlete/activities?after=${after}&per_page=100&page=${page}`, { headers: H });
+    if (!r.ok) throw new Error(`Strava ${r.status}`);
+    const j = (await r.json()) as any[]; list.push(...j); if (j.length < 100) break;
+  }
+  const from = addDays(brtToday(), -(o.days ?? 7) - 1);
+  const { results: acts } = await env.DB.prepare('SELECT id, date, time, sport, min, s_id, s_desc FROM activities WHERE date >= ?1').bind(from).all<{ id: string; date: string; time: string | null; sport: string; min: number | null; s_id: string | null; s_desc: string | null }>();
+  const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
+  let matched = 0, descs = 0;
+  const up = env.DB.prepare('UPDATE activities SET s_id = ?2, s_name = ?3, s_re = ?4 WHERE id = ?1');
+  const batch: D1PreparedStatement[] = [], needDesc: { id: string; sid: string }[] = [];
+  for (const s of list) {
+    const loc = String(s.start_date_local ?? ''), d = loc.slice(0, 10), t = mins(loc.slice(11, 16)); if (!isDate(d)) continue;
+    const sp = S_SPORT[s.sport_type ?? s.type] ?? null;
+    const cands = acts.filter((a) => a.date === d);
+    let best = cands.map((a) => ({ a, dt: t != null && mins(a.time) != null ? Math.abs((mins(a.time) as number) - t) : 999 })).sort((x, y) => x.dt - y.dt)[0];
+    if (!best || best.dt > 10) { // sem horário perto: mesma modalidade e duração parecida
+      const alt = cands.filter((a) => sp && a.sport === sp && a.min != null && Math.abs(a.min - s.moving_time / 60) <= Math.max(5, a.min * 0.15));
+      best = alt.length === 1 ? { a: alt[0], dt: 0 } : undefined as any;
+    }
+    if (!best) continue;
+    matched++;
+    batch.push(up.bind(best.a.id, String(s.id), String(s.name ?? '').slice(0, 120) || null, s.suffer_score ?? null));
+    if (best.a.s_desc == null) needDesc.push({ id: best.a.id, sid: String(s.id) });
+  }
+  if (batch.length) await env.DB.batch(batch);
+  for (const n of needDesc.slice(0, 20)) {
+    const r = await fetch(`${stravaBase(env)}/api/v3/activities/${n.sid}?include_all_efforts=false`, { headers: H });
+    if (r.status === 429) break; if (!r.ok) continue;
+    const j = (await r.json()) as any;
+    await env.DB.prepare('UPDATE activities SET s_desc = ?2 WHERE id = ?1').bind(n.id, String(j.description ?? '').slice(0, 2000)).run(); descs++;
+  }
+  await setSetting(env, 'strava_last', { at: Date.now(), matched, descs, seen: list.length });
+  return { seen: list.length, matched, descs };
+}
+async function stravaStatus(env: Env) {
+  const a = await getSetting<StravaAuth>(env, 'strava_auth'), last = await getSetting<Record<string, number>>(env, 'strava_last');
+  const n = await env.DB.prepare('SELECT COUNT(*) n, SUM(CASE WHEN s_desc IS NOT NULL AND s_desc <> \'\' THEN 1 ELSE 0 END) d FROM activities WHERE s_id IS NOT NULL').first<{ n: number; d: number }>();
+  return { configured: !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET), connected: !!a, athlete: a?.athlete?.firstname ?? null, last, linked: n?.n ?? 0, withDesc: n?.d ?? 0 };
 }

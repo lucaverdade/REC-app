@@ -26,6 +26,14 @@ createServer((req, res) => {
   calls++;
   const u = new URL(req.url!, 'http://x');
   const send = (code: number, body: unknown) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
+  // Strava simulado (30/11)
+  if (u.pathname.startsWith('/strava/oauth/token')) return send(200, { access_token: 'tok-a', refresh_token: 'tok-r', expires_at: Math.floor(Date.now() / 1000) + 21600, athlete: { id: 1, firstname: 'Luca' } });
+  if (u.pathname.startsWith('/strava/api/v3/athlete/activities')) return send(200, u.searchParams.get('page') !== '1' ? [] : [
+    { id: 901, name: 'Rolo cedinho com podcast', sport_type: 'VirtualRide', start_date_local: '2026-11-03T06:59:00Z', moving_time: 3600, suffer_score: 14 },
+    { id: 902, name: 'Longão do sábado', sport_type: 'Ride', start_date_local: '2026-11-01T07:50:00Z', moving_time: 10200, suffer_score: 110 },
+    { id: 903, name: 'Corridinha de fim de tarde', sport_type: 'Run', start_date_local: '2026-10-31T16:40:00Z', moving_time: 2430, suffer_score: 31 },
+  ]);
+  if (u.pathname.startsWith('/strava/api/v3/activities/')) { const id = u.pathname.split('/').pop(); return send(200, { id, description: id === '902' ? 'Saí com a turma, vento contra na volta.\nGel a cada 40 min.' : '' }); }
   // GitHub simulado (relatório do treinador): guarda o arquivo em test/.gh/
   if (u.pathname.startsWith('/gh/repos/')) {
     const path = u.pathname.split('/contents/')[1];

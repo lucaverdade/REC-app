@@ -1885,3 +1885,11 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .nu-cardrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .nu-cardrow b { display: block; font: 300 21px/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
 .nu-cardrow small { font-size: 11.5px; color: var(--text-2); }
+/* Strava: nome e descrição (30/11) */
+.ad-desc { margin: 6px 0 4px; font-size: 14.5px; line-height: 1.45; color: var(--text-2); white-space: normal; }
+.ss-strava { display: block; margin-top: 4px; font-size: 13px; color: #fc4c02; }
+.ss-desc, .ses-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; font-size: 12.5px; font-style: normal; color: var(--text-2); }
+.sv-ok { color: var(--good); } .sv-err { color: var(--warn); }
+.sv-steps { margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--text-2); }
+.sv-steps b { color: var(--text); word-break: break-all; }
+.sv-st { margin: 0 0 8px; }

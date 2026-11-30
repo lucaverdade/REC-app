@@ -48,7 +48,7 @@ Lista viva do que o Luca pediu para depois.
 - [x] **F1 fase do plano** (04/11) na aba Hoje.
 - [x] **F3 aclimatação ao calor** (04/11): sessões do plano marcadas como calor + rua ≥ 28 °C em Brasília (Open-Meteo), últimos 14 dias; modo prova e Tendências → Prova.
 - [x] **H SpO2** (04/11): mostrado e retirado no mesmo dia (não entra no REC). O app só guarda o valor da Garmin, sem tela.
-- [ ] **Validar Body Battery × REC (por volta de 25/11)**: o app guarda Body Battery ao acordar e máximo do dia desde 04/11, sem mostrar. Cruzar com o REC (correlação e dias em que discordam) e reportar ao Luca.
+- [x] **Body Battery × REC** (30/11): Ajustes → O REC acerta? → Body Battery × REC (90 dias: relação, mesma faixa, dias que discordam, as duas linhas). Antes: **Validar Body Battery × REC (por volta de 25/11)**: o app guarda Body Battery ao acordar e máximo do dia desde 04/11, sem mostrar. Cruzar com o REC (correlação e dias em que discordam) e reportar ao Luca.
 
 - [x] **I1–I6** (04/11): status de treino, foco da carga, destaques do treino, aviso da véspera, estresse acumulado (31 dias), idade fitness e VO2máx da Garmin. Ver Guia 8f. Idade fitness: confirmar se a Garmin entrega para a chave pessoal.
 
@@ -109,7 +109,11 @@ Hoje o app só mostra a fase da semana ("Polimento, semana 1 de 2", vinda do pla
 - [ ] Ligar com o que já existe: Strain semanal × o esperado para a fase, e a frase do dia citando a fase quando fizer sentido.
 - [ ] Pensado também para a versão de outra pessoa (cada uma com a própria temporada).
 
-## Nutrição: calorias, macros e peso (ideia salva em 16/11, fazer depois)
+## Nutrição: calorias, macros e peso — feito 30/11
+- [x] Tela Nutrição (cartão no Hoje → `#nutricao`): gasto do dia da Garmin (basal + ativas, colunas novas em daily_metrics) × refeições; refeição entra colando a linha da IA ("Nome | kcal | P g | C g | G g", botão "Copiar pedido para a IA") ou digitando; macros e % das kcal; proteína por kg; saldo dos últimos 7 dias; peso com média de 7 dias, variação em ~4 semanas e percepção (secando/estável/engordando). Sem metas agressivas.
+- [ ] Depois: atalho do iPhone para mandar a refeição direto; peso da balança Garmin se vier pela API; cruzar déficit × REC do dia seguinte.
+
+### (ideia original, 16/11)
 Muda a decisão inicial ("contador de calorias fora do app"): agora o Luca quer acompanhar dentro do REC.
 - [ ] Gasto: calorias ativas do dia (Garmin) + basal; testar se a chave pessoal traz as duas (resumo diário). Total do dia = basal + ativas.
 - [ ] Consumo: registro ao longo do dia, aos poucos (não só no fim). Fluxo dele hoje: foto do prato numa IA → macros. Opções para entrar no app:
@@ -122,7 +126,8 @@ Muda a decisão inicial ("contador de calorias fora do app"): agora o Luca quer 
 - Cuidado: nada de meta agressiva ou gamificação; mostrar números e tendência. Perto da prova (taper), carbo dos treinos já é tratado na aba Nutrição.
 
 ## Integrações
-- [ ] **Strava no app** (o Luca cria a conexão/API do Strava): trazer o **nome e a descrição** que ele escreve no Strava para cada treino feito, na aba Treino, ao lado do planejado do dia (e do dia seguinte). Sincroniza depois do treino.
+- [x] **Strava** (30/11): Ajustes → Strava. Conexão OAuth uma vez (secrets `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET` no Cloudflare; o token fica no banco). A rotina da manhã (no máximo a cada 30 min) liga cada atividade do Strava à da Garmin pelo horário (±10 min) e guarda nome, descrição e Relative Effort. Nome do Strava aparece no treino, na semana e no Hoje; descrição embaixo. **Pendente (Luca): criar o app em strava.com/settings/api e cadastrar os secrets.**
+- [x] (pedido original) **Strava no app** (o Luca cria a conexão/API do Strava): trazer o **nome e a descrição** que ele escreve no Strava para cada treino feito, na aba Treino, ao lado do planejado do dia (e do dia seguinte). Sincroniza depois do treino.
 
 ## Visual
 - [x] **Temas de cor** (03/11): Preto, Grafite, Verde-escuro, Azul-marinho; rodapé da aba Hoje → Tema; guardado no aparelho. Pedido original: **Temas de cor**: sair do preto puro para tons escuros (cinza grafite, verde muito escuro, azul-marinho) e deixar escolher entre 3 temas pré-definidos num ajuste do app (guardado no aparelho).

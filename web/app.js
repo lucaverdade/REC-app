@@ -536,6 +536,36 @@ function bindTimeline(screen, t) {
   svg.addEventListener('click', show); svg.addEventListener('touchmove', show, { passive: true });
 }
 
+// ---------- Strava (30/11): conectar uma vez; depois a rotina traz nome e descrição de cada treino ----------
+async function renderStrava(h) {
+  const q = new URLSearchParams(h.split('?')[1] ?? '');
+  screen.innerHTML = `<header class="top"><a class="back-link" href="#ajustes">‹ Ajustes</a></header><h1 class="td-title">Strava</h1><div id="sv"><p class="empty">Carregando…</p></div>`;
+  let d; try { d = await api('/api/strava'); } catch (e) { screen.querySelector('#sv').innerHTML = `<p class="empty">${esc(errText(e))}</p>`; return; }
+  const ERR = { link_expirado: 'O link de conexão expirou. Tente de novo.', negado: 'A conexão foi cancelada no Strava.', sem_permissao: 'Faltou marcar a permissão de ver as atividades.', troca: 'O Strava não aceitou a conexão. Confira as chaves do app do Strava no Cloudflare.' };
+  const box = screen.querySelector('#sv');
+  const last = d.last?.at ? new Date(d.last.at).toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+  box.innerHTML = `
+    ${q.get('ok') ? '<p class="sv-ok">Strava conectado.</p>' : ''}${q.get('erro') ? `<p class="sv-err">${esc(ERR[q.get('erro')] ?? 'Não conectou.')}</p>` : ''}
+    <section class="card">${cardHead('route', 'Conexão', { color: '#fc4c02' })}
+      ${!d.configured ? `<p class="note">Falta criar o app do Strava (uma vez, 5 minutos):</p>
+        <ol class="sv-steps"><li>Abra strava.com/settings/api e crie um app (nome: REC; site: o endereço deste app).</li>
+        <li>Em "Authorization Callback Domain", coloque só o domínio deste app: <b>${esc(location.host)}</b>.</li>
+        <li>No Cloudflare (Workers → REC → Settings → Variables), crie os secrets <b>STRAVA_CLIENT_ID</b> e <b>STRAVA_CLIENT_SECRET</b> com os valores do app.</li>
+        <li>Volte aqui e toque em Conectar.</li></ol><p class="note">As chaves ficam só no Cloudflare; não mande no chat.</p>`
+      : d.connected ? `<p class="sv-st">Conectado${d.athlete ? ` como <b>${esc(d.athlete)}</b>` : ''}.</p>
+        <ul class="acts"><li><span>Treinos ligados ao Strava</span><span class="meta"><b>${d.linked}</b></span></li><li><span>Com descrição</span><span class="meta"><b>${d.withDesc}</b></span></li>
+        ${last ? `<li><span>Última busca</span><span class="meta">${esc(last)}${d.last.matched != null ? ` · ${d.last.matched} ligados` : ''}</span></li>` : ''}</ul>
+        <div class="nu-row"><button class="btn" id="sv-sync">Buscar agora (60 dias)</button><button class="btn ghost" id="sv-off">Desconectar</button></div>`
+      : `<p class="note">Conecte uma vez. Depois, a cada busca da manhã (e ao abrir o app), o REC traz o nome e a descrição que você escreve no Strava e liga com o treino da Garmin pelo horário.</p><button class="btn" id="sv-on">Conectar ao Strava</button>`}
+      <p class="sv-msg note" aria-live="polite"></p>
+    </section>`;
+  const msg = box.querySelector('.sv-msg');
+  box.querySelector('#sv-on')?.addEventListener('click', async () => { try { const r = await api('/api/strava/start', { method: 'POST' }); location.href = r.url; } catch (e) { msg.textContent = errText(e); } });
+  box.querySelector('#sv-sync')?.addEventListener('click', async (e) => { e.target.disabled = true; msg.textContent = 'Buscando…';
+    try { const r = await api('/api/strava/sync?days=60', { method: 'POST' }); msg.textContent = `${r.seen ?? 0} atividades no Strava, ${r.matched ?? 0} ligadas, ${r.descs ?? 0} descrições novas.`; } catch (er) { msg.textContent = errText(er); } e.target.disabled = false; });
+  box.querySelector('#sv-off')?.addEventListener('click', async () => { await api('/api/strava/disconnect', { method: 'POST' }); renderStrava('#strava'); });
+}
+
 // ---------- aviso da véspera (I4): a partir das 17 h, o que vem amanhã e a meta de sono ----------
 function tomorrowHtml(d) {
   if (!d.isToday || new Date().getHours() < 17 || !d.tomorrow || ls.get('rec.tomorrow') === d.date) return '';
@@ -656,7 +686,9 @@ function sessionsHtml(pl, acts) {
     const sub = a ? [dur(a.min), a.km >= 0.5 ? `${String(Math.round(a.km * 10) / 10).replace('.', ',')} km` : null, a.avghr ? `FC ${Math.round(a.avghr)}` : null].filter(Boolean).join(' · ')
       : [p.minutos ? `${p.minutos} min` : null, p.zona].filter(Boolean).join(' · ');
     const right = a ? `<b>${a.strain ?? '–'}</b><small>${p?.strain != null ? `previsto ${p.strain}` : p ? 'feito' : 'fora do plano'}</small>` : `<span class="pill">previsto ${p.strain ?? '–'}</span>`;
-    const inner = `<i class="sesc" style="background:var(--${esc(sport)})"></i><span class="st"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="sr">${right}</span>`;
+    // nome e descrição do Strava (30/11): o nome entra quando o treino não tem plano; a descrição aparece em uma linha
+    const t2 = !p && a?.name ? a.name : title, desc = a?.desc ? `<em class="ses-desc">${esc(a.desc)}</em>` : '';
+    const inner = `<i class="sesc" style="background:var(--${esc(sport)})"></i><span class="st"><b>${esc(t2)}</b><small>${esc(sub)}</small>${desc}</span><span class="sr">${right}</span>`;
     return `<li>${a?.id ? `<a href="#atv/${encodeURIComponent(a.id)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
   }).join('')}</ul>`;
 }
@@ -1131,6 +1163,7 @@ function renderSettings() {
     <p class="set-h">Dados</p>
     <nav class="card set-list">
       <a href="#garmin"><i class="set-ic" style="background:#e2614f">${ICON.heart}</i><span><b>Garmin</b><small id="set-garmin">Dados, conexão e o que falta completar</small></span><em>›</em></a>
+      <a href="#strava"><i class="set-ic" style="background:#fc4c02">${ICON.route}</i><span><b>Strava</b><small>Nome e descrição de cada treino</small></span><em>›</em></a>
     </nav>
     <p class="set-h">App</p>
     <nav class="card set-list">
@@ -1287,7 +1320,7 @@ function route() {
   const h = location.hash || '#hoje';
   navAnim(h);
   document.querySelectorAll('.tab[href]').forEach((t) => {
-    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') ? '#prova' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#nutricao') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
+    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') ? '#prova' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#nutricao') || h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
     t.classList.toggle('is-active', on);
     if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
@@ -1299,6 +1332,7 @@ function route() {
   if (h.startsWith('#card/')) renderShare(page(), api, decodeURIComponent(h.slice(6)));
   else if (h.startsWith('#atv/')) renderActivity(page(), api, decodeURIComponent(h.slice(5)));
   else if (h === '#garmin') renderGarmin();
+  else if (h.startsWith('#strava')) renderStrava(h);
   else if (h === '#tema') renderTheme();
   else if (h === '#ajustes') renderSettings();
   else if (h === '#widget') renderWidgetHelp();

@@ -66,6 +66,7 @@ export async function renderActivity(screen, api, id) {
     <section class="ad-hero" style="--c: var(--${esc(a.sport)})">
       <p class="sh-sport"><i></i>${esc(a.label)}${a.indoor ? ' · indoor' : ''}</p>
       <h2 class="ad-title">${esc(title)}</h2>
+      ${a.desc ? `<p class="ad-desc">${esc(a.desc).replace(/\n/g, '<br>')}</p>` : ''}
       <p class="ad-date">${esc(date.charAt(0).toUpperCase() + date.slice(1))} · ${esc(a.time ?? '')}</p>
     </section>
 
