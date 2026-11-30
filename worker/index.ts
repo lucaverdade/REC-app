@@ -2148,7 +2148,7 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const from = addDays(date, -89), w0 = addDays(date, -6);
   const [meals, burn, weekIn, weekOut, weights] = await Promise.all([
     env.DB.prepare('SELECT id, time, name, kcal, p, c, g FROM meals WHERE date = ?1 ORDER BY COALESCE(time, created_at)').bind(date).all<{ id: number; time: string | null; name: string | null; kcal: number; p: number | null; c: number | null; g: number | null }>(),
-    env.DB.prepare('SELECT kcal_total, kcal_active, kcal_bmr FROM daily_metrics WHERE date = ?1').bind(date).first<{ kcal_total: number | null; kcal_active: number | null; kcal_bmr: number | null }>(),
+    env.DB.prepare('SELECT kcal_total, kcal_active, kcal_bmr, updated_at FROM daily_metrics WHERE date = ?1').bind(date).first<{ kcal_total: number | null; kcal_active: number | null; kcal_bmr: number | null; updated_at: string | null }>(),
     env.DB.prepare('SELECT date, SUM(kcal) kcal, SUM(p) p FROM meals WHERE date BETWEEN ?1 AND ?2 GROUP BY date').bind(w0, date).all<{ date: string; kcal: number; p: number | null }>(),
     env.DB.prepare('SELECT date, kcal_total FROM daily_metrics WHERE date BETWEEN ?1 AND ?2').bind(w0, date).all<{ date: string; kcal_total: number | null }>(),
     env.DB.prepare('SELECT date, kg, feel FROM weights WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(date, -364), date).all<{ date: string; kg: number | null; feel: string | null }>(),
@@ -2171,7 +2171,14 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const today = brtToday(), isToday = date === today;
   const hist = await env.DB.prepare('SELECT date, kcal_bmr, kcal_active FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 AND kcal_bmr IS NOT NULL ORDER BY date').bind(addDays(date, -15), addDays(date, -1)).all<{ date: string; kcal_bmr: number; kcal_active: number | null }>();
   const med = (xs: number[]) => { const a = xs.filter((x) => Number.isFinite(x)).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
-  const bmrDay = isToday ? med(hist.results.map((r) => r.kcal_bmr)) ?? burn?.kcal_bmr ?? null : burn?.kcal_bmr ?? null;
+  // basal de hoje (30/11): a Garmin soma o basal ao longo do dia, então o valor de agora é parcial.
+  // Projeta para 24 h pela hora em que foi lido (basal é linear no tempo); de madrugada, mediana dos dias anteriores.
+  let bmrDay: number | null = burn?.kcal_bmr ?? null;
+  if (isToday) {
+    const t = burn?.updated_at ? new Date(burn.updated_at.replace(' ', 'T') + 'Z') : null;
+    const frac = t ? (((t.getUTCHours() + 21) % 24) + t.getUTCMinutes() / 60) / 24 : 0;
+    bmrDay = burn?.kcal_bmr != null && frac >= 0.2 ? burn.kcal_bmr / frac : med(hist.results.map((r) => r.kcal_bmr)) ?? burn?.kcal_bmr ?? null;
+  }
   // ativo fora de treino (passos, rotina): ativo do dia − ativo dos treinos, mediana de 14 dias
   const wk = await env.DB.prepare('SELECT date, sport, min, kcal, kcal_bmr FROM activities WHERE date BETWEEN ?1 AND ?2').bind(addDays(date, -90), date).all<{ date: string; sport: string; min: number | null; kcal: number | null; kcal_bmr: number | null }>();
   const actKcal = (a: { kcal: number | null; kcal_bmr: number | null }) => (a.kcal == null ? null : a.kcal - (a.kcal_bmr ?? 0));
