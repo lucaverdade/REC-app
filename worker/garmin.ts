@@ -400,6 +400,12 @@ export async function probeGarmin(env: GarminEnv, date: string, from: string) {
   return out;
 }
 
+/** Calorias de um intervalo de dias (1 chamada): usado para preencher o basal dos dias fechados. */
+export async function fetchCaloriesRange(env: GarminEnv, from: string, to: string) {
+  const j = await get(env, '/usersummary-service/v2/dailysummaries', { startDate: from, endDate: to });
+  return [...parseDailySummaries(j)].map(([date, s]) => ({ date, total: s.kcal_total, active: s.kcal_active, bmr: s.kcal_bmr }));
+}
+
 /** Gasto do dia até agora (30/11): só o resumo diário de um dia (1 chamada), para a Nutrição acompanhar ao longo do dia. */
 export async function fetchDayCalories(env: GarminEnv, date: string) {
   const j = await get(env, '/usersummary-service/v2/dailysummaries', { startDate: date, endDate: date });
