@@ -54,23 +54,23 @@ export async function renderSeason(box, api) {
       ${cur ? `<p class="ss-now">Você está em</p><h2 class="ss-name">${esc(cur.nome !== cur.tipo ? cur.nome : P(cur.tipo).label)}</h2>
         <p class="ss-wk">Semana ${s.current.week} de ${s.current.of}${s.current.left > 1 ? ` · faltam ${s.current.left} semanas` : s.current.left === 1 ? ' · última semana' : ''}</p>
         ${cur.objetivo ? `<p class="ss-obj">${esc(cur.objetivo)}</p>` : ''}
-        ${curBand ? `<p class="ss-band">Strain esperado por semana <b>${curBand[0]}–${curBand[1]}</b>${curWk?.strain != null ? ` · esta semana <b>${curWk.strain}</b>` : ''}</p>` : ''}`
+        ${curBand ? `<p class="ss-band">Carga esperada por semana <b>${curBand[0]}–${curBand[1]}</b>${curWk?.strain != null ? ` · esta semana <b>${curWk.strain}</b>` : ''}</p>` : ''}`
       : `<h2 class="ss-name">${s.status === 'antes' ? `Começa em ${fmt(s.start)}` : 'Temporada encerrada'}</h2>`}
     </section>
     <section class="card ss-map">
       <div class="ss-bar">${s.phases.map((p, i) => `<button type="button" data-ph="${i}" style="flex:${p.semanas};--c:${P(p.tipo).color}" class="${cur && i === s.current.index ? 'on' : ''}${p.fim < d.today ? ' past' : ''}" aria-label="${esc(P(p.tipo).label)}, ${p.semanas} semanas"></button>`).join('')}
         ${todayIdx >= 0 ? `<i class="ss-today" style="left:${(((todayIdx + (daysIn(s.weeks[todayIdx].monday, d.today) / 7)) / total) * 100).toFixed(1)}%"></i>` : ''}</div>
       <div class="ss-load">${s.weeks.map((w) => { const bd = s.phases[w.phase].band;
-        return `<span style="--c:${P(s.phases[w.phase].tipo).color}" title="${fmt(w.monday)}: Strain ${w.strain ?? '–'}${bd ? ` (esperado ${bd[0]}–${bd[1]})` : ''}">${bd ? `<em style="bottom:${(bd[0] / maxSt) * 100}%;height:${Math.max(2, ((bd[1] - bd[0]) / maxSt) * 100)}%"></em>` : ''}<i style="height:${w.strain == null ? 0 : Math.max(3, (w.strain / maxSt) * 100)}%"></i></span>`; }).join('')}</div>
+        return `<span style="--c:${P(s.phases[w.phase].tipo).color}" title="${fmt(w.monday)}: carga ${w.strain ?? '–'}${bd ? ` (esperada ${bd[0]}–${bd[1]})` : ''}">${bd ? `<em style="bottom:${(bd[0] / maxSt) * 100}%;height:${Math.max(2, ((bd[1] - bd[0]) / maxSt) * 100)}%"></em>` : ''}<i style="height:${w.strain == null ? 0 : Math.max(3, (w.strain / maxSt) * 100)}%"></i></span>`; }).join('')}</div>
       <div class="ss-ax"><span>${fmt(s.start)}</span>${s.race ? `<span>${esc(s.race.name)} · ${fmt(s.race.date)}</span>` : `<span>${fmt(s.end)}</span>`}</div>
-      <p class="ss-cap">Barras: Strain feito em cada semana, na cor da fase. Faixa clara: o esperado para a fase${s.normal ? `, a partir da sua semana normal antes da temporada (Strain ${s.normal})` : ''}.</p>
+      <p class="ss-cap">Barras: carga feita em cada semana, na cor da fase. Faixa clara: o esperado para a fase${s.normal ? `, a partir da sua semana normal antes da temporada (carga ${s.normal})` : ''}.</p>
     </section>
     <section class="card">${cardHead('layers', 'Fases')}
       <ul class="ss-list">${s.phases.map((p, i) => {
         const st = p.fim < d.today ? 'feita' : p.inicio > d.today ? 'próxima' : 'agora';
         return `<li style="--c:${P(p.tipo).color}"><details${st === 'agora' ? ' open' : ''}><summary>
           <i></i><span><b>${esc(p.nome !== p.tipo ? p.nome : P(p.tipo).label)}</b><small>${esc(P(p.tipo).label)} · ${fmt(p.inicio)} – ${fmt(p.fim)} · ${p.semanas} ${p.semanas === 1 ? 'semana' : 'semanas'}</small></span><em class="st-${st === 'próxima' ? 'prox' : st}">${st}</em></summary>
-          <div class="ss-exp">${p.objetivo ? `<p><b>Objetivo:</b> ${esc(p.objetivo)}</p>` : ''}${p.band ? `<p><b>Strain esperado:</b> ${p.band[0]}–${p.band[1]} por semana${p.fixed ? ' (definido no plano)' : ''}</p>` : ''}<p>${P(p.tipo).txt}</p><p><b>Comer:</b> ${P(p.tipo).comer}</p></div>
+          <div class="ss-exp">${p.objetivo ? `<p><b>Objetivo:</b> ${esc(p.objetivo)}</p>` : ''}${p.band ? `<p><b>Carga esperada:</b> ${p.band[0]}–${p.band[1]} por semana${p.fixed ? ' (definido no plano)' : ''}</p>` : ''}<p>${P(p.tipo).txt}</p><p><b>Comer:</b> ${P(p.tipo).comer}</p></div>
         </details></li>`; }).join('')}</ul>
     </section>
     ${legendHtml()}`;

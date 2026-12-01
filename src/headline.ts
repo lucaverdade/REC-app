@@ -1,4 +1,5 @@
 // Frase do dia (05/11, v3): título curto + uma linha de porquê sem números, com variações. Substitui o quadro fixo REC × Forma.
+import { fs21 } from './strain21.ts';
 // Título: faixa da Prontidão × situação do dia (sessão-chave, treino normal, folga, sem plano), com 2–3 versões que
 // alternam pela data (o mesmo dia sempre mostra a mesma frase). Porquê: a parte da Prontidão que mais puxou, a direção
 // do REC e a meta de Strain. Casos especiais têm prioridade: prova, véspera, sinais de doença, noite que não chegou.
@@ -110,6 +111,6 @@ export function dayHeadline(i: HeadlineIn): { title: string; why: string[] } | n
   if (bits.length < 2 && i.trend && i.trend.dir !== 'flat' && i.trend.days >= 3) bits.push(i.trend.dir === 'up' ? 'REC subindo' : 'REC em queda');
   if (!over && !calm && ph && CALM[ph.tipo] && bits.length < 2) bits.push(`fase de ${ph.name}`);
   const why = bits.length ? [sentence(bits)] : [];
-  if (i.target != null && sit !== 'folga') why.push(`Meta de Strain: ${i.target}.`);
+  if (i.target != null && sit !== 'folga') why.push(`Meta de Strain: ${fs21(i.target)}.`);
   return { title, why };
 }

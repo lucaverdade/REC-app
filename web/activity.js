@@ -1,6 +1,6 @@
 // Detalhe de um treino: números, para que serviu (efeito de treino da Garmin + zonas), carga e efeito no REC.
 import { allStats } from './share.js';
-import { cardHead, countUp } from './ui.js';
+import { cardHead, countUp, fs21, s21, s21Band } from './ui.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = (v, d = 0) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -58,7 +58,7 @@ export async function renderActivity(screen, api, id) {
   const z = a.zones, zt = z ? z.reduce((x, y) => x + y, 0) || 1 : 1;
   const low = z ? Math.round(((z[0] + z[1] + z[2]) / zt) * 100) : null, high = z ? Math.round(((z[4] + z[5]) / zt) * 100) : null;
   const dRec = a.rec != null && a.recNext != null ? a.recNext - a.rec : null;
-  const rel = a.strainVsDay == null ? '' : a.strainVsDay >= 1.05 ? `${nf(a.strainVsDay, 1)}× o seu dia médio` : a.strainVsDay >= 0.95 ? 'igual ao seu dia médio' : `${Math.round(a.strainVsDay * 100)}% do seu dia médio`;
+  const rel = a.strainVsDay == null ? '' : a.strainVsDay >= 1.05 ? `carga ${nf(a.strainVsDay, 1)}× a do seu dia médio` : a.strainVsDay >= 0.95 ? 'carga igual à do seu dia médio' : `carga ${Math.round(a.strainVsDay * 100)}% da do seu dia médio`;
   const sizeTxt = a.strainVsDay == null ? '' : a.strainVsDay < 0.5 ? 'Treino leve para o seu volume.' : a.strainVsDay < 1.25 ? 'Treino de tamanho normal para você.' : a.strainVsDay < 2 ? 'Treino pesado para o seu volume.' : 'Treino muito pesado para o seu volume.';
 
   screen.innerHTML = `
@@ -83,11 +83,11 @@ export async function renderActivity(screen, api, id) {
     <section class="card">
       ${cardHead('bolt', 'Carga', { color: 'var(--strain)' })}
       <div class="ad-load">
-        ${a.strain != null ? `<div><b class="c-strain" data-count="${a.strain}">${a.strain}</b><small>Strain${rel ? `, ${rel}` : ''}</small></div>` : ''}
+        ${a.strain != null ? `<div><b class="c-strain" data-count="${Math.round(s21(a.strain) * 10) / 10}" data-dec="1">${fs21(a.strain)}</b><small>Strain ${s21Band(s21(a.strain))}${rel ? `, ${rel}` : ''}</small></div>` : ''}
         ${a.garminLoad != null ? `<div><b>${a.garminLoad}</b><small>Carga Garmin (EPOC)</small></div>` : ''}
       </div>
       ${sizeTxt ? `<p class="ad-note">${sizeTxt} Seu dia médio (Fitness) era ${a.fitness ?? '–'}.</p>` : ''}
-      ${a.plan ? `<p class="ad-note">Plano: ${esc(a.plan.titulo ?? '')}${a.plan.minutos ? `, ${a.plan.minutos} min` : ''}${a.plan.zona ? ` ${esc(a.plan.zona)}` : ''}${a.plan.strain != null && a.strain != null ? ` · Strain previsto ${a.plan.strain}, feito ${a.strain} (${Math.round((a.strain / a.plan.strain) * 100)}%)` : ''}.</p>` : ''}
+      ${a.plan ? `<p class="ad-note">Plano: ${esc(a.plan.titulo ?? '')}${a.plan.minutos ? `, ${a.plan.minutos} min` : ''}${a.plan.zona ? ` ${esc(a.plan.zona)}` : ''}${a.plan.strain != null && a.strain != null ? ` · Strain previsto ${fs21(a.plan.strain)}, feito ${fs21(a.strain)} (carga ${Math.round((a.strain / a.plan.strain) * 100)}% da prevista)` : ''}.</p>` : ''}
     </section>
 
     <section class="card">

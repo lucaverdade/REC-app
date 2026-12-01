@@ -5,7 +5,7 @@ import { renderNutrition, nutritionCardHtml } from './nutrition.js';
 import { renderRace, renderReport } from './race.js';
 import { reviewHtml } from './review.js';
 import { renderShare } from './share.js';
-import { ICON, cardHead, countUp, readyColor, heroRing, animateRings, readyStops } from './ui.js';
+import { ICON, cardHead, countUp, readyColor, heroRing, animateRings, readyStops, s21, fs21, s21Band } from './ui.js';
 import { renderActivity } from './activity.js';
 import { renderSleep, renderWeekReview } from './views.js';
 import { recalcHistory, testOne } from './zones.js';
@@ -168,7 +168,7 @@ async function fillWeekBits(d) {
   const tiles = screen.querySelectorAll('.tri .tile');
   const add = (i, html) => { const t = tiles[i]; if (t && html && !t.querySelector('.spk')) t.querySelector('b')?.insertAdjacentHTML('afterend', html); };
   add(0, spark(pts.map((x) => x?.sleep), 'var(--sleep)'));
-  add(1, spark(pts.map((x) => x?.strain), 'var(--strain)'));
+  add(1, spark(pts.map((x) => (x?.strain == null ? null : s21(x.strain))), 'var(--strain)'));
   add(2, spark(pts.map((x) => x?.rec), d.rec == null ? 'var(--text-3)' : readyColor(d.rec)));
 }
 
@@ -201,7 +201,7 @@ function actsHtml(acts) {
     }
     return `<li class="act-card" style="--c: var(--${esc(a.sport)})">${a.id ? `<a class="ac-link" href="#atv/${encodeURIComponent(a.id)}" aria-label="Ver os detalhes do treino"></a>` : ''}
       <div class="ac-head"><span class="ac-sport">${esc(a.label)}</span><span class="meta">${esc(a.time)}</span>
-        ${a.strain != null ? `<span class="ac-strain"><b>${a.strain}</b><small>Strain</small></span>` : ''}</div>
+        ${a.strain != null ? `<span class="ac-strain"><b>${fs21(a.strain)}</b><small>Strain</small></span>` : ''}</div>
       <div class="ac-stats">${stats.join('')}</div>
       ${zones}
       ${a.id ? '<span class="ac-share">Detalhes do treino ›</span>' : ''}
@@ -245,35 +245,36 @@ function recSegments(rec) {
 function strainRing(done, t) {
   // Strain não é porcentagem: o anel mostra o número feito; a meta é o tracinho.
   // Escala fixa = 1,5 × meta. Até a meta o arco é ciano; o que passa da meta fica em outra cor.
-  const target = t.target, scale = target * 1.5;
-  const fIn = Math.min(done, target) / scale, fOver = Math.max(0, Math.min(done, scale) - target) / scale;
-  const tA = (target / scale) * 2 * Math.PI;
-  const over = done - target;
+  // 01/12: anel na escala 0–21 (volta inteira = 21); tracinho na meta
+  const D = s21(done), T = s21(t.target), scale = 21, target = T;
+  const fIn = Math.min(D, T) / scale, fOver = Math.max(0, D - T) / scale;
+  const tA = (T / scale) * 2 * Math.PI;
+  const over = D - T, f1 = (x) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
   const why = [
-    `Seu dia médio (Fitness): ${t.base}`,
+    `Seu dia médio (Fitness): Strain ${fs21(t.base)}`,
     ...t.factors.map((x) => `${x.label}: ×${String(x.f).replace('.', ',')}`),
-    t.week ? `Semana: teto ${t.week.hi}, feito até ontem ${t.week.doneBefore}, sobram ${t.week.room} para ${t.week.daysLeft} ${t.week.daysLeft === 1 ? 'dia' : 'dias'}${t.week.limited ? ' (limitou a meta)' : ''}` : null,
+    t.week ? `Carga da semana: teto ${t.week.hi}, feito até ontem ${t.week.doneBefore}, sobram ${t.week.room} para ${t.week.daysLeft} ${t.week.daysLeft === 1 ? 'dia' : 'dias'}${t.week.limited ? ' (limitou a meta)' : ''}` : null,
   ].filter(Boolean);
   const status = done === 0 ? 'Nenhum treino ainda.'
-    : over < 0 ? `Faltam ${-over} para a meta.`
-    : over <= target * 0.15 ? 'Na meta.'
-    : `${over} acima da meta.`;
+    : over < -0.5 ? `Faltam ${f1(-over)} para a meta.`
+    : over <= 1 ? 'Na meta.'
+    : `${f1(over)} acima da meta.`;
   return `<div class="st-card">
     <span class="st-ring">
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="40" class="rt-track"/>
         <circle cx="50" cy="50" r="40" class="rt-arc st-arc" stroke-dasharray="${RC}" stroke-dashoffset="${RC}" data-target="${RC * (1 - fIn)}"/>
-        ${fOver > 0 ? `<circle cx="50" cy="50" r="40" class="st-over" stroke-dasharray="${(RC * fOver).toFixed(1)} ${RC}" stroke-dashoffset="${(-RC * (target / scale)).toFixed(1)}"/>` : ''}
+        ${fOver > 0 ? `<circle cx="50" cy="50" r="40" class="st-over" stroke-dasharray="${(RC * fOver).toFixed(1)} ${RC}" stroke-dashoffset="${(-RC * (T / scale)).toFixed(1)}"/>` : ''}
         <line x1="${50 + 33 * Math.cos(tA)}" y1="${50 + 33 * Math.sin(tA)}" x2="${50 + 49 * Math.cos(tA)}" y2="${50 + 49 * Math.sin(tA)}" class="st-tick"/>
       </svg>
-      <span class="rt-val"><span>${done}</span></span>
+      <span class="rt-val"><span>${f1(D)}</span></span>
     </span>
     <div class="st-txt">
-      <b>Strain ${done} <span>· meta ${target}</span></b>
-      <span class="${over > target * 0.15 ? 'st-hi' : ''}">${status}</span>
-      ${t.plan != null ? `<small>Plano de hoje previa ${t.plan}${t.planNote === 'acima' ? ', acima da meta' : t.planNote === 'abaixo' ? ', bem abaixo da meta' : ''}.</small>` : ''}
+      <b>Strain ${f1(D)} <span>· meta ${f1(T)}</span></b>
+      <span class="${over > 1 ? 'st-hi' : ''}">${status}</span>
+      ${t.plan != null ? `<small>Plano de hoje previa ${fs21(t.plan)}${t.planNote === 'acima' ? ', acima da meta' : t.planNote === 'abaixo' ? ', bem abaixo da meta' : ''}.</small>` : ''}
       <details class="st-why"><summary>Como a meta foi calculada</summary><ul>${why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
-        <p>A meta é quanto Strain cabe hoje sem pesar demais, olhando REC, semana e carga recente. Strain não tem teto: cresce com a duração e muito com a FC (mesma régua do Relative Effort do Strava). Modo sombra: o plano do treinador manda.</p></details>
+        <p>A meta é quanto Strain cabe hoje sem pesar demais, olhando REC, semana e carga recente. Strain vai de 0 a 21: até 9 é leve, 10–13 moderado, 14–17 alto, 18–21 máximo. Cada ponto a mais custa mais esforço que o anterior (um dia típico seu fica perto de 8; um longão de 3 h, perto de 17). Modo sombra: o plano do treinador manda.</p></details>
     </div>
   </div>`;
 }
@@ -312,15 +313,14 @@ const shortZone = (k) => ({ risco: 'Muito cansado', produtivo: 'Em bloco de trei
 function strainCat(l) {
   if (!l || l.strain == null) return '';
   if (!l.strain) return 'Descanso';
-  const r = l.fitness ? l.strain / l.fitness : 1;
-  return r < 0.5 ? 'Leve' : r < 1.25 ? 'Moderado' : r < 2 ? 'Pesado' : 'Muito pesado';
+  const b = s21Band(s21(l.strain)); return b.charAt(0).toUpperCase() + b.slice(1);
 }
 
 // sessões planejadas para o dia (do plano publicado pelo chat de treino), com Strain previsto
 function plannedHtml(pl, acts) {
   return `<ul class="planned">${pl.map((p) => `<li><span><i class="dot s-${esc(p.sport)}"></i>${esc(p.titulo || p.label)}
       <span class="meta">${p.minutos ? `${p.minutos} min` : ''}${p.zona ? `, ${esc(p.zona)}` : ''}</span></span>
-      ${p.strain != null ? `<span class="pl-strain">previsto <b>${p.strain}</b></span>` : ''}</li>`).join('')}</ul>`;
+      ${p.strain != null ? `<span class="pl-strain">previsto <b>${fs21(p.strain)}</b></span>` : ''}</li>`).join('')}</ul>`;
 }
 
 // Fadiga (muda todo dia) e Fitness como tendência de semanas
@@ -381,7 +381,7 @@ function loadCard(l) {
       ${arrow(dl.fatigue, false)}
       ${spark((l.trend ?? []).map((x) => x.fatigue), 'var(--fatigue)')}
     </div>
-    <p class="lc-note">Fitness é o seu Strain médio por dia nas últimas 6 semanas; Fadiga, na última semana.</p>
+    <p class="lc-note">Fitness é a sua carga média por dia nas últimas 6 semanas; Fadiga, na última semana.</p>
   </a>`;
 }
 
@@ -480,8 +480,8 @@ function morningHtml(d) {
     <div class="mr-tiles" ${st()}>${tiles.map((t) => `<div class="mr-tile"><span class="mr-lab">${t.k}</span><b style="color:${t.c}">${t.v}</b>${t.bar != null ? `<span class="mr-bar"><i style="--w:${(t.bar * 100).toFixed(0)}%"></i></span>` : ''}<small>${esc(t.s)}</small></div>`).join('')}</div>
     <div class="mr-block" ${st()}>
       <span class="mr-lab">Treino de hoje</span>
-      ${pl.length ? `<ul class="mr-sess">${pl.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}</small></span>${p.strain ? `<em>${p.strain}</em>` : ''}</li>`).join('')}</ul>
-        ${tgt ? `<div class="mr-meter"><span class="mr-lab">Previsto <b>${prev}</b> · meta <b>${tgt}</b></span><span class="mr-mbar"><i style="--w:${Math.min(100, (prev / Math.max(prev, tgt * 1.5)) * 100).toFixed(0)}%"></i><u style="left:${Math.min(100, (tgt / Math.max(prev, tgt * 1.5)) * 100).toFixed(0)}%"></u></span></div>` : ''}`
+      ${pl.length ? `<ul class="mr-sess">${pl.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}</small></span>${p.strain ? `<em>${fs21(p.strain)}</em>` : ''}</li>`).join('')}</ul>
+        ${tgt ? `<div class="mr-meter"><span class="mr-lab">Strain previsto <b>${fs21(prev)}</b> · meta <b>${fs21(tgt)}</b></span><span class="mr-mbar"><i style="--w:${((s21(prev) / 21) * 100).toFixed(0)}%"></i><u style="left:${((s21(tgt) / 21) * 100).toFixed(0)}%"></u></span></div>` : ''}`
         : '<p class="mr-meta">Sem treino planejado.</p>'}
     </div>
     ${need ? `<div class="mr-block mr-night" ${st()}><span class="mr-lab">Hoje à noite</span><p>${ICON.moon}Meta <b>${hmm(need.total)}</b>${d.sleep.bedtime ? ` · deitar até <b>${esc(d.sleep.bedtime.bedtime)}</b>` : ''}</p></div>` : ''}
@@ -582,8 +582,8 @@ function tomorrowHtml(d) {
       <div><p class="mr-hi">${ICON.moon}Amanhã</p><p class="mr-date">${esc(wd.charAt(0).toUpperCase() + wd.slice(1))}</p></div>
       <button type="button" class="tmr-close mr-close" aria-label="Fechar até amanhã">×</button>
     </div>
-    ${ss.length ? `<ul class="mr-sess" ${st()}>${ss.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}${p.chave ? ' <em class="tmr-key">chave</em>' : ''}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}</small></span>${p.strain ? `<em>${p.strain}</em>` : ''}</li>`).join('')}</ul>
-      <p class="mr-meta" ${st()}>${min ? `${hmm(min / 60)} no total` : ''}${tot ? ` · Strain previsto <b>${tot}</b>` : ''}</p>`
+    ${ss.length ? `<ul class="mr-sess" ${st()}>${ss.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}${p.chave ? ' <em class="tmr-key">chave</em>' : ''}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}</small></span>${p.strain ? `<em>${fs21(p.strain)}</em>` : ''}</li>`).join('')}</ul>
+      <p class="mr-meta" ${st()}>${min ? `${hmm(min / 60)} no total` : ''}${tot ? ` · Strain previsto <b>${fs21(tot)}</b>` : ''}</p>`
       : `<p class="tmr-rest" ${st()}>Descanso no plano.</p>`}
     ${need ? `<div class="tmr-night" ${st()}>
       <div><span class="mr-lab">Meta de sono</span><b>${hmm(need.total)}</b></div>
@@ -626,7 +626,7 @@ function formCard(d) {
       <div class="ff">
         <div><span class="c-fit">${l.fitness}</span><small>Fitness</small></div>
         <div><span class="c-fat">${l.fatigue}</span><small>Fadiga</small></div>
-        <div><span>${l.strain}</span><small>Strain ${d.isToday ? 'hoje' : 'no dia'}</small></div>
+        <div><span>${fs21(l.strain)}</span><small>Strain ${d.isToday ? 'hoje' : 'no dia'}</small></div>
       </div>
     </a>`;
 }
@@ -647,7 +647,7 @@ const hojeOrder = () => hojePrefs().filter((x) => x.on).map((x) => x.k);
 function oneThingHtml(d) {
   const t = d.day?.target?.target, why = d.day?.why;
   // frase nova (título + porquês) já traz a meta de Strain; o servidor antigo não
-  const lines = [...(why ?? []), ...(d.alerts ?? []).filter((a) => !why || a.kind !== 'carga').map((a) => a.text), !why && t != null && d.isToday ? `Meta de Strain do dia: ${t}.` : null].filter(Boolean);
+  const lines = [...(why ?? []), ...(d.alerts ?? []).filter((a) => !why || a.kind !== 'carga').map((a) => a.text), !why && t != null && d.isToday ? `Meta de Strain do dia: ${fs21(t)}.` : null].filter(Boolean);
   if (!d.day?.summary && !lines.length) return '';
   return `<section class="one-thing"><b>${esc(d.day?.summary ?? 'Dia sem resumo ainda.')}</b>${lines.map((l) => `<span>${esc(l)}</span>`).join('')}</section>`;
 }
@@ -658,7 +658,7 @@ function triHtml(d) {
   const tr = d.day?.trend;
   return `<div class="tri">
     <a class="tile" href="#sono/${d.date}"><span class="tk">Sono<i>›</i></span><b style="color:var(--sleep)">${hcomp(n?.hours)}</b><small>base ${hcomp(s?.personalNeed)}${s?.debt >= 1 / 6 ? `<br>dívida ${hcomp(s.debt)}` : ''}</small></a>
-    <a class="tile" href="#strain/${d.date}"><span class="tk">Strain<i>›</i></span><b style="color:var(--strain)">${st}${t != null ? `<small class="of">/${t}</small>` : ''}</b>${t ? `<span class="tbar"><i style="width:${Math.min(100, (st / t) * 100)}%"></i></span>` : ''}<small>${pl ? `${pl} ${pl === 1 ? 'treino previsto' : 'treinos previstos'}` : esc(strainCat(l))}</small></a>
+    <a class="tile" href="#strain/${d.date}"><span class="tk">Strain<i>›</i></span><b style="color:var(--strain)">${fs21(st)}${t != null ? `<small class="of">/${fs21(t)}</small>` : ''}</b>${t ? `<span class="tbar"><i style="width:${Math.min(100, (s21(st) / s21(t)) * 100)}%"></i></span>` : ''}<small>${pl ? `${pl} ${pl === 1 ? 'treino previsto' : 'treinos previstos'}` : esc(strainCat(l))}</small></a>
     <a class="tile" href="#rec/${d.date}"><span class="tk">Recuperação<i>›</i></span><b style="color:${d.rec == null ? 'var(--text-3)' : readyColor(d.rec)}">${d.rec ?? '–'}</b><small>REC${tr ? `<br>${tr.dir === 'up' ? '↑' : tr.dir === 'down' ? '↓' : '→'} ${esc(tr.txt.replace('REC ', ''))}` : ''}</small></a>
   </div>`;
 }
@@ -685,7 +685,7 @@ function sessionsHtml(pl, acts) {
     const sport = a?.sport ?? p.sport, title = p ? (p.titulo || p.label) : a.label;
     const sub = a ? [dur(a.min), a.km >= 0.5 ? `${String(Math.round(a.km * 10) / 10).replace('.', ',')} km` : null, a.avghr ? `FC ${Math.round(a.avghr)}` : null].filter(Boolean).join(' · ')
       : [p.minutos ? `${p.minutos} min` : null, p.zona].filter(Boolean).join(' · ');
-    const right = a ? `<b>${a.strain ?? '–'}</b><small>${p?.strain != null ? `previsto ${p.strain}` : p ? 'feito' : 'fora do plano'}</small>` : `<span class="pill">previsto ${p.strain ?? '–'}</span>`;
+    const right = a ? `<b>${fs21(a.strain)}</b><small>${p?.strain != null ? `previsto ${fs21(p.strain)}` : p ? 'feito' : 'fora do plano'}</small>` : `<span class="pill">previsto ${fs21(p.strain)}</span>`;
     // nome e descrição do Strava (30/11): o nome entra quando o treino não tem plano; a descrição aparece em uma linha
     const t2 = !p && a?.name ? a.name : title, desc = a?.desc ? `<em class="ses-desc">${esc(a.desc)}</em>` : '';
     const inner = `<i class="sesc" style="background:var(--${esc(sport)})"></i><span class="st"><b>${esc(t2)}</b><small>${esc(sub)}</small>${desc}</span><span class="sr">${right}</span>`;
@@ -723,7 +723,7 @@ async function renderStrainDetail(date) {
   screen.innerHTML = `<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header>
     <h1 class="td-title">Strain</h1><p class="td-sub">${esc(cap(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' })))}</p>
     <section class="dhero">${(() => { const st = d.load?.strain ?? 0, tg = d.day?.target?.target;
-      return heroRing({ frac: tg ? st / tg : st / 100, text: st, count: st, color: 'var(--strain)', size: 'md', sub: tg ? `meta ${tg}` : 'Strain do dia' }); })()}</section>
+      const v = s21(st); return heroRing({ frac: v / 21, text: fs21(st), count: Math.round(v * 10) / 10, dec: 1, color: 'var(--strain)', size: 'md', sub: `${tg ? `meta ${fs21(tg)} · ` : ''}${st ? s21Band(v) : 'sem treino'}` }); })()}</section>
     <section class="card sd-card">${d.day?.target ? strainRing(d.load?.strain ?? 0, d.day.target) : ''}
       ${d.planned?.length ? plannedHtml(d.planned, d.activities) : ''}</section>
     <section class="card">${cardHead('bolt', 'Treinos', { color: 'var(--strain)' })}${actsHtml(d.activities)}</section>
@@ -786,7 +786,7 @@ function render(d) {
       portas: triHtml(d),
       carga: d.load ? loadLine(d.load, todayIso) : '',
       treinos: `<section class="card">
-      ${cardHead('bolt', d.isToday ? 'Treinos de hoje' : 'Treinos do dia', { color: 'var(--strain)', right: (d.planned?.length || d.activities.length) ? `Strain ${d.load?.strain ?? 0}${d.planned?.length ? ` de ${d.planned.reduce((x, p) => x + (p.strain ?? 0), 0)} previsto` : ''}` : '' })}
+      ${cardHead('bolt', d.isToday ? 'Treinos de hoje' : 'Treinos do dia', { color: 'var(--strain)', right: (d.planned?.length || d.activities.length) ? `Strain ${fs21(d.load?.strain ?? 0)}${d.planned?.length ? ` de ${fs21(d.planned.reduce((x, p) => x + (p.strain ?? 0), 0))} previsto` : ''}` : '' })}
       ${sessionsHtml(d.planned ?? [], d.activities)}
     </section>`,
       nutricao: '<div id="nu-slot"></div>',

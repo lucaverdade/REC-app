@@ -27,7 +27,7 @@ export function reviewHtml(r, { closable = false, dist = true } = {}) {
       <div class="rv-head"><span>Resumo da semana · ${d(r.monday)} – ${d(r.sunday)}</span>${closable ? '<button type="button" class="rv-close" aria-label="Fechar">×</button>' : ''}</div>
       <div class="rv-grid">
         <div><b>${hm(r.hours)}</b><small>${r.sessions} sessões</small></div>
-        <div><b class="c-strain">${nf(r.strain)}</b><small>Strain${r.band ? `, ${BAND[r.band.status]} (${r.band.lo}–${r.band.hi})` : ''}</small></div>
+        <div><b class="c-strain">${nf(r.strain)}</b><small>carga${r.band ? `, ${BAND[r.band.status]} (${r.band.lo}–${r.band.hi})` : ''}</small></div>
         <div><b>${r.rec == null ? '–' : Math.round(r.rec)}</b><small>REC médio</small></div>
         <div><b>${r.hrv == null ? '–' : Math.round(r.hrv)}</b><small>HRV médio${hrvPct != null ? `, ${hrvPct > 0 ? '+' : hrvPct < 0 ? '−' : ''}${Math.abs(hrvPct)}% da base` : ''}</small></div>
         <div><b>${r.rhr == null ? '–' : nf(r.rhr, 1)}</b><small>FC repouso${rhrD != null ? `, ${rhrD > 0 ? '+' : rhrD < 0 ? '−' : ''}${nf(Math.abs(rhrD), 1)} da base` : ''}</small></div>

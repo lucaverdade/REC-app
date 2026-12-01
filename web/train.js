@@ -3,7 +3,7 @@
 import { nf } from './charts.js';
 import { distBar, renderEvolution } from './trends.js';
 import { reviewHtml } from './review.js';
-import { cardHead, readyColor, heroRing, animateRings, countUp } from './ui.js';
+import { cardHead, readyColor, heroRing, animateRings, countUp, fs21 } from './ui.js';
 import { renderSeason, seasonLine } from './season.js';
 
 let offset = 0;
@@ -35,7 +35,7 @@ function sessionCard({ sport, title, sub, status, key, planned, done, detail, ex
   const C = 2 * Math.PI * 21, f = planned && done != null ? Math.min(1, done / planned) : done != null ? 1 : 0;
   const ring = planned == null && done == null ? '' : `<span class="ss-ring"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21" class="ssr-t"/>
       ${f ? `<circle cx="25" cy="25" r="21" class="ssr-a" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>
-      <span><b>${done ?? planned}</b><small>${done != null && planned ? `de ${planned}` : done != null ? 'Strain' : 'previsto'}</small></span></span>`;
+      <span><b>${fs21(done ?? planned)}</b><small>${done != null && planned ? `de ${fs21(planned)}` : done != null ? 'Strain' : 'previsto'}</small></span></span>`;
   return `<li class="ss s-${esc(sport)}-bar${done == null ? ' is-plan' : ''}" style="--c:var(--${esc(sport)}, var(--strain))">
     <div class="ss-top">
       <div class="ss-name"><b>${esc(title)}</b>${key ? '<span class="key">chave</span>' : ''}<span class="ss-sub">${sub}</span>
@@ -133,7 +133,7 @@ async function monthView(box, api) {
   const PRI = ['bike', 'corrida', 'natacao', 'hyrox', 'academia', 'outro'];
   const today = now.toISOString().slice(0, 10);
   box.querySelector('#mo').innerHTML = `
-    <div class="mo-sum"><div><b>${nf(d.total.hours, 1)} h</b><small>treino</small></div><div><b>${nf(d.total.strain)}</b><small>Strain</small></div><div><b>${d.total.days}</b><small>dias com treino</small></div></div>
+    <div class="mo-sum"><div><b>${nf(d.total.hours, 1)} h</b><small>treino</small></div><div><b>${nf(d.total.strain)}</b><small>carga</small></div><div><b>${d.total.days}</b><small>dias com treino</small></div></div>
     <div class="mo-grid">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((w) => `<span class="mo-w">${w}</span>`).join('')}${'<span></span>'.repeat(lead)}${d.days.map((x) => {
       const sp = PRI.find((p) => x.sports.includes(p)), size = x.strain ? 10 + Math.round((Math.min(x.strain, max) / max) * 22) : 0;
       return `<button type="button" class="mo-d${x.date === today ? ' is-today' : ''}${x.future ? ' fut' : ''}" data-date="${x.date}" ${x.future ? 'disabled' : ''}>
@@ -166,9 +166,9 @@ async function body(screen, api) {
   const pct = sm.plannedStrain ? Math.min(100, (sm.strain / sm.plannedStrain) * 100) : null;
   box.innerHTML = `
     <section class="card wk-card">
-      ${cardHead('bolt', offset === 0 ? 'Esta semana' : offset === -1 ? 'Próxima semana' : 'Semana', { color: 'var(--strain)', info: 'Strain previsto: minutos planejados × o seu Strain por minuto típico em treinos parecidos (mesma modalidade e zona) dos últimos 120 dias; sem 3 treinos parecidos, vale o do plano ou minutos × peso da zona. Entre 80% e 120% do previsto está no alvo. Na faixa de dias, bolinha cheia: feito; vazada: falta algo.' })}
+      ${cardHead('bolt', offset === 0 ? 'Esta semana' : offset === -1 ? 'Próxima semana' : 'Semana', { color: 'var(--strain)', info: 'O anel é a carga da semana (soma dos treinos). Cada treino mostra o Strain de 0 a 21 (até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo); o Strain não soma, a carga sim. Previsto: minutos planejados × a sua carga por minuto típica em treinos parecidos (mesma modalidade e zona) dos últimos 120 dias. Entre 80% e 120% do previsto está no alvo. Na faixa de dias, bolinha cheia: feito; vazada: falta algo.' })}
       <div class="dhero wk-hero">${heroRing({ frac: sm.plannedStrain ? sm.strain / sm.plannedStrain : Math.min(1, sm.strain / 400), text: nf(sm.strain), count: sm.strain, color: 'var(--strain)', size: 'md',
-        sub: `${sm.plannedStrain != null ? `de ${nf(sm.plannedStrain)} previsto · ` : ''}${nf(sm.doneHours, 1)}${sm.plannedHours != null ? ` de ${nf(sm.plannedHours, 1)}` : ''} h` })}</div>
+        sub: `carga${sm.plannedStrain != null ? ` de ${nf(sm.plannedStrain)} prevista` : ''} · ${nf(sm.doneHours, 1)}${sm.plannedHours != null ? ` de ${nf(sm.plannedHours, 1)}` : ''} h` })}</div>
       ${sm.dist ? `<div class="wk-dist">${distBar(sm.dist)}</div>` : ''}
       ${w.plan?.fase ? `<p class="wk-fase">${esc(w.plan.fase)}</p>` : ''}
       ${w.plan?.notas ? `<details class="ss-more"><summary>Nota da semana</summary><p class="ss-detail">${esc(w.plan.notas)}</p></details>` : ''}
@@ -198,7 +198,7 @@ async function body(screen, api) {
       const ex = w.days.flatMap((d) => d.executed.map((e) => ({ ...e, date: d.date })));
       if (!ex.length) return '';
       return `<section class="card wk-all">${cardHead('stopwatch', 'Treinos da semana', { color: 'var(--text-2)' })}<ul class="wk-list">${ex.map((e) => `<li><a href="#atv/${encodeURIComponent(e.id)}" style="--c:var(--${e.sport}, var(--text-3))">
-        <span class="wl-d">${esc(day(e.date, { weekday: 'short', day: 'numeric' }))}</span><span class="wl-n"><b>${esc(e.label)}</b><small>${e.min ? `${Math.round(e.min)} min` : ''}${e.km ? ` · ${nf(e.km, 1)} km` : ''}</small></span>${e.strain != null ? `<em>${e.strain}</em>` : ''}<i>›</i></a></li>`).join('')}</ul></section>`;
+        <span class="wl-d">${esc(day(e.date, { weekday: 'short', day: 'numeric' }))}</span><span class="wl-n"><b>${esc(e.label)}</b><small>${e.min ? `${Math.round(e.min)} min` : ''}${e.km ? ` · ${nf(e.km, 1)} km` : ''}</small></span>${e.strain != null ? `<em>${fs21(e.strain)}</em>` : ''}<i>›</i></a></li>`).join('')}</ul></section>`;
     })()}
 `;
 

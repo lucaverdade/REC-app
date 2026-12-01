@@ -1,7 +1,7 @@
 // Aba Tendências: períodos de calendário (semana seg–dom, mês, 3 e 6 meses, 1 ano) com navegação.
 import { fmtDay, lineChart, nf } from './charts.js';
 import { projHtml, heatHtml } from './race.js';
-import { ICON, cardHead, readyColor, heroRing, animateRings, readyStops, countUp } from './ui.js';
+import { ICON, cardHead, readyColor, heroRing, animateRings, readyStops, countUp, fs21, s21 } from './ui.js';
 
 const UNITS = [['semana', 'Semana'], ['mes', 'Mês'], ['3m', '3 meses'], ['6m', '6 meses'], ['ano', '1 ano']];
 const SPORTS = ['bike', 'corrida', 'natacao', 'hyrox', 'academia', 'outro'];
@@ -45,7 +45,7 @@ const SECS = {
   stress31: ['Estresse acumulado', 'O último mês contra o seu normal', (b, a) => stressSec(b, a), 'moon', 'var(--warn)'],
   habs: ['O que mexe no meu REC', 'Hábitos do diário e horário de sono', (b, a) => habits(b, a), 'book', 'var(--accent)'],
   calib: ['O REC acerta?', 'REC e Prontidão × "como me sinto"', (b, a) => calibSec(b, a), 'smile', 'var(--accent)'],
-  sw: ['Strain semanal', 'Quanto treinei por semana, contra a sua faixa', (b, a) => strainWeeks(b, a), 'bolt', 'var(--strain)'],
+  sw: ['Carga semanal', 'Quanto treinei por semana, contra a sua faixa', (b, a) => strainWeeks(b, a), 'bolt', 'var(--strain)'],
   evo: ['Fitness, Fadiga e Forma', 'Estou evoluindo?', (b, a) => evolve(b, a), 'trend', 'var(--fitness)'],
   zones: ['Zonas de treino', 'Tempo em cada zona de FC, por modalidade', (b, a) => zonesSec(b, a), 'flame', '#86c3f2'],
   vol: ['Volume', 'Horas por modalidade e intensidade', (b, a) => volume(b, a), 'stopwatch', 'var(--text-2)'],
@@ -150,7 +150,7 @@ async function bodyCharts(screen, api) {
   box('#b-ready').innerHTML = `${cardHead('ring', 'Nota do dia e REC', { color: aR == null ? 'var(--text-2)' : readyColor(aR) })}<div class="b-chart"></div>`;
   bandLine(box('#b-ready .b-chart'), { dates: rDates, values: rd.map((x) => x.ready), color: 'rgba(179,167,230,.9)', min: 0, max: 100, height: 120, axes: 'x',
     dots: (val, i) => (i === rd.length - 1 ? readyColor(val) : null), extra: [{ values: rd.map((x) => x.rec), color: 'rgba(255,255,255,.28)', width: 1 }], label: 'Nota do dia',
-    tip: (i) => row('Nota do dia', rd[i].ready == null ? '–' : `${rd[i].ready}%`) + row('REC', rd[i].rec ?? '–') + row('Strain', rd[i].strain) });
+    tip: (i) => row('Nota do dia', rd[i].ready == null ? '–' : `${rd[i].ready}%`) + row('REC', rd[i].rec ?? '–') + row('Strain', fs21(rd[i].strain)) });
   box('#b-ready').insertAdjacentHTML('beforeend', '<p class="b-leg"><span><i style="background:#b3a7e6"></i>Nota do dia</span><span><i style="background:rgba(255,255,255,.35)"></i>REC</span></p>');
 
   const hv = avg(days.map((x) => x.hrv)), hb = avg(days.map((x) => x.hrvBase));
@@ -180,7 +180,7 @@ export async function renderEvolution(box, api) {
   box.innerHTML = `
     <nav class="ev-jump">${[['carga', 'Carga'], ['como', 'Como treinei'], ['cap', 'Capacidade']].map(([k, l]) => `<button type="button" data-j="g-${k}">${l}</button>`).join('')}</nav>
     ${G('carga', 'Carga')}
-    ${C('sw', 'bolt', 'Strain semanal', 'var(--strain)')}
+    ${C('sw', 'bolt', 'Carga semanal', 'var(--strain)')}
     ${C('evo', 'trend', 'Fitness, Fadiga e Forma', 'var(--fitness)')}
     ${C('focus', 'flame', 'Foco da carga', '#ff8a5c')}
     ${G('como', 'Como treinei')}
@@ -207,7 +207,7 @@ async function volSummary(box, api) {
       <div><small>Semana passada</small><b>${hm(prev?.hours ?? 0)}</b><span>média de 4: ${hm(avg4)}</span></div>
       <div class="vs-bars">${W.map((w, i) => `<i style="height:${Math.max(4, (w.hours / mx) * 100)}%"${i === W.length - 1 ? ' class="on"' : ''}></i>`).join('')}</div>
     </div>
-    <a class="pg-link" href="#progresso"><span><b>Progresso por semana</b><small>Tempo, distância e Strain, semana a semana${diff != null ? ` · esta semana em ${diff >= 0 ? '+' : '−'}${Math.abs(diff)}% da média` : ''}</small></span><em>›</em></a>`;
+    <a class="pg-link" href="#progresso"><span><b>Progresso por semana</b><small>Tempo, distância e carga, semana a semana${diff != null ? ` · esta semana em ${diff >= 0 ? '+' : '−'}${Math.abs(diff)}% da média` : ''}</small></span><em>›</em></a>`;
 }
 export function lazyLoad(box, map, api) {
   const run = (id) => { const f = map[id]; if (f) { delete map[id]; f(box, api); } };
@@ -223,15 +223,15 @@ async function scatterSec(box, api) {
   let d; try { d = await api('/api/ready-series?days=182'); } catch (e) { sec.innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
   const pts = d.days.filter((x) => x.ready != null);
   if (pts.length < 10) { sec.innerHTML = '<p class="empty">Poucos dias com Prontidão ainda.</p>'; return; }
-  const grp = (lo, hi) => { const g = pts.filter((p) => p.ready >= lo && p.ready <= hi && p.strain > 0); return { n: g.length, s: g.length ? Math.round(g.reduce((a, p) => a + p.strain, 0) / g.length) : null }; };
+  const grp = (lo, hi) => { const g = pts.filter((p) => p.ready >= lo && p.ready <= hi && p.strain > 0); return { n: g.length, s: g.length ? Math.round((g.reduce((a, p) => a + s21(p.strain), 0) / g.length) * 10) / 10 : null }; };
   const G = [['Baixa', 0, 33, 17], ['Média', 34, 66, 50], ['Alta', 67, 100, 84]].map(([l, lo, hi, mid]) => ({ l, lo, hi, c: readyColor(mid), ...grp(lo, hi) }));
   const max = Math.max(...G.map((g) => g.s ?? 0), 1);
   const last = pts[pts.length - 1], cur = G.find((g) => last.ready >= g.lo && last.ready <= g.hi);
   sec.innerHTML = `
     <p class="sp-q">Quanto você costuma treinar no dia, conforme a Prontidão da manhã</p>
     <ul class="sp-bars">${G.map((g) => `<li class="${g === cur ? 'on' : ''}"><span class="sp-l"><b style="color:${g.c}">${g.l}</b><small>${g.lo}–${g.hi}%</small></span>
-      <span class="sp-t"><i style="width:${g.s ? (g.s / max) * 100 : 0}%;background:${g.c}"></i></span><span class="sp-v"><b>${g.s ?? '–'}</b><small>${g.n} dias</small></span></li>`).join('')}</ul>
-    <p class="note">Strain médio nos dias com treino, últimos 6 meses. ${cur ? `Hoje a Prontidão está <b>${cur.l.toLowerCase()}</b> (${last.ready}%): nesses dias você costuma fazer Strain por volta de <b>${cur.s ?? '–'}</b>.` : ''}</p>`;
+      <span class="sp-t"><i style="width:${g.s ? (g.s / max) * 100 : 0}%;background:${g.c}"></i></span><span class="sp-v"><b>${g.s == null ? '–' : String(g.s).replace('.', ',')}</b><small>${g.n} dias</small></span></li>`).join('')}</ul>
+    <p class="note">Strain médio nos dias com treino, últimos 6 meses. ${cur ? `Hoje a Prontidão está <b>${cur.l.toLowerCase()}</b> (${last.ready}%): nesses dias você costuma fazer Strain por volta de <b>${cur.s == null ? '–' : String(cur.s).replace('.', ',')}</b>.` : ''}</p>`;
 }
 
 /** Uma métrica na própria tela (#tend/<id>). */
@@ -293,7 +293,7 @@ async function focusSec(box, api) {
       return `<div class="fc-row fc-${f.status[k]}"><div class="fc-top"><span>${l} <small>${zz}</small></span><b>${f.pct[k]}%</b><em>${ST[f.status[k]]}</em></div>
         <div class="fc-bar"><span class="fc-ref" style="left:${lo}%;width:${hi - lo}%"></span><i style="width:${f.pct[k]}%;background:${c}"></i></div></div>`;
     }).join('')}</div>
-    <p class="note">Parte do Strain das últimas 4 semanas em cada tipo de esforço. A faixa clara é a referência para endurance em fase de construção (adaptada do "Foco da carga" da Garmin): leve 55–75%, forte 20–40%, anaeróbico 3–12%. Na semana da prova o leve sobe naturalmente.</p>`;
+    <p class="note">Parte da carga das últimas 4 semanas em cada tipo de esforço. A faixa clara é a referência para endurance em fase de construção (adaptada do "Foco da carga" da Garmin): leve 55–75%, forte 20–40%, anaeróbico 3–12%. Na semana da prova o leve sobe naturalmente.</p>`;
 }
 
 // I5 · Estresse acumulado
@@ -492,7 +492,7 @@ async function yrDay(box, api, date, dt) {
   const line = (s) => `${esc(s.label)} ${s.v != null ? FMT[s.k](s.v) : ''}${s.b != null ? ` <small>(base ${FMT[s.k](s.b)})</small>` : ''}`;
   const down = sig.filter((s) => s.z < 0).slice(0, 3), up = sig.filter((s) => s.z > 0).reverse().slice(0, 2);
   const ctx = [
-    d.strainPrev > 0 ? `Treino na véspera: Strain <b>${d.strainPrev}</b>` : 'Véspera sem treino',
+    d.strainPrev > 0 ? `Treino na véspera: Strain <b>${fs21(d.strainPrev)}</b>` : 'Véspera sem treino',
     d.tagsPrev.length ? `Diário da véspera: ${esc(d.tagsPrev.join(', '))}` : null,
     d.feel != null ? `Como me sinto: <b>${d.feel}</b>` : null,
     d.tags.length ? `Diário do dia: ${esc(d.tags.join(', '))}` : null,
@@ -502,7 +502,7 @@ async function yrDay(box, api, date, dt) {
     <header><b>${esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</b><button type="button" class="yd-x" aria-label="Fechar">×</button></header>
     <div class="yd-3">
       <div><small>REC</small><b style="color:${d.rec == null ? 'var(--text-3)' : recVar(d.rec)}">${d.rec ?? '–'}</b></div>
-      <div><small>Strain</small><b style="color:var(--strain)">${d.strain || 0}</b></div>
+      <div><small>Strain</small><b style="color:var(--strain)">${fs21(d.strain || 0)}</b></div>
       <div><small>Sono</small><b style="color:var(--sleep)">${sl != null ? hm(sl) : '–'}</b>${sl != null ? `<em>${sl >= d.sleepBase ? 'na base ou acima' : `${hm(d.sleepBase - sl)} abaixo da base`}</em>` : ''}</div>
     </div>
     ${down.length || up.length ? `<div class="yd-why">
@@ -511,7 +511,7 @@ async function yrDay(box, api, date, dt) {
     </div>` : d.rec != null ? '<p class="yd-ctx">Tudo perto da base: nenhum sinal fora do normal.</p>' : ''}
     ${ctx.length ? `<p class="yd-ctx">${ctx.join(' · ')}</p>` : ''}
     ${d.acts.filter((a) => ['natacao', 'bike', 'corrida'].includes(a.sport)).length >= 2 ? `<a class="yd-rr" href="#relatorio/${d.date}">Ver como relatório de prova ›</a>` : ''}
-    ${d.acts.length ? `<ul class="yd-acts">${d.acts.map((a) => `<li><a href="#atv/${encodeURIComponent(a.id)}"><i style="background:var(--${a.sport})"></i><span>${esc(a.label)}</span><em>${a.min} min${a.km ? ` · ${nf(a.km, 1)} km` : ''}${a.strain != null ? ` · Strain ${a.strain}` : ''}</em>›</a></li>`).join('')}</ul>` : '<p class="yd-ctx">Sem treino neste dia.</p>'}
+    ${d.acts.length ? `<ul class="yd-acts">${d.acts.map((a) => `<li><a href="#atv/${encodeURIComponent(a.id)}"><i style="background:var(--${a.sport})"></i><span>${esc(a.label)}</span><em>${a.min} min${a.km ? ` · ${nf(a.km, 1)} km` : ''}${a.strain != null ? ` · Strain ${fs21(a.strain)}` : ''}</em>›</a></li>`).join('')}</ul>` : '<p class="yd-ctx">Sem treino neste dia.</p>'}
   </div>`;
   box.querySelector('.yd-x').addEventListener('click', () => { box.innerHTML = ''; const t = box.parentElement.querySelector('.yr-tip'); if (t) t.hidden = false; box.parentElement.querySelectorAll('.yr rect.sel').forEach((r) => r.classList.remove('sel')); });
 }
@@ -688,10 +688,10 @@ async function evolve(box, api) {
     ${winSeg(evoWin, 'ew')}
     <details class="explain">
       <summary>Como ler</summary>
-      <p><b>Fitness</b> (área azul): quanto treino seu corpo está acostumado a fazer, a média do seu Strain nas últimas 6 semanas. Subindo devagar = você está aumentando a carga de forma sustentável.</p>
+      <p><b>Fitness</b> (área azul): quanto treino seu corpo está acostumado a fazer, a média da sua carga por dia nas últimas 6 semanas. Subindo devagar = você está aumentando a carga de forma sustentável.</p>
       <p><b>Fadiga</b> (linha rosa): a mesma conta para a última semana. Quando fica acima do Fitness, você está treinando mais que o seu normal.</p>
       <p><b>Forma por dia</b> (barras embaixo): (Fitness − Fadiga) ÷ Fitness. Abaixo de zero você está carregando mais que o normal; a faixa verde (+5% a +20%, descansado) é onde se quer chegar no dia da prova.</p>
-      <p><b>Strain</b>: minutos × FC média em escala exponencial, a mesma régua do Relative Effort do Strava.</p>
+      <p><b>Carga</b>: minutos × FC média em escala exponencial, a mesma régua do Relative Effort do Strava; soma por dia e por semana. O <b>Strain</b> do dia (0–21) vem dela: até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo.</p>
     </details>`;
   const days = t.days;
   bandLine(sec.querySelector('#ch-evo'), {
@@ -729,18 +729,18 @@ async function volume(box, api) {
   const perWeek = d.total.hours / d.weeks;
   sec.innerHTML = `
     <h2>Como treinei?</h2>
-    <a class="pg-link" href="#progresso"><span><b>Progresso por semana</b><small>Tempo, distância e Strain, semana a semana</small></span><em>›</em></a>
+    <a class="pg-link" href="#progresso"><span><b>Progresso por semana</b><small>Tempo, distância e carga, semana a semana</small></span><em>›</em></a>
     <div class="seg seg-sm" role="tablist">${UNITS.map(([u, l]) => `<button role="tab" data-u="${u}" aria-selected="${u === unit}">${l}</button>`).join('')}</div>
     <div class="vol-nav">
       <button type="button" data-step="1" aria-label="Período anterior">‹</button>
       <span>${esc(periodTitle(d))}</span>
       <button type="button" data-step="-1" aria-label="Próximo período" ${offset === 0 ? 'disabled' : ''}>›</button>
     </div>
-    ${d.totals.length ? `<div class="vo-big"><b>${hm(multi ? perWeek : d.total.hours)}</b><span>${multi ? 'por semana' : unit === 'semana' ? 'na semana' : 'até agora'} · ${nf(d.total.sessions)} sessões · Strain ${nf(d.total.strain)}</span></div>
+    ${d.totals.length ? `<div class="vo-big"><b>${hm(multi ? perWeek : d.total.hours)}</b><span>${multi ? 'por semana' : unit === 'semana' ? 'na semana' : 'até agora'} · ${nf(d.total.sessions)} sessões · carga ${nf(d.total.strain)}</span></div>
     <ul class="vo-sports">${(() => { const mx = Math.max(...d.totals.map((t) => t.hours), 0.01); return d.totals.map((t) => `<li>
       <span class="vo-l"><i class="dot s-${t.sport}"></i>${esc(t.label)}</span>
       <span class="vo-t"><i style="width:${(t.hours / mx) * 100}%;background:var(--${t.sport})"></i></span>
-      <span class="vo-v"><b>${hm(multi ? t.perWeek : t.hours)}</b><small>${t.sessions} ${t.sessions === 1 ? 'sessão' : 'sessões'} · Strain ${nf(t.strain)}</small></span></li>`).join(''); })()}</ul>` : '<p class="empty">Sem treinos neste período.</p>'}
+      <span class="vo-v"><b>${hm(multi ? t.perWeek : t.hours)}</b><small>${t.sessions} ${t.sessions === 1 ? 'sessão' : 'sessões'} · carga ${nf(t.strain)}</small></span></li>`).join(''); })()}</ul>` : '<p class="empty">Sem treinos neste período.</p>'}
     ${zt ? `<h3 class="sub">Intensidade</h3>
       <div class="vo-int"><div><b>${easy}%</b><small>leve (até Z2)</small></div><div><b>${mid}%</b><small>média (Z3)</small></div><div><b>${hard}%</b><small>alta (Z4–Z5)</small></div></div>
       ${distBar({ low: easy, mid, high: hard })}
@@ -788,9 +788,9 @@ function drawProgress(box, d) {
   const perTxt = { 4: 'mês anterior', 13: '3 meses anteriores', 26: '6 meses anteriores', 52: 'ano anterior' }[pgN];
   box.innerHTML = `
     <div class="pg-chips">${['todos', ...sportsIn].map((k) => `<button data-vs="${k}" aria-pressed="${k === pgSport}">${k === 'todos' ? 'Todos' : esc(d.labels[k] ?? k)}</button>`).join('')}</div>
-    <div class="pg-chips">${[['h', 'Tempo'], ['km', 'Distância'], ['st', 'Strain']].map(([k, l]) => `<button data-vm="${k}" aria-pressed="${k === pgMet}">${l}</button>`).join('')}</div>
+    <div class="pg-chips">${[['h', 'Tempo'], ['km', 'Distância'], ['st', 'Carga']].map(([k, l]) => `<button data-vm="${k}" aria-pressed="${k === pgMet}">${l}</button>`).join('')}</div>
     <div class="pg-head">
-      <div><small>${pgMet === 'h' ? 'Tempo total' : pgMet === 'km' ? 'Distância total' : 'Strain total'}</small><b>${fmtV(tot)}</b>
+      <div><small>${pgMet === 'h' ? 'Tempo total' : pgMet === 'km' ? 'Distância total' : 'Carga total'}</small><b>${fmtV(tot)}</b>
         <span>${fmtD(W[0].monday, { day: 'numeric', month: 'short', year: 'numeric' })} – hoje · média ${fmtV(tot / n)} por semana</span></div>
       ${pct != null ? `<div class="pg-pct ${pct >= 0 ? 'up' : 'dn'}"><b>${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%</b><span>vs. ${perTxt}</span></div>` : ''}
     </div>
@@ -1030,7 +1030,7 @@ async function strainWeeks(box, api) {
   const left = w.current && w.status !== 'acima' && w.status !== 'bem_acima' ? Math.max(0, w.hi - w.total) : null;
 
   sec.innerHTML = `
-    <h2>Strain semanal</h2>
+    <h2>Carga semanal</h2>
     <div class="sw-card sw-${w.status ?? 'none'}">
       <div class="sw-head">
         <span class="meta">${w.current ? 'Esta semana, ' : ''}${fmtDay(w.start)} – ${fmtDay(end)}</span>
@@ -1044,7 +1044,7 @@ async function strainWeeks(box, api) {
     ${w.activities?.length ? `<ul class="sw-acts">${w.activities.map((a) => `<li>
         <span class="sw-a-day">${esc(new Date(a.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric' }).replace(/\./g, ''))}</span>
         <span class="sw-a-name"><i class="dot s-${esc(a.sport)}"></i>${esc(a.label)}<small>${Math.round(a.min)} min${a.km >= 0.5 ? `, ${nf(a.km, 1)} km` : ''}</small></span>
-        <b class="c-strain">${a.strain ?? '–'}</b></li>`).join('')}</ul>`
+        <b class="c-strain">${fs21(a.strain)}</b></li>`).join('')}</ul>`
       : '<p class="empty">Nenhum treino nesta semana.</p>'}
     <div class="chart-wrap" id="ch-sw"></div>
     <p class="note">Toque num ponto para ver a semana e os treinos. A faixa sombreada é 0,8 a 1,3 vezes a média das 3 semanas anteriores: subir dentro dela é progressão gradual; acima dela, a carga cresceu rápido.</p>`;
@@ -1055,7 +1055,7 @@ async function strainWeeks(box, api) {
   const hiV = Math.max(...ws.flatMap((x) => [x.total, x.hi])) * 1.08, bw = (svgW - 40) / ws.length, x = (k) => 4 + k * bw, y = (v) => h - (v / hiV) * h;
   const band = ws.map((q, k) => `${(x(k) + bw / 2).toFixed(1)},${y(q.hi).toFixed(1)}`).join(' ') + ' ' + ws.slice().reverse().map((q, k) => `${(x(ws.length - 1 - k) + bw / 2).toFixed(1)},${y(q.lo).toFixed(1)}`).join(' ');
   const ticks = [0, Math.round((ws.length - 1) / 2), ws.length - 1];
-  sec.querySelector('#ch-sw').innerHTML = `<svg viewBox="0 -8 ${svgW} ${h + 26}" class="chart sw-chart" role="img" aria-label="Strain semanal e faixa">
+  sec.querySelector('#ch-sw').innerHTML = `<svg viewBox="0 -8 ${svgW} ${h + 26}" class="chart sw-chart" role="img" aria-label="Carga semanal e faixa">
     <polygon points="${band}" class="sw-band"/>
     ${ws.map((q, k) => `<rect x="${(x(k) + bw * 0.18).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" y="${y(q.total).toFixed(1)}" height="${Math.max(1.5, h - y(q.total)).toFixed(1)}" rx="2.5" class="sw-bar sw-${q.status ?? 'none'}${k === i ? ' on' : ''}" style="--d:${k * 30}ms"/>`).join('')}
     ${ws.map((q, k) => `<rect x="${x(k).toFixed(1)}" width="${bw.toFixed(1)}" y="-8" height="${h + 8}" class="sw-hit" data-k="${k}"/>`).join('')}

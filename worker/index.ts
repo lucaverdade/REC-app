@@ -15,6 +15,7 @@ import { longTrend } from '../src/longtrend.ts';
 import { dailySummary, recTrend } from '../src/daily.ts';
 import { dayHeadline } from '../src/headline.ts';
 import { strainTargetV2 } from '../src/target.ts';
+import { fs21, s21 } from '../src/strain21.ts';
 import { readiness, scoreFromParts, setReadyWeights, READY_DEFAULT, READY_WEIGHTS, type ReadyWeights } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
 import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchCaloriesRange, fetchProfileVo2, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
@@ -572,38 +573,40 @@ async function coachReport(env: Env, req: Request) {
   const rdB = by(rd), dmB = by(dm), fB = by(feels);
   const r = d.ready, L: string[] = [];
   const sig = (k: string) => d.contributors?.find((c: any) => c.key === k);
+  const season = await seasonPayload(env, req).then((x) => x.season).catch(() => null);
+  const ph = season?.current ? season.phases[season.current.index] : null, phWk = season?.weeks.find((w) => w.monday === mondayOf(today));
   L.push(`# REC · relatório para o treinador · ${today}`, '');
-  L.push(`Gerado ${new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 16)} (Brasília). Prova: ${RACE.name} em ${d.race.days} dias (${RACE.date}).`, '');
+  L.push(`Gerado ${new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 16)} (Brasília).${ph ? ` Fase: ${ph.nome !== ph.tipo ? ph.nome : PHASE_NAME[ph.tipo]} (${PHASE_NAME[ph.tipo]}), semana ${season!.current!.week} de ${season!.current!.of}${ph.band ? `; carga esperada por semana ${ph.band[0]}–${ph.band[1]}, feita nesta semana ${phWk?.strain ?? 0}` : ''}.` : ''}${season?.race && season.race.days >= 0 ? ` Prova-alvo: ${season.race.name} em ${season.race.days} dias.` : ''}`, '');
   L.push('## Hoje (manhã)', '');
   L.push(`- **Prontidão:** ${r?.score == null ? '– (noite ainda não chegou' + (d.readyPrev != null ? `; ontem ${Math.round(d.readyPrev)}%` : '') + ')' : `${Math.round(r.score)}%`}${r?.cap ? ` — ${r.cap}` : ''}`);
   if (r?.parts) for (const p of r.parts) L.push(`  - ${p.label}: ${p.detail}${p.z != null ? ` (z ${sgn(Math.round(p.z * 10) / 10)})` : ''}`);
   L.push(`- **REC:** ${d.rec ?? '–'}${d.day?.trend ? ` (${d.day.trend.txt})` : ''}`);
-  for (const k of ['hrv', 'rhr', 'sleep', 'resp', 'stress']) { const c = sig(k); if (c) L.push(`  - ${c.label}: ${c.value ?? '–'}${c.base != null ? ` (base ${c.base})` : ''}`); }
+  for (const k of ['hrv', 'rhr', 'sleep', 'resp', 'stress']) { const c = sig(k); if (c) L.push(`  - ${k === 'hrv' ? 'HRV da noite' : c.label}: ${c.value ?? '–'}${c.base != null ? ` (base ${c.base})` : ''}${k === 'hrv' && d.hrvTrend ? `; média de 7 noites ${d.hrvTrend.mean7} (${d.hrvTrend.label})` : ''}`); }
   L.push(`- **Sono:** ${hmx(d.sleep?.night?.hours)} (base ${hmx(d.sleep?.personalNeed)}); dívida 14 dias ${hmx(d.sleep?.debt)}${d.sleep?.regularityScore != null ? `; regularidade ${d.sleep.regularityScore}/100` : ''}`);
-  L.push(`- **Carga:** Fitness ${fx(d.load?.fitness)}, Fadiga ${fx(d.load?.fatigue)}, Forma ${sgn(d.load?.formPct)}% (${d.load?.zone?.label ?? '–'}); Strain hoje até agora ${d.load?.strain ?? 0}${d.day?.target ? `; meta do dia ${d.day.target.target}` : ''}`);
+  L.push(`- **Carga:** Fitness ${fx(d.load?.fitness)}, Fadiga ${fx(d.load?.fatigue)}, Forma ${sgn(d.load?.formPct)}% (${d.load?.zone?.label ?? '–'}); Strain hoje até agora ${fs21(d.load?.strain ?? 0)} de 21 (carga ${Math.round(d.load?.strain ?? 0)})${d.day?.target ? `; meta do dia Strain ${fs21(d.day.target.target)} (carga ${Math.round(d.day.target.target)})` : ''}`);
   if (li?.status) L.push(`- **Status de treino:** ${li.status.label} — ${li.status.txt}${li.status.hrv ? ` (HRV 7 noites: ${li.status.hrv})` : ''}`);
   if (st31) L.push(`- **Estresse acumulado 31 dias:** ${st31.label ?? '–'}`);
   for (const a of d.alerts ?? []) L.push(`- **Alerta:** ${a.text}`);
   if (d.feel != null) L.push(`- **Como me sinto hoje:** ${d.feel}/10`);
   L.push('');
   L.push('## Últimos 14 dias', '');
-  L.push('| Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain | Treinos | Sinto | Diário |');
+  L.push('| Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |');
   L.push('|---|---|---|---|---|---|---|---|---|---|');
   for (const x of [...series].reverse()) {
     const q = rdB.get(x.date), m = dmB.get(x.date), a = acts.filter((y) => y.date === x.date);
     const wd = new Date(x.date + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
-    L.push(`| ${wd} ${x.date.slice(8)}/${x.date.slice(5, 7)} | ${x.ready ?? '–'} | ${x.rec ?? '–'} | ${fx(q?.v_hrv ?? m?.hrv)} (${fx(q?.b_hrv)}) | ${fx(q?.v_rhr ?? m?.rhr)} (${fx(q?.b_rhr, 1)}) | ${hmx(m?.sleep_h)} | ${x.strain || 0} | ${a.map((y) => `${SPORT_LABEL[y.sport as Sport]} ${Math.round(y.min ?? 0)}′${y.rpe ? ` RPE ${y.rpe}` : ''}`).join(', ') || '–'} | ${fB.get(x.date)?.value ?? '–'} | ${tags.filter((t) => t.date === x.date).map((t) => lbl.get(t.tag) ?? t.tag).join(', ') || '–'} |`);
+    L.push(`| ${wd} ${x.date.slice(8)}/${x.date.slice(5, 7)} | ${x.ready ?? '–'} | ${x.rec ?? '–'} | ${fx(q?.v_hrv ?? m?.hrv)} (${fx(q?.b_hrv)}) | ${fx(q?.v_rhr ?? m?.rhr)} (${fx(q?.b_rhr, 1)}) | ${hmx(m?.sleep_h)} | ${x.strain ? `${fs21(x.strain)} (${Math.round(x.strain)})` : '0'} | ${a.map((y) => `${SPORT_LABEL[y.sport as Sport]} ${Math.round(y.min ?? 0)}′${y.strain != null ? ` Strain ${fs21(y.strain)}` : ''}${y.rpe ? ` RPE ${y.rpe}` : ''}`).join(', ') || '–'} | ${fB.get(x.date)?.value ?? '–'} | ${tags.filter((t) => t.date === x.date).map((t) => lbl.get(t.tag) ?? t.tag).join(', ') || '–'} |`);
   }
   L.push('');
   L.push(`## Semana atual (${wk.monday} a ${wk.sunday})`, '');
-  L.push(`Strain ${wk.summary.strain}${wk.summary.plannedStrain != null ? ` de ${wk.summary.plannedStrain} previsto` : ''}; ${fx(wk.summary.doneHours, 1)} h${wk.summary.plannedHours != null ? ` de ${fx(wk.summary.plannedHours, 1)} h` : ''}${wk.summary.dist ? `; intensidade leve ${wk.summary.dist.low}% · média ${wk.summary.dist.mid}% · alta ${wk.summary.dist.high}%` : ''}${wk.plan?.fase ? `. Fase: ${wk.plan.fase}` : ''}`, '');
+  L.push(`Carga ${wk.summary.strain}${wk.summary.plannedStrain != null ? ` de ${wk.summary.plannedStrain} prevista` : ''}; ${fx(wk.summary.doneHours, 1)} h${wk.summary.plannedHours != null ? ` de ${fx(wk.summary.plannedHours, 1)} h` : ''}${wk.summary.dist ? `; intensidade leve ${wk.summary.dist.low}% · média ${wk.summary.dist.mid}% · alta ${wk.summary.dist.high}%` : ''}${wk.plan?.fase ? `. Fase: ${wk.plan.fase}` : ''}`, '');
   const ST: Record<string, string> = { feito: 'feito', parcial: 'parcial', nao_feito: 'não feito', previsto: 'previsto' };
   for (const day of wk.days) {
-    const items = [...day.planned.map((p: any) => `${p.titulo || p.label}${p.minutos ? ` ${p.minutos}′` : ''}: ${ST[p.status]}${p.doneStrain != null ? ` (Strain ${p.doneStrain}${p.plannedStrain != null ? ` de ${p.plannedStrain}` : ''})` : ''}`),
-      ...day.executed.filter((e: any) => !e.matched).map((e: any) => `${e.label} ${Math.round(e.min ?? 0)}′ fora do plano (Strain ${e.strain ?? '–'})`)];
+    const items = [...day.planned.map((p: any) => `${p.titulo || p.label}${p.minutos ? ` ${p.minutos}′` : ''}: ${ST[p.status]}${p.doneStrain != null ? ` (Strain ${fs21(p.doneStrain)}${p.plannedStrain != null ? ` de ${fs21(p.plannedStrain)} previsto` : ''})` : p.plannedStrain != null ? ` (Strain previsto ${fs21(p.plannedStrain)})` : ''}`),
+      ...day.executed.filter((e: any) => !e.matched).map((e: any) => `${e.label} ${Math.round(e.min ?? 0)}′ fora do plano (Strain ${fs21(e.strain)})`)];
     if (items.length) L.push(`- ${day.date.slice(8)}/${day.date.slice(5, 7)}: ${items.join('; ')}`);
   }
-  L.push('', '---', 'Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Strain (v3, desde 05/11) = minutos × FC média em escala exponencial, na mesma régua do Relative Effort do Strava (um Strain 50 do REC ≈ um Relative Effort 50).');
+  L.push('', '---', 'Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga do dia ou do treino numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.');
   return L.join('\n') + '\n';
 }
 async function ghPut(env: Env, path: string, text: string, msg: string) {
@@ -1075,8 +1078,8 @@ async function loadAlerts(env: Env, date: string) {
   const out: { kind: string; text: string }[] = [];
   const loads = await dailyLoads(env, addDays(date, -60), addDays(date, -1)); // até ontem: o dia de hoje ainda está acontecendo
   const r = acwr(loads.map((x) => x.load));
-  if (r != null && r > 1.4) out.push({ kind: 'carga', text: `Strain dos últimos 7 dias ${Math.round((r - 1) * 100)}% acima da sua média semanal de 4 semanas (razão ${r.toFixed(2).replace('.', ',')}; faixa usual 0,8–1,4).` });
-  if (r != null && r < 0.8 && loads.slice(-28).some((x) => x.load > 0)) out.push({ kind: 'carga', text: `Strain dos últimos 7 dias ${Math.round((1 - r) * 100)}% abaixo da sua média semanal de 4 semanas (razão ${r.toFixed(2).replace('.', ',')}).` });
+  if (r != null && r > 1.4) out.push({ kind: 'carga', text: `Carga dos últimos 7 dias ${Math.round((r - 1) * 100)}% acima da sua média semanal de 4 semanas (razão ${r.toFixed(2).replace('.', ',')}; faixa usual 0,8–1,4).` });
+  if (r != null && r < 0.8 && loads.slice(-28).some((x) => x.load > 0)) out.push({ kind: 'carga', text: `Carga dos últimos 7 dias ${Math.round((1 - r) * 100)}% abaixo da sua média semanal de 4 semanas (razão ${r.toFixed(2).replace('.', ',')}).` });
 
   // corrida: semana atual (seg até hoje) contra a média das 4 semanas completas anteriores
   const mon = mondayOf(date);
@@ -1689,7 +1692,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-11-30f'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-01a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -1839,7 +1842,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       return json({
         date: d.date, ready: r, readyPrev: d.readyPrev == null ? null : Math.round(d.readyPrev), rec: d.rec,
         form: d.load?.formPct ?? null, formLabel: d.load?.zone?.label ?? null,
-        strain: d.load?.strain ?? 0, target: d.day?.target?.target ?? null,
+        strain: fs21(d.load?.strain ?? 0), target: d.day?.target?.target != null ? fs21(d.day.target.target) : null, // 0–21 (01/12)
         planned: (d.planned ?? []).map((p) => ({ sport: p.sport, label: p.titulo || p.label, min: p.minutos })),
         bedtime: d.sleep?.bedtime?.bedtime ?? null, race: d.race?.days ?? null,
       });

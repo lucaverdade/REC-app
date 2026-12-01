@@ -90,3 +90,11 @@ export function animateRings(root) {
   requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll('.hring').forEach((h) => h.style.setProperty('--p', h.dataset.p))));
 }
 export const readyStops = (v) => [0, 0.25, 0.5, 0.75, 1].map((k) => readyColor(v == null ? 0 : v * k));
+
+// Strain 0–21 (01/12): escala com teto, como a do Whoop, calibrada no histórico do Luca. Por baixo continua a carga
+// (TRIMP na régua do Relative Effort), que soma por semana e alimenta Fitness/Fadiga. Só o dia e cada treino viram 0–21:
+// 21 × (1 − e^(−carga/64,6)). Dia típico de treino ≈ 8, top 10% dos dias ≈ 14, longão de 3 h ≈ 17, 70.3 ≈ 21.
+export const S21_K = 64.6;
+export const s21 = (re) => (re == null ? null : Math.min(21, 21 * (1 - Math.exp(-Math.max(0, Number(re)) / S21_K))));
+export const fs21 = (re) => (re == null ? '–' : (Math.round(s21(re) * 10) / 10).toFixed(1).replace('.', ','));
+export const s21Band = (x) => { if (x == null) return ''; const v = Math.round(x * 10) / 10; return v < 10 ? 'leve' : v < 14 ? 'moderado' : v < 18 ? 'alto' : 'máximo'; };

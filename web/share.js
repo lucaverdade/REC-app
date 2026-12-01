@@ -4,7 +4,7 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = (v, d = 0) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const ZN = ['<Z1', 'Z1', 'Z2', 'Z3', 'Z4', 'Z5'];
-import { readyColor } from './ui.js';
+import { readyColor, fs21, s21, s21Band } from './ui.js';
 const recKey = (r) => (r == null ? null : r <= 33 ? 'red' : r <= 66 ? 'yellow' : 'green');
 const MAX = 6;
 
@@ -56,9 +56,9 @@ function cardHtml(a, prefs) {
   const z = a.zones, zt = z ? z.reduce((x, y) => x + y, 0) || 1 : 1;
   const used = z ? z.map((m, i) => ({ i, m })).filter((x) => x.m > 0) : [];
   const R = 52, C = 2 * Math.PI * R;
-  const frac = a.strainVsDay != null ? Math.min(1, a.strainVsDay / 2) : 0.5;
+  const frac = a.strain != null ? s21(a.strain) / 21 : 0.5;
   const title = a.name && a.name.toLowerCase() !== a.label.toLowerCase() ? a.name : a.label;
-  const rel = a.strainVsDay == null ? '' : a.strainVsDay >= 1.05 ? `${nf(a.strainVsDay, 1)}× o seu dia médio` : a.strainVsDay >= 0.95 ? 'Igual ao seu dia médio' : `${Math.round(a.strainVsDay * 100)}% do seu dia médio`;
+  const rel = a.strain == null ? '' : (() => { const b = s21Band(s21(a.strain)); return b.charAt(0).toUpperCase() + b.slice(1); })();
   return `
     <article class="share" style="--c: var(--${esc(a.sport)})">
       <header class="sh-top"><span class="sh-brand">REC</span><span>${esc(date)} · ${esc(a.time ?? '')}</span></header>
@@ -69,9 +69,9 @@ function cardHtml(a, prefs) {
       ${prefs.ring && a.strain != null ? `<div class="sh-strain">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="sh-track"/>
           <circle cx="60" cy="60" r="${R}" class="sh-arc" stroke-dasharray="${(C * frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
-        <div class="sh-sv"><b>${a.strain}</b><span>Strain</span></div>
+        <div class="sh-sv"><b>${fs21(a.strain)}</b><span>Strain</span></div>
         ${rel ? `<p class="sh-rel">${rel}</p>` : ''}
-      </div>` : !prefs.ring && a.strain != null ? `<p class="sh-strain-line"><b>${a.strain}</b> Strain${rel ? ` · ${rel}` : ''}</p>` : ''}
+      </div>` : !prefs.ring && a.strain != null ? `<p class="sh-strain-line"><b>${fs21(a.strain)}</b> Strain</p>` : ''}
       <div class="sh-grid">${stats.map((s) => `<div><span>${esc(s.k)}</span><b>${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b></div>`).join('')}</div>
       ${prefs.zones && used.length ? `<div class="sh-zones">
         <div class="sh-zbar">${used.map((x) => `<i class="zc-${x.i}" style="flex:${x.m}"></i>`).join('')}</div>
@@ -185,21 +185,21 @@ async function drawPng(a, prefs) {
   for (const ln of wrap(g, title, W - 2 * P).slice(0, 2)) { g.fillText(ln, P, y); y += 104; }
 
   // anel do Strain
-  const rel = a.strainVsDay == null ? '' : a.strainVsDay >= 1.05 ? `${nf(a.strainVsDay, 1)}× o seu dia médio` : a.strainVsDay >= 0.95 ? 'Igual ao seu dia médio' : `${Math.round(a.strainVsDay * 100)}% do seu dia médio`;
+  const rel = a.strain == null ? '' : (() => { const b = s21Band(s21(a.strain)); return b.charAt(0).toUpperCase() + b.slice(1); })();
   if (prefs.ring && a.strain != null) {
-    const cx = W / 2, cy = y + 250, r = 230, frac = a.strainVsDay != null ? Math.min(1, a.strainVsDay / 2) : 0.5;
+    const cx = W / 2, cy = y + 250, r = 230, frac = a.strain != null ? s21(a.strain) / 21 : 0.5;
     g.lineWidth = 38; g.lineCap = 'round';
     g.strokeStyle = withAlpha(strain, 0.15); g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.stroke();
     g.save(); g.shadowColor = withAlpha(strain, 0.6); g.shadowBlur = 40;
     g.strokeStyle = strain; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + frac * 2 * Math.PI); g.stroke(); g.restore();
-    g.textAlign = 'center'; g.fillStyle = text; g.font = font(200, 200); g.fillText(String(a.strain), cx, cy + 50);
+    g.textAlign = 'center'; g.fillStyle = text; g.font = font(200, 200); g.fillText(fs21(a.strain), cx, cy + 50);
     g.fillStyle = strain; g.font = font(500, 38); spaced(g, 'STRAIN', cx, cy + 120, 8, true);
     if (rel) { g.fillStyle = t2; g.font = font(400, 38); g.fillText(rel, cx, cy + r + 90); }
     g.textAlign = 'left';
     y = cy + r + (rel ? 160 : 100);
   } else if (a.strain != null) {
-    y += 40; g.fillStyle = strain; g.font = font(300, 72); g.fillText(String(a.strain), P, y);
-    const w = g.measureText(String(a.strain)).width; g.fillStyle = t2; g.font = font(400, 38); g.fillText(` Strain${rel ? ` · ${rel}` : ''}`, P + w + 8, y);
+    y += 40; g.fillStyle = strain; g.font = font(300, 72); g.fillText(fs21(a.strain), P, y);
+    const w = g.measureText(fs21(a.strain)).width; g.fillStyle = t2; g.font = font(400, 38); g.fillText(' Strain', P + w + 8, y);
     y += 90;
   }
 

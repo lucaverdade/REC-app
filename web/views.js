@@ -1,6 +1,6 @@
 // Telas novas (04/11): a noite em detalhe (#sono/<data>) e a revisão da semana (#semana/<segunda>).
 import { nf } from './charts.js';
-import { cardHead, readyColor, heroRing, animateRings, countUp } from './ui.js';
+import { cardHead, readyColor, heroRing, animateRings, countUp, fs21 } from './ui.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
@@ -109,16 +109,16 @@ export async function renderWeekReview(screen, api, monday) {
       <p class="sl-meta">Prontidão média${delta != null ? ` · ${delta === 0 ? 'igual à' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} pontos vs.`} semana anterior` : ''}</p></section>
     <section class="card">${cardHead('bolt', 'Dia a dia', { color: 'var(--strain)' })}
       <div class="wr-days">${(h.days ?? []).map((x) => `<div class="wr-d"><span class="wr-bar"><i style="height:${Math.max(3, (x.strain / maxS) * 100)}%"></i></span><b style="color:${x.ready != null ? readyColor(x.ready) : 'var(--text-3)'}">${x.ready ?? '–'}</b><small>${esc(fmtDate(x.date, { weekday: 'narrow' }))}</small></div>`).join('')}</div>
-      <p class="sl-cap">Barra = Strain do dia · número = Prontidão da manhã</p></section>
+      <p class="sl-cap">Barra = carga do dia · número = Prontidão da manhã</p></section>
     <div class="wr-hl">
       <section class="card wr-c"><small>Melhor dia</small><b style="color:${h.best ? readyColor(h.best.ready) : 'var(--text)'}">${h.best ? `${h.best.ready}%` : '–'}</b><em>${h.best ? esc(dd(h.best.date)) : ''}</em></section>
       <section class="card wr-c"><small>Pior noite</small><b style="color:var(--sleep)">${h.worstNight ? hm(h.worstNight.h) : '–'}</b><em>${h.worstNight ? esc(dd(h.worstNight.date)) : ''}</em></section>
-      ${h.heaviest ? `<a class="card wr-c wr-wide" href="#atv/${encodeURIComponent(h.heaviest.id)}"><small>Treino mais pesado</small><b style="color:var(--strain)">${h.heaviest.strain}</b><em>${esc(h.heaviest.label)} · ${mm(h.heaviest.min)} · ${esc(dd(h.heaviest.date))} ›</em></a>` : ''}
+      ${h.heaviest ? `<a class="card wr-c wr-wide" href="#atv/${encodeURIComponent(h.heaviest.id)}"><small>Treino mais pesado</small><b style="color:var(--strain)">${fs21(h.heaviest.strain)}</b><em>${esc(h.heaviest.label)} · ${mm(h.heaviest.min)} · ${esc(dd(h.heaviest.date))} ›</em></a>` : ''}
     </div>
     <section class="card">${cardHead('stopwatch', 'Números da semana', { color: 'var(--text-2)' })}
       <div class="fs-grid fs-2">
         <div><small>Treino</small><b>${nf(r.hours, 1)} h</b><em>${r.sessions} sessões</em></div>
-        <div><small>Strain</small><b>${nf(r.strain)}</b><em>${r.band ? `faixa ${nf(r.band.lo)}–${nf(r.band.hi)}` : ''}</em></div>
+        <div><small>Carga</small><b>${nf(r.strain)}</b><em>${r.band ? `faixa ${nf(r.band.lo)}–${nf(r.band.hi)}` : ''}</em></div>
         <div><small>Sono médio</small><b>${hm(r.sleep)}</b><em>base ${hm(r.sleepNeed)}</em></div>
         <div><small>HRV médio</small><b>${r.hrv != null ? `${Math.round(r.hrv)} ms` : '–'}</b><em>${r.hrvBase != null ? `base ${Math.round(r.hrvBase)} ms` : ''}</em></div>
       </div>

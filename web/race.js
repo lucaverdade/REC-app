@@ -1,6 +1,6 @@
 import { predictions } from './trends.js';
 import { planRules, analyzeLeg, legRecs, fmtPace } from './legfit.js';
-import { ICON, cardHead, countUp, readyColor, heroRing, animateRings } from './ui.js';
+import { ICON, cardHead, countUp, readyColor, heroRing, animateRings, fs21 } from './ui.js';
 // Modo prova: Ironman 70.3 Aracaju. Ativa sozinho na semana da prova; antes disso abre como prévia.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const tfmt = (m) => {
@@ -102,7 +102,7 @@ function finalHtml(f) {
   return `<section class="card fs">${cardHead('moon', 'Reta final', { right: `${f.nights} ${f.nights === 1 ? 'noite' : 'noites'}`, info: 'Noites até a prova, contando a de hoje. Sono: média das últimas 7 noites contra a sua base. Carga: Strain dos últimos 7 dias contra a média das 4 semanas anteriores e contra a semana mais pesada delas. Forma no dia da prova: projeção pelo plano publicado, contra a faixa de prova (+5% a +20%, "descansado").' })}
     <div class="fs-grid fs-2">
       <div><small>Sono, 7 noites</small><b>${f.sleep7 != null ? hmR(f.sleep7) : '–'}</b><em>base ${hmR(f.sleepBase)}${f.debt >= 1 / 6 ? ` · dívida ${hmR(f.debt)}` : ''}</em></div>
-      <div><small>Strain, 7 dias</small><b>${f.strain7}</b><em>${f.vsAvg != null ? `${sg(f.vsAvg)} vs. 4 semanas<br>${sg(f.vsPeak)} vs. a semana mais pesada` : ''}</em></div>
+      <div><small>Carga, 7 dias</small><b>${f.strain7}</b><em>${f.vsAvg != null ? `${sg(f.vsAvg)} vs. 4 semanas<br>${sg(f.vsPeak)} vs. a semana mais pesada` : ''}</em></div>
     </div>
     ${f.formRace != null ? `<p class="fs-form">Forma prevista no dia da prova <b class="${inIdeal ? 'fs-ok' : ''}">${sg(f.formRace)}</b> · ${inIdeal ? 'dentro da faixa de prova' : f.formRace < f.formIdeal[0] ? 'abaixo da faixa de prova (+5 a +20%)' : 'acima da faixa de prova (+5 a +20%)'}</p>` : ''}
     <div class="fs-ready"><small>Prontidão, últimos 7 dias</small><div class="fs-bars">${bars}</div></div>
@@ -158,7 +158,7 @@ export async function renderReport(screen, api, date) {
     ${legs.length ? `<section class="card">${cardHead('route', 'Etapas e transições')}
       <ul class="rr-list">${d.items.map((x) => x.kind === 'trans'
         ? `<li class="rr-t"><span>${x.label}</span><b>${fmtMin(x.min)}</b></li>`
-        : `<li><a href="#atv/${encodeURIComponent(x.id)}"><i class="dot s-${x.sport}"></i><span><b>${esc(x.label)}</b><small>${x.km ? `${String(x.km).replace('.', ',')} km` : ''}${x.pace ? ` · ${esc(x.pace)}` : ''}${x.avghr ? ` · FC ${x.avghr}` : ''}${x.strain != null ? ` · Strain ${x.strain}` : ''}</small></span><b>${fmtMin(x.min)}</b></a></li>`).join('')}</ul></section>`
+        : `<li><a href="#atv/${encodeURIComponent(x.id)}"><i class="dot s-${x.sport}"></i><span><b>${esc(x.label)}</b><small>${x.km ? `${String(x.km).replace('.', ',')} km` : ''}${x.pace ? ` · ${esc(x.pace)}` : ''}${x.avghr ? ` · FC ${x.avghr}` : ''}${x.strain != null ? ` · Strain ${fs21(x.strain)}` : ''}</small></span><b>${fmtMin(x.min)}</b></a></li>`).join('')}</ul></section>`
       : '<p class="empty">Nenhuma natação, bike ou corrida registrada neste dia.</p>'}
     ${legs.map((x) => `<section class="card rr-leg" data-id="${esc(x.id)}" data-sport="${x.sport}" data-min="${x.min}" data-km="${x.km ?? ''}">${cardHead(x.sport === 'natacao' ? 'wave' : x.sport === 'bike' ? 'bike' : 'run', `${esc(x.label)} · plano × feito`, { right: fmtMin(x.min) })}<p class="empty">Lendo o arquivo do relógio…</p></section>`).join('')}
     <section class="card">${cardHead('heart', 'Volta à base')}
