@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-01
 
-Gerado 12:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
+Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
 
 ## Hoje (manhã)
 
@@ -20,7 +20,9 @@ Gerado 12:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 - **Status de treino:** Mantendo — Fitness estável: a carga atual mantém o condicionamento. (HRV 7 noites: Estável)
 - **Estresse acumulado 31 dias:** Moderado
 - **Como me sinto hoje:** 6/10
-- **Dor (7 dias):** 01/12 muscular, leve
+- **Dor (7 dias):** 01/12 muscular (outra), forte
+- **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
+- **Durabilidade (treinos ≥ 90 min):** 14/11 corrida FC 153→148, eficiência −4,6%
 - **Revisão de 3 dias:** última em 2026-12-01; próxima em 2026-12-04
 - **Nutrição:** objetivo deficit (-400 kcal/dia); saldo médio dos últimos dias registrados –; peso 65,5 kg (2026-11-30)
 
@@ -45,12 +47,12 @@ Gerado 12:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 
 ## Semana atual (2026-11-30 a 2026-12-06)
 
-Carga 0 de 22 prevista; 0 h de 2,3 h. Fase: Recuperação pós-Aracaju (R1)
+Carga 0 de 21 prevista; 0 h de 2,2 h. Fase: Recuperação pós-Aracaju (R1)
 
 - 02/12: Natação solta 30′: previsto (Strain previsto 1,9)
-- 03/12: Bike solta 40′: previsto (Strain previsto 1,9)
+- 03/12: Bike indoor solta 40′: previsto (Strain previsto 1,9)
 - 04/12: Caminhada 30′: previsto (Strain previsto 1,6)
-- 06/12: Caminhada leve (teste da volta) 35′: previsto (Strain previsto 1,6)
+- 06/12: Solto à noite (opcional) 30′: previsto (Strain previsto 1,3)
 
 ---
 Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). O Strain do DIA soma o movimento fora de treino (0,025 de carga por kcal ativa) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão)/50), entre 0,8 e 1,5; o de cada treino é só o treino. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.
