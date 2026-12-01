@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-14",
   "fase": "Base, semana 1 de 12 (16 km)",
-  "notas": "Sem intensidade na corrida: a intensidade da semana vem da bike e do Hyrox. Longo antecipado para sexta 18/12 (sábado é viagem). Viagem de 19 a 26/12: só corrida e academia. Corridas em grama, terra ou esteira a 1%, com rodízio de tênis. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo.",
+  "notas": "Sem intensidade na corrida: a intensidade da semana vem da bike e do Hyrox. Longo antecipado para sexta 18/12 (sábado é viagem). Viagem de 19 a 26/12: só corrida e academia. Corridas em grama, terra ou esteira a 1%, com rodízio de tênis. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. As corridas fáceis e o longo servem de termômetro: pace na mesma FC mostra a evolução do LT1; o teste de deriva do LT1 fica no longo da semana 3 (28/12).",
   "dias": {
     "2026-12-14": [
       {
@@ -10,9 +10,9 @@
         "minutos": 30,
         "zona": "Z1–Z2",
         "blocos": [
-          "30' 6:20–6:50/km"
+          "30' 6:20–6:50/km (FC ≤145)"
         ],
-        "nota": "RPE 3–4 manda; FC só freio (145).",
+        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
         "chave": false
       },
       {
@@ -69,7 +69,7 @@
           "Corridas do formato trocadas por remo ou ski",
           "Sem sled pesado"
         ],
-        "nota": "Primeiro Hyrox pós-prova: se a perna reclamar, corta pela metade.",
+        "nota": "Primeiro Hyrox pós-prova: se a perna reclamar, corta pela metade. RPE ≤6 = moderado, entre o LT1 e o LT2, sem estresse de limiar.",
         "chave": false
       }
     ],
@@ -80,9 +80,9 @@
         "minutos": 30,
         "zona": "Z1–Z2",
         "blocos": [
-          "30' 6:20–6:50/km"
+          "30' 6:20–6:50/km (FC ≤145)"
         ],
-        "nota": "RPE 3–4 manda; FC só freio (145).",
+        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
         "chave": false
       },
       {
@@ -107,9 +107,9 @@
         "minutos": 45,
         "zona": "Z1–Z2",
         "blocos": [
-          "45' 6:20–6:50/km"
+          "45' 6:20–6:50/km (FC ≤145)"
         ],
-        "nota": "RPE 3–4 manda; FC só freio (145). Terra ou grama plana; se a perna pesar, corta para 35'.",
+        "nota": "Longo abaixo do LT1: constrói a durabilidade que sustenta os 21 km do 70.3 sem perder eficiência. Terra ou grama plana; se a perna pesar, corta para 35'.",
         "chave": true
       }
     ]

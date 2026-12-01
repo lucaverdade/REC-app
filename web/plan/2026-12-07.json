@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-07",
   "fase": "Retorno à corrida (R2)",
-  "notas": "Retorno: 3 corridas fáceis de 20–25' em grama, terra ou esteira a 1%, sem intensidade. Só corre com FC de repouso ≤42 e HRV ≥95 nos 3 dias anteriores; senão o dia vira bike solta de 40' e o R2 desliza. Dor ≥3/10 vira corrida-caminhada ou caminhada; dor aguda, no osso ou à noite para tudo. Hyrox e força pesada entram na semana seguinte. Viagem de 19 a 26/12: só corrida e academia.",
+  "notas": "Retorno: 3 corridas fáceis de 20–25' em grama, terra ou esteira a 1%, sem intensidade. Só corre com FC de repouso ≤42 e HRV ≥95 nos 3 dias anteriores; senão o dia vira bike solta de 40' e o R2 desliza. Dor ≥3/10 vira corrida-caminhada ou caminhada; dor aguda, no osso ou à noite para tudo. Hyrox e força pesada entram na semana seguinte. Viagem de 19 a 26/12: só corrida e academia. Zonas de corrida (estimativa de 01/12, estudo no projeto): LT1 ~5:35/km e FC ~150; LT2 ~4:25–4:30/km e FC ~168. As corridas desta fase ficam abaixo do LT1.",
   "dias": {
     "2026-12-07": [
       {
@@ -27,9 +27,9 @@
         "minutos": 20,
         "zona": "Z1–Z2",
         "blocos": [
-          "20' 6:20–6:50/km"
+          "20' 6:20–6:50/km (FC ≤145)"
         ],
-        "nota": "RPE 3–4 manda; FC só freio (145).",
+        "nota": "Abaixo do LT1 (seu LT1 estimado: ~5:35/km, FC ~150): lactato baixo e estável, constrói base aeróbica e tendões sem estresse. Deve dar para falar frases completas.",
         "chave": false
       }
     ],
@@ -44,7 +44,8 @@
           "25' Z2 (FC 135–147, RPE 4–5)",
           "10' Z1"
         ],
-        "chave": false
+        "chave": false,
+        "nota": "Z2 = abaixo do 1º limiar: base aeróbica (mitocôndrias, capilares) e durabilidade para a bike do 70.3; respiração calma, RPE 4–5."
       }
     ],
     "2026-12-10": [
@@ -54,9 +55,9 @@
         "minutos": 25,
         "zona": "Z1–Z2",
         "blocos": [
-          "25' 6:20–6:50/km"
+          "25' 6:20–6:50/km (FC ≤145)"
         ],
-        "nota": "RPE 3–4 manda; FC só freio (145).",
+        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
         "chave": false
       }
     ],
@@ -79,9 +80,9 @@
         "minutos": 25,
         "zona": "Z1–Z2",
         "blocos": [
-          "25' 6:20–6:50/km"
+          "25' 6:20–6:50/km (FC ≤145)"
         ],
-        "nota": "RPE 3–4 manda; FC só freio (145).",
+        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
         "chave": false
       }
     ],
