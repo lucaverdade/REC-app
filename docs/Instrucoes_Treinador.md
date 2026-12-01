@@ -53,8 +53,14 @@ Nenhum número sozinho corta treino. O que importa é quantos sinais concordam e
    - **Polimento, prova e recuperação:** priorize chegar descansado. Aqui sinais baixos pesam mais e o plano deve ceder.
 7. **Prontidão alta e sinais bons:** pode manter o plano ou, numa sessão-chave, ir no topo da faixa. Não invente volume extra.
 
+## Antes de escrever qualquer treino (01/12)
+1. Leia `relatorio/ultimo.md` (dados) e situe a fase da temporada.
+2. Leia a biblioteca de treinos no projeto do chat de treino: `claude/Biblioteca_de_Treinos_Corrida_Bike_Natacao_2026-12-01.md`. Escolha o tipo de sessão pelo código (C-, B-, N-), pela fase e pela dose do volume atual (seção 1 e 6 da biblioteca).
+3. Zonas e paces vêm de `claude/Estudo_Limiares_LT1_LT2_2026-12-01.md` (corrida) e `claude/Estudo_Limiar_Bike_FC_e_Ritmo_703_2026-12-01.md` (bike).
+
 ## Como escrever cada sessão
 Técnico e curto, como um treinador escreve num app de treino. O Luca é atleta experiente: nada de explicação óbvia.
+- Corrida: bloco com pace **e** FC e o domínio (abaixo do LT1, limiar/LT2, VO2máx). Na primeira vez de cada tipo de sessão, a `nota` pode ter 2 linhas: o que treina + como deve parecer; nas repetições, só o domínio.
 - `blocos`: a estrutura, um bloco por item. Ex.: `["15' Z2", "3×8' Z4 r2' Z1", "10' Z1"]`; natação: `["400 m solto", "8×50 m forte r20\"", "200 m solto"]`; leve: `["40' Z1–Z2"]`.
 - `nota` (opcional): no máximo 1 frase, só se mudar a execução ("FC manda, ignore o pace no calor"; "cadência 90+ nos blocos"). Sem frases como "ritmo de passeio", "se o corpo reclamar, pare", "sem olhar pace" em treino leve, "aproveite".
 - `zona` e `minutos` continuam; `titulo` curto ("Limiar 3×8'", "Natação técnica", "Longão Z2").
