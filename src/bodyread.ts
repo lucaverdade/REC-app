@@ -44,16 +44,17 @@ export function bodyRead(i: ReadIn): ReadOut {
 
   // 1) depois de um esforço muito grande (prova): o "padrão de doença" provavelmente é o esforço
   if (i.big && offSignals.length) {
-    const d = i.big.daysAgo, when = d === 1 ? 'ontem' : `${wd(i.big.date)} (${dm(i.big.date)})`;
+    // 01/12: sem rótulo ("prova", "treino combinado"): só o dia muito pesado, pela data
+    const d = i.big.daysAgo, when = d === 1 ? 'de ontem' : `de ${wd(i.big.date)}`;
     if (d <= 3) {
-      return { tone: 'atencao', title: `Corpo ainda pagando o esforço ${de(i.big.what)}.`, lines: [
-        `${cap(list)} fora do normal ${d === 1 ? `um dia depois ${de(i.big.what)}` : `${d} dias depois ${de(i.big.what)} de ${when}`}: é a resposta esperada a um esforço desse tamanho, não necessariamente doença.`,
-        `Costuma voltar ao normal em 2 a 4 dias. Se ainda estiver assim em ${dm(addD(i.big.date, 5))}, a recuperação está lenta ou tem outra coisa junto (doença, sono, estresse).`,
+      return { tone: 'atencao', title: `Ainda se recuperando do dia pesado ${when}.`, lines: [
+        `${cap(list)} fora do normal depois de um dia muito pesado: é o esperado, não necessariamente doença.`,
+        `Costuma voltar em 2 a 4 dias. Se continuar depois de ${dm(addD(i.big.date, 4))}, pode ter outra coisa junto (doença, sono, estresse).`,
         ...tagLines,
       ] };
     }
     return { tone: 'alerta', title: 'Recuperação mais lenta que o normal.', lines: [
-      `Já são ${d} dias desde ${i.big.what} e ${list} ${offSignals.length > 1 ? 'continuam' : 'continua'} fora do normal. Depois de 4–5 dias, só o esforço já não explica bem.`,
+      `Já são ${d} dias desde o dia pesado ${when} (${dm(i.big.date)}) e ${list} ${offSignals.length > 1 ? 'continuam' : 'continua'} fora do normal. Depois de 4–5 dias, só o esforço já não explica bem.`,
       i.illness ? 'Com respiração ou FC de repouso juntas fora do normal, vale considerar início de doença.' : 'Vale olhar sono, estresse e alimentação desses dias; e manter o treino leve até os sinais voltarem.',
       ...tagLines,
     ] };
@@ -72,7 +73,7 @@ export function bodyRead(i: ReadIn): ReadOut {
     const what = bad(zhrv) && bad(zrhr) ? 'HRV abaixo e FC de repouso acima do normal' : bad(zhrv) ? 'HRV abaixo do normal' : 'FC de repouso acima do normal';
     const causes = [...tagLines];
     if (shortSleep) causes.push('A noite foi bem mais curta que a sua base, o que sozinho já derruba os sinais.');
-    if (i.big) causes.push(`Ainda pode ser efeito ${de(i.big.what)} de ${dm(i.big.date)}.`);
+    if (i.big) causes.push(`Ainda pode ser efeito do dia pesado de ${dm(i.big.date)}.`);
     if (i.offStreak >= 3) {
       // vários dias seguidos: um treino só não explica; o padrão é de carga acumulada, sono ou algo fora do treino
       const n = i.offStreak >= 8 ? '8 dias ou mais' : `${i.offStreak} dias`;
@@ -84,7 +85,7 @@ export function bodyRead(i: ReadIn): ReadOut {
   }
   // 4) voltou ao normal depois de um esforço grande
   if (i.big && i.big.daysAgo >= 2) {
-    L.push(`Sinais de volta ao normal ${i.big.daysAgo} dias depois ${de(i.big.what)}: o corpo absorveu o esforço.`);
+    L.push(`Sinais de volta ao normal ${i.big.daysAgo} dias depois do dia pesado de ${wd(i.big.date)}: o corpo absorveu o esforço.`);
     return { tone: 'ok', title: null, lines: L };
   }
   // 5) dia bom: diz por quê, em uma linha

@@ -3,7 +3,7 @@ let fail = 0; const ok = (c: boolean, m: string) => { if (!c) { fail++; console.
 const base: ReadIn = { date: '2026-12-01', z: { hrv: -1.4, rhr: -1.2, resp: -0.3, sleep: 0, stress: 0 }, rec: 30, illness: true, offStreak: 2,
   big: { date: '2026-11-29', daysAgo: 2, what: 'a prova' }, hardYesterday: false, tagsYesterday: [], sleepH: 7.5, sleepBase: 7.75 };
 const a = bodyRead(base); console.log('·', a.title, '|', a.lines.join(' / '));
-ok(/prova/.test(a.title ?? '') && a.tone === 'atencao', 'depois da prova');
+ok(/recuperando/.test(a.title ?? '') && !/prova/.test(a.title + a.lines.join()) && a.tone === 'atencao', 'depois do dia pesado');
 const b = bodyRead({ ...base, big: { ...base.big!, daysAgo: 6 }, offStreak: 6 }); console.log('·', b.title, '|', b.lines.join(' / '));
 ok(/lenta/.test(b.title ?? '') && b.tone === 'alerta', 'recuperação lenta');
 const c = bodyRead({ ...base, big: null }); console.log('·', c.title, '|', c.lines.join(' / '));
