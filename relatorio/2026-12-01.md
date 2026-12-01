@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-01
 
-Gerado 11:50 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
+Gerado 12:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
 
 ## Hoje (manhã)
 
@@ -20,8 +20,8 @@ Gerado 11:50 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 - **Status de treino:** Mantendo — Fitness estável: a carga atual mantém o condicionamento. (HRV 7 noites: Estável)
 - **Estresse acumulado 31 dias:** Moderado
 - **Como me sinto hoje:** 6/10
-- **Dor (7 dias):** nenhuma marcada.
-- **Revisão de 3 dias:** ainda não feita — está na hora de revisar
+- **Dor (7 dias):** 01/12 muscular, leve
+- **Revisão de 3 dias:** última em 2026-12-01; próxima em 2026-12-04
 - **Nutrição:** objetivo deficit (-400 kcal/dia); saldo médio dos últimos dias registrados –; peso 65,5 kg (2026-11-30)
 
 ## Últimos 14 dias
