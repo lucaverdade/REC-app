@@ -229,9 +229,9 @@ async function deficitRecSec(sec, api) {
 function fuelCard(n) {
   const F = n.fuel; if (!F) return '';
   const L = F.log ?? [], c = (k) => L.filter((x) => x.done === k).length;
-  return `<section class="card">${cardHead('flame', 'Carbo dos treinos', { color: C_IN })}
-    <p class="note">Treino planejado com mais de 75 min ganha a conta de carbo: 45 g/h até 2 h leve, 60 g/h mais longo ou intenso, 75 g/h acima de 3 h. Aparece no treino do dia e de amanhã; depois do treino, marque se cumpriu na tela do treino.</p>
+  return `<details class="card fu-card"><summary>${cardHead('flame', 'Carbo dos treinos', { color: C_IN })}</summary>
+    <p class="note">Só quando você pedir: na tela do treino, abra "Carbo do treino" (sessões planejadas com mais de 75 min). Conta: 45 g/h até 2 h leve, 60 g/h mais longo ou intenso, 75 g/h acima de 3 h.</p>
     <form class="fu-units"><label>Seu gel<input name="gel" type="number" inputmode="numeric" min="0" max="100" value="${F.units.gel}"> g</label><label>Sua garrafa<input name="garrafa" type="number" inputmode="numeric" min="0" max="150" value="${F.units.garrafa}"> g</label><span class="fu-ok" aria-live="polite"></span></form>
     ${L.length ? `<p class="fu-sum">Últimas 4 semanas: <b>${c('sim')}</b> cumpridos · <b>${c('menos')}</b> com menos · <b>${c('nao')}</b> sem comer</p>` : ''}
-  </section>`;
+  </details>`;
 }

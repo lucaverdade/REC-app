@@ -55,7 +55,8 @@ export function activityAnalysisHtml(a) {
     if (m.hrrN > 0) rows.push(['Recuperação da FC', `Caiu <b>${m.hrr60} bpm</b> no 1º minuto depois de parar${m.hrrN > 1 ? ` (mediana de ${m.hrrN} paradas)` : ''}.`]);
     if (m.decoup != null) rows.push(['Durabilidade', `1ª hora FC ${m.hrA}, depois ${m.hrB}. Eficiência <b>${m.decoup > 0 ? '−' : '+'}${nf(Math.abs(m.decoup), 1)}%</b> da 1ª hora para o resto${Math.abs(m.decoup) <= 5 ? ' (até 5% é sinal de boa base aeróbica)' : ''}.`]);
   }
-  const fuel = a.plan?.fuel ? `<div class="an-fuel"><p>${esc(fuelLine(a.plan.fuel))}</p><div class="seg seg-sm" data-fuel="${a.plan.idx}" data-date="${a.date}" data-planned="${a.plan.fuel.total}">${FUEL_DONE.map(([v, l]) => `<button type="button" data-fd="${v}" aria-selected="${a.fuelDone === v}">${l}</button>`).join('')}</div></div>` : '';
+  // carbo só quando pedir (01/12): fechado por padrão
+  const fuel = a.plan?.fuel ? `<details class="an-fuel"${a.fuelDone ? ' open' : ''}><summary>Carbo do treino</summary><p>${esc(fuelLine(a.plan.fuel))}</p><div class="seg seg-sm" data-fuel="${a.plan.idx}" data-date="${a.date}" data-planned="${a.plan.fuel.total}">${FUEL_DONE.map(([v, l]) => `<button type="button" data-fd="${v}" aria-selected="${a.fuelDone === v}">${l}</button>`).join('')}</div></details>` : '';
   const canTest = (a.sport === 'corrida' || a.sport === 'bike') && a.min >= 30 && a.min <= 90;
   if (!rows.length && !fuel && !canTest && m.analyzed) return '';
   return `<section class="card an-card">${cardHead('pulse', 'Análise')}

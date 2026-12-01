@@ -43,7 +43,7 @@ export async function brickSec(box, api) {
     return `<p class="bb-ans">${recent < 0 ? `Correndo depois da bike você fica ~${nf(Math.abs(recent), 1)}% menos eficiente que descansado, na mesma FC.` : 'Depois da bike você corre tão eficiente quanto descansado.'}${old != null ? ` No começo do período: ${old > 0 ? '+' : '−'}${nf(Math.abs(old), 1)}%.` : ''}</p>
       ${spark(b.map((x) => x.cost))}
       <ul class="er-list">${last.map((x) => `<li><span>${dm(x.date)}</span><span>${x.bikeMin}′ → ${x.runMin}′</span><span>${pace(x.pace)} · FC ${x.hr}</span><b>${x.cost < 0 ? '−' : '+'}${nf(Math.abs(x.cost), 1)}%</b></li>`).join('')}</ul>
-      <p class="note">Eficiência = velocidade ÷ FC (pace corrigido pelo calor quando há clima), contra a mediana das suas corridas descansadas dos 120 dias anteriores com FC parecida. Quanto mais perto de 0, menos a bike te custa.</p>`;
+      <p class="note">Eficiência = velocidade ÷ FC (pace corrigido pelo calor quando há clima), contra a mediana das suas corridas descansadas dos 120 dias anteriores com FC média e duração parecidas (sem 3 assim, a corrida não entra). Quanto mais perto de 0, menos a bike te custa.</p>`;
   });
 }
 export async function duraSec(box, api) {

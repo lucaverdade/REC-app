@@ -407,10 +407,10 @@ function brickOf(run: RunRow, bikes: { date: string; time: string | null; min: n
   if (!bike) return null;
   const adj = (r: RunRow) => { const p = (r.min * 60) / r.km, h = heat.get(r.id); return h != null ? heatAdjPace(p, h) : p; };
   const ef = (r: RunRow) => 1000 / adj(r) / (r.avghr as number);
-  const pool = fresh.filter((r) => r.date < run.date && r.date >= addDays(run.date, -120) && r.avghr);
-  let near = pool.filter((r) => Math.abs((r.avghr as number) - (run.avghr as number)) <= 6);
-  if (near.length < 3) near = pool.filter((r) => Math.abs((r.avghr as number) - (run.avghr as number)) <= 10);
-  if (near.length < 3) near = pool;
+  // 01/12 (correção): compara só com corridas descansadas de duração parecida (0,7–1,4×) e FC média parecida (±6 bpm).
+  // Antes a duração não entrava, e uma meia de 111 min era comparada com corridas curtas e fortes. Sem 3 parecidas, não mostra.
+  const pool = fresh.filter((r) => r.date < run.date && r.date >= addDays(run.date, -180) && r.avghr && r.min >= run.min * 0.7 && r.min <= run.min * 1.4);
+  const near = pool.filter((r) => Math.abs((r.avghr as number) - (run.avghr as number)) <= 6);
   if (near.length < 3) return null;
   const efs = near.map(ef).sort((a, b) => a - b), base = efs[Math.floor(efs.length / 2)];
   const cost = Math.round((ef(run) / base - 1) * 1000) / 10;
@@ -750,12 +750,6 @@ async function coachReport(env: Env, req: Request) {
       const strange = P.filter((x: any) => x.kind === 'estranha');
       L.push(`- **Dor (7 dias):** ${P.map((x: any) => `${x.date.slice(8)}/${x.date.slice(5, 7)} ${x.kind === 'estranha' ? 'estranha' : 'muscular'}${x.sport ? ` (${SP[x.sport]})` : ''}${x.level === 2 ? ', forte' : ', leve'}`).join('; ')}${strange.length ? `. Dor estranha marcada em ${strange.length} ${strange.length === 1 ? 'dia' : 'dias'}${strange.some((x: any) => x.date === today) ? ', inclusive hoje' : ''}.` : ''}`);
     } else L.push('- **Dor (7 dias):** nenhuma marcada.');
-  }
-  // carbo dos treinos (01/12): plano de hoje/amanhã e se cumpriu nos últimos 7 dias
-  {
-    const fl = (await env.DB.prepare('SELECT date, done, planned_g FROM fuel_log WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(today, -6), today).all<{ date: string; done: string; planned_g: number | null }>()).results;
-    const tf = (d.planned ?? []).filter((p: any) => p.fuel).map((p: any) => `${p.titulo ?? p.label} ${p.fuel.gph} g/h (${p.fuel.total} g)`);
-    if (tf.length || fl.length) L.push(`- **Carbo dos treinos:** ${tf.length ? `hoje ${tf.join('; ')}` : 'hoje sem sessão longa'}${fl.length ? `; últimos 7 dias: ${fl.map((x) => `${x.date.slice(8)}/${x.date.slice(5, 7)} ${x.done === 'sim' ? 'cumpriu' : x.done === 'menos' ? 'menos que o plano' : 'não comeu'}`).join(', ')}` : ''}`);
   }
   // análises: limiar, depois da bike, durabilidade (01/12)
   try {
@@ -1330,7 +1324,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     if (!pl) return null;
     const rates = await strainRates(env, date);
     const fu = (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT;
-    return { date: t, sessions: (pl.dias?.[t] ?? []).map((p) => { const sp = normSport(p.modalidade); return { fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fu), label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: plannedStrainEst(p, rates).v }; }) };
+    return { date: t, sessions: (pl.dias?.[t] ?? []).map((p) => { const sp = normSport(p.modalidade); return { label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: plannedStrainEst(p, rates).v }; }) };
   })() : null;
   let hasWeekPlan = false;
   const planned = await (async () => {
@@ -1339,7 +1333,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     hasWeekPlan = !!plan?.dias;
     const rates = await strainRates(env, date);
     const fu = (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT;
-    return (plan?.dias?.[date] ?? []).map((p) => { const sp = normSport(p.modalidade); const e = plannedStrainEst(p, rates); return { fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fu), label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: e.v, strainSrc: e.src }; });
+    return (plan?.dias?.[date] ?? []).map((p) => { const sp = normSport(p.modalidade); const e = plannedStrainEst(p, rates); return { label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: e.v, strainSrc: e.src }; });
   })();
   const verdict7 = await (async () => {
     const { results: zr } = await env.DB.prepare('SELECT date, z_hrv, z_rhr, z_sleep, z_resp, z_stress FROM rec_daily WHERE date BETWEEN ?1 AND ?2 ORDER BY date')
@@ -1948,7 +1942,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-01h'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-01i'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();

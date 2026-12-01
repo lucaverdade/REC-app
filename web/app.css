@@ -2022,3 +2022,6 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .fu-units input { width: 54px; margin: 0 4px 0 8px; font: inherit; color: var(--text); background: var(--track); border: 0; border-radius: 8px; padding: 6px; text-align: center; }
 .fu-sum { margin: 10px 0 0; font-size: 13px; color: var(--text-2); }
 .fu-sum b { color: var(--text); font-weight: 500; }
+.an-fuel summary, .fu-card > summary { cursor: pointer; list-style: none; }
+.an-fuel summary { font-size: 13px; color: var(--text-2); }
+.fu-card > summary::-webkit-details-marker, .an-fuel summary::-webkit-details-marker { display: none; }
