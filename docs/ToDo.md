@@ -82,7 +82,7 @@ Lista viva do que o Luca pediu para depois.
 ## Ideias para depois (04/11, "fora da cartola")
 - [ ] Widget no iPhone pelo app Scriptable lendo o REC (precisa fechar o acesso antes).
 - [ ] Atalhos da Siri: "nota 7", "álcool hoje" (precisa fechar o acesso antes).
-- [ ] Resumo diário publicado no repositório para o chat de treino ler (chave do GitHub só para esse arquivo, em segredo no servidor).
+- [x] (01/12) Resumo diário publicado no repositório para o chat de treino ler (chave do GitHub só para esse arquivo, em segredo no servidor).
 - [x] Experimentos (01/12): Corpo → Experimentos. Um hábito (evitar ou fazer) por 2–4 semanas contra as 4 semanas antes; REC, HRV da noite, FC de repouso e sono da manhã seguinte; só dias cumpridos e não doentes; "melhor/pior" só com 7+ dias e diferença > 2 erros-padrão; aviso se a carga mudou ≥ 30%. Linha no Hoje durante o experimento.
 - [ ] Dia da prova ao vivo: linha do tempo da manhã, plano por etapa e carbo por hora.
 - [x] Relatório da prova (30/11): etapas e transições com segundos; por etapa, o FIT do relógio × regras do `prova.json` (janela inicial, faixa e teto de FC, ritmo/velocidade, meta de tempo), metades, eficiência e parciais; dias até REC/HRV voltarem à base.
@@ -92,7 +92,7 @@ Lista viva do que o Luca pediu para depois.
 
 ## Depois de Aracaju (29/11): treinador automatizado, tudo num lugar só (pedido 16/11)
 Objetivo: o chat de treino (o outro, que já está treinado) lê os dados do Luca sozinho na hora de passar o treino, e o treino passado chega sozinho no relógio.
-- [ ] **Treinador lendo os dados sempre**: fechar o relatório do treinador que já existe (`relatorio/ultimo.md` no GitHub). Falta do lado do Luca: token do GitHub como secret `GITHUB_TOKEN` no Cloudflare, Build watch paths excluindo `relatorio/*` e a instrução no projeto do chat de treino ("antes de passar treino, leia relatorio/ultimo.md"). Conferir que o relatório traz: HRV da noite e de 7 noites contra a base, REC, nota do dia, Strain da semana × faixa, Fitness/Fadiga/Forma, sono e dívida, treinos feitos × planejados, notas "como me sinto" e o registro (noite/dia).
+- [x] **Treinador lendo os dados sempre (01/12)**: `GITHUB_TOKEN` como Secret, watch paths sem `relatorio/*`, relatório publicado de manhã e às 20 h com dor, leitura do corpo, Strain 0–21, fase, nutrição e experimento; instruções em `Instrucoes_Treinador.md`; revisão de 3 dias pelo cartão no Hoje (o Luca manda a mensagem).
 - [ ] **Plano → Intervals.icu → Garmin (só bike e corrida)**: conta gratuita no Intervals.icu ligada ao Garmin Connect com "Upload planned workouts"; chave do Intervals.icu e athlete id como secrets no servidor (nunca no chat, código ou docs). Quando o plano da semana chega ou muda, o servidor faz upsert das sessões de bike e corrida (`POST /api/v1/athlete/0/events/bulk?upsert=true`, `external_id` = data + índice para não duplicar; apagar as removidas). Natação e academia não vão.
 - [ ] **Formato do plano**: campo novo `blocos` em cada sessão de bike/corrida (texto no formato do Intervals.icu, ex.: `- 15m Z2` / `3x` / `- 8m Z4` / `- 3m Z1` / `- 10m Z1`), escrito pelo chat de treino. Documentar em `Formato_Plano.md`.
 - [ ] **Testes antes de definir a estrutura**: mandar alguns treinos de teste (bike e corrida; alvo por zona de FC × pace/potência; nomes curtos × longos; com e sem texto por bloco) e ver no relógio como aparecem. Regras a fechar: nome curto que caiba na tela, texto de cada passo curto (descrição grande não dá para ler no relógio), alvo por zona de FC. Conferir também se chega estruturado ou só como texto (há relatos dos dois).
@@ -107,10 +107,10 @@ Objetivo: o chat de treino (o outro, que já está treinado) lê os dados do Luc
 
 ### (pedido original)
 Hoje o app só mostra a fase da semana ("Polimento, semana 1 de 2", vinda do plano). Ideia: ver o caminho inteiro até a prova.
-- [ ] **Dados**: arquivo novo publicado pelo chat de treino (ex.: `web/plan/temporada.json`) com a prova-alvo e as fases em ordem: nome, tipo (base, força, construção/progressão, específico/pico, polimento, recuperação/transição), início e número de semanas, objetivo em uma frase. Os treinos continuam chegando semana a semana; a temporada só dá o mapa.
-- [ ] **Tela**: em Treino, uma faixa do tempo com as fases (cor por tipo, largura = semanas), marcador "você está aqui", semanas que faltam em cada fase e até a prova. Toque numa fase abre a explicação.
-- [ ] **Explicação curta por tipo** (2–3 linhas, escrita uma vez no app): para que serve, como costuma ser a intensidade e o volume, e o que isso significa para comer. Ex.: base = muito volume em baixa intensidade, a fase mais tranquila para um déficit calórico leve; construção/pico = mais intensidade, comer para treinar; polimento = menos volume, manter a intensidade, carbo nos dias antes da prova; recuperação = descanso ativo.
-- [ ] Ligar com o que já existe: Strain semanal × o esperado para a fase, e a frase do dia citando a fase quando fizer sentido.
+- [x] **Dados**: arquivo novo publicado pelo chat de treino (ex.: `web/plan/temporada.json`) com a prova-alvo e as fases em ordem: nome, tipo (base, força, construção/progressão, específico/pico, polimento, recuperação/transição), início e número de semanas, objetivo em uma frase. Os treinos continuam chegando semana a semana; a temporada só dá o mapa.
+- [x] **Tela**: em Treino, uma faixa do tempo com as fases (cor por tipo, largura = semanas), marcador "você está aqui", semanas que faltam em cada fase e até a prova. Toque numa fase abre a explicação.
+- [x] **Explicação curta por tipo** (2–3 linhas, escrita uma vez no app): para que serve, como costuma ser a intensidade e o volume, e o que isso significa para comer. Ex.: base = muito volume em baixa intensidade, a fase mais tranquila para um déficit calórico leve; construção/pico = mais intensidade, comer para treinar; polimento = menos volume, manter a intensidade, carbo nos dias antes da prova; recuperação = descanso ativo.
+- [x] Ligar com o que já existe: Strain semanal × o esperado para a fase, e a frase do dia citando a fase quando fizer sentido.
 - [ ] Pensado também para a versão de outra pessoa (cada uma com a própria temporada).
 
 ## Nutrição: calorias, macros e peso — feito 30/11
@@ -122,14 +122,14 @@ Hoje o app só mostra a fase da semana ("Polimento, semana 1 de 2", vinda do pla
 
 ### (ideia original, 16/11)
 Muda a decisão inicial ("contador de calorias fora do app"): agora o Luca quer acompanhar dentro do REC.
-- [ ] Gasto: calorias ativas do dia (Garmin) + basal; testar se a chave pessoal traz as duas (resumo diário). Total do dia = basal + ativas.
-- [ ] Consumo: registro ao longo do dia, aos poucos (não só no fim). Fluxo dele hoje: foto do prato numa IA → macros. Opções para entrar no app:
+- [x] Gasto: calorias ativas do dia (Garmin) + basal; testar se a chave pessoal traz as duas (resumo diário). Total do dia = basal + ativas.
+- [x] Consumo: registro ao longo do dia, aos poucos (não só no fim). Fluxo dele hoje: foto do prato numa IA → macros. Opções para entrar no app:
       (a) colar o texto/JSON que a IA devolve (kcal, P, C, G, nome) num campo "Adicionar refeição"; (b) atalho do iPhone que manda para uma rota /api/meal;
       (c) arquivo no GitHub escrito pelo chat, como o plano. Decidir antes de construir. Sem IA paga dentro do app.
-- [ ] Tela do dia: consumido × gasto (déficit/superávit), barras de proteína/carbo/gordura contra metas, lista das refeições com horário.
-- [ ] Peso: registro a cada X dias (manual, ou da balança se vier pela Garmin), gráfico com média móvel de 7 dias.
-- [ ] Percepção: marcação rápida "secando / estável / engordando" junto do peso, para comparar com a tendência.
-- [ ] Semana/mês: déficit médio, peso médio, tendência; ligar com Strain e REC (dias de déficit grande × REC no dia seguinte).
+- [x] Tela do dia: consumido × gasto (déficit/superávit), barras de proteína/carbo/gordura contra metas, lista das refeições com horário.
+- [x] Peso: registro a cada X dias (manual, ou da balança se vier pela Garmin), gráfico com média móvel de 7 dias.
+- [x] Percepção: marcação rápida "secando / estável / engordando" junto do peso, para comparar com a tendência.
+- [x] Semana/mês: déficit médio, peso médio, tendência; ligar com Strain e REC (dias de déficit grande × REC no dia seguinte).
 - Cuidado: nada de meta agressiva ou gamificação; mostrar números e tendência. Perto da prova (taper), carbo dos treinos já é tratado na aba Nutrição.
 
 ## Integrações
