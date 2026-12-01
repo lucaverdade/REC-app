@@ -100,6 +100,7 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, time TEXT, name TEXT, kcal REAL, p REAL, c REAL, g REAL, created_at TEXT)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS meals_date ON meals(date)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS pains (date TEXT PRIMARY KEY, kind TEXT NOT NULL, sport TEXT, level INTEGER, updated_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS experiments (id INTEGER PRIMARY KEY AUTOINCREMENT, habit TEXT NOT NULL, mode TEXT NOT NULL, start TEXT NOT NULL, days INTEGER NOT NULL, stopped TEXT, created_at TEXT)'),
   ]);
   // Strain v3: calcula a coluna trimp de todas as atividades uma vez
@@ -658,6 +659,17 @@ async function coachReport(env: Env, req: Request) {
   if (st31) L.push(`- **Estresse acumulado 31 dias:** ${st31.label ?? '–'}`);
   for (const a of d.alerts ?? []) L.push(`- **Alerta:** ${a.text}`);
   if (d.feel != null) L.push(`- **Como me sinto hoje:** ${d.feel}/10`);
+  // dor (01/12): últimos 7 dias
+  {
+    const P = (d as any).pain?.recent ?? [];
+    const SP: Record<string, string> = { corrida: 'corrida', bike: 'bike', natacao: 'natação', outra: 'outra' };
+    if (P.length) {
+      const strange = P.filter((x: any) => x.kind === 'estranha');
+      L.push(`- **Dor (7 dias):** ${P.map((x: any) => `${x.date.slice(8)}/${x.date.slice(5, 7)} ${x.kind === 'estranha' ? 'estranha' : 'muscular'}${x.sport ? ` (${SP[x.sport]})` : ''}${x.level === 2 ? ', forte' : ', leve'}`).join('; ')}${strange.length ? `. Dor estranha marcada em ${strange.length} ${strange.length === 1 ? 'dia' : 'dias'}${strange.some((x: any) => x.date === today) ? ', inclusive hoje' : ''}.` : ''}`);
+    } else L.push('- **Dor (7 dias):** nenhuma marcada.');
+  }
+  const rv = await getSetting<{ last: string }>(env, 'coach_review');
+  L.push(`- **Revisão de 3 dias:** ${rv?.last ? `última em ${rv.last}${daysBetween(rv.last, today) >= 3 ? ' — está na hora de revisar' : `; próxima em ${addDays(rv.last, 3)}`}` : 'ainda não feita — está na hora de revisar'}`);
   if (d.experiment) L.push(`- **Experimento em andamento:** ${d.experiment.mode === 'evitar' ? 'evitar' : 'fazer'} "${d.experiment.label}", dia ${d.experiment.day} de ${d.experiment.days} (não mudar a rotina de treino por causa dele)`);
   // nutrição (01/12): saldo dos últimos 7 dias registrados, objetivo e peso
   try {
@@ -1306,6 +1318,10 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       };
     }),
     feel: feel?.value ?? null,
+    pain: await (async () => {
+      const { results } = await env.DB.prepare('SELECT date, kind, sport, level FROM pains WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(date, -6), date).all<{ date: string; kind: string; sport: string | null; level: number }>();
+      return { today: results.find((r) => r.date === date) ?? null, recent: results };
+    })(),
     habits: { defs: HABITS, on: tagRows.map((t) => t.tag) },
     load: { ...ln, ...dayExtra },
     ready,
@@ -1331,6 +1347,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     })(),
     planned,
     phase, tomorrow, experiment, read,
+    coachReview: await (async () => { const r = await getSetting<{ last: string }>(env, 'coach_review'); return { last: r?.last ?? null, due: !r?.last || daysBetween(r.last, date) >= 3 }; })(),
     sleep: {
       night: lastNight && { hours: lastNight.sleep_h, start: lastNight.sleep_start?.slice(11) ?? null, end: lastNight.sleep_end?.slice(11) ?? null },
       napYesterday: yesterdayNap,
@@ -1806,7 +1823,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-01e'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-01f'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -1885,6 +1902,19 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/today' && req.method === 'GET') {
       const d = url.searchParams.get('date');
       return json(await todayPayload(env, isDate(d) ? d : brtToday(), req));
+    }
+    if (url.pathname === '/api/coach-review' && req.method === 'POST') { await setSetting(env, 'coach_review', { last: brtToday() }); return json({ ok: true }); }
+    if (url.pathname === '/api/pain' && req.method === 'POST') {
+      // dor (01/12): kind null apaga; muscular = dor normal de treino; estranha = dor que não parece de treino (articulação, tendão, pontada)
+      const b = await req.json<{ date?: string; kind?: string | null; sport?: string | null; level?: number }>().catch(() => ({} as any));
+      const date = isDate(b.date ?? null) ? (b.date as string) : brtToday();
+      if (!b.kind) await env.DB.prepare('DELETE FROM pains WHERE date = ?1').bind(date).run();
+      else {
+        if (!['muscular', 'estranha'].includes(b.kind)) return json({ error: 'tipo_invalido' }, 400);
+        const sport = ['corrida', 'bike', 'natacao', 'outra'].includes(String(b.sport)) ? b.sport : null, level = b.level === 2 ? 2 : 1;
+        await env.DB.prepare("INSERT INTO pains (date, kind, sport, level, updated_at) VALUES (?1, ?2, ?3, ?4, datetime('now')) ON CONFLICT(date) DO UPDATE SET kind = excluded.kind, sport = excluded.sport, level = excluded.level, updated_at = excluded.updated_at").bind(date, b.kind, sport, level).run();
+      }
+      return json({ ok: true });
     }
     if (url.pathname === '/api/feel' && req.method === 'POST') {
       const body = await req.json<{ date?: string; value?: number }>().catch(() => ({}) as { date?: string; value?: number });

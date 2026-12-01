@@ -1975,3 +1975,13 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .br-atencao li:first-child { border-left-color: #d98aa6; }
 .br-alerta li:first-child { border-left-color: #e2614f; }
 .br-ok li:first-child { border-left-color: #74e6ff; }
+/* dor (01/12) */
+.pain { margin: 14px 0 4px; display: grid; gap: 8px; }
+.pn-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pn-l { font-size: 14px; color: var(--text-2); min-width: 34px; }
+.pn-row .seg { flex: 1; }
+.pn-sub .chip { border: 1px solid var(--line); background: none; color: var(--text-2); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; }
+.pn-sub .chip[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
+.pn-sep { width: 1px; height: 18px; background: var(--line); }
+.pn-hint { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.4; }
+.cr-act { display: flex; gap: 8px; margin-top: 10px; }

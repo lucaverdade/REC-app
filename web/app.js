@@ -715,6 +715,21 @@ async function renderRecDetail(date) {
   animateRings(screen); countUp(screen);
 }
 
+// dor no Registro (01/12): sem local; só se é dor normal de treino ou "estranha", em que modalidade e quanto
+const PAIN_SPORT = [['corrida', 'Corrida'], ['bike', 'Bike'], ['natacao', 'Natação'], ['outra', 'Outra']];
+function painHtml(d) {
+  const p = d.pain?.today ?? null, k = p?.kind ?? '';
+  const prev = (d.pain?.recent ?? []).filter((x) => x.date < d.date && x.kind === 'estranha');
+  const lastPrev = prev[prev.length - 1];
+  return `<div class="pain" data-kind="${k}" data-sport="${p?.sport ?? ''}" data-level="${p?.level ?? 1}">
+    <div class="pn-row"><span class="pn-l">Dor</span><div class="seg seg-sm">${[['', 'Nenhuma'], ['muscular', 'Muscular'], ['estranha', 'Estranha']].map(([v, l]) => `<button type="button" data-pk="${v}" aria-selected="${k === v}">${l}</button>`).join('')}</div></div>
+    ${k ? `<div class="pn-row pn-sub">${PAIN_SPORT.map(([v, l]) => `<button type="button" class="chip" data-ps="${v}" aria-pressed="${p?.sport === v}">${l}</button>`).join('')}
+      </div><div class="pn-row pn-sub">${[[1, 'Leve'], [2, 'Forte']].map(([v, l]) => `<button type="button" class="chip" data-pl="${v}" aria-pressed="${(p?.level ?? 1) === v}">${l}</button>`).join('')}</div>
+      <p class="pn-hint">${k === 'muscular' ? 'Dor normal de treino (músculo cansado, dolorido).' : 'Dor que não parece de treino: articulação, tendão, pontada, algo que muda o jeito de correr ou pedalar.'} O treinador vê no próximo relatório.</p>`
+    : lastPrev ? `<p class="pn-hint">Você marcou dor estranha${lastPrev.sport ? ` (${PAIN_SPORT.find((x) => x[0] === lastPrev.sport)?.[1].toLowerCase() ?? ''})` : ''} em ${fmtDate(lastPrev.date, { day: 'numeric', month: 'short' }).replace('.', '')}. Ainda sente? Marque de novo.</p>` : ''}
+  </div>`;
+}
+
 // de onde vem o Strain do dia (01/12): treinos + movimento fora deles, × estado da manhã
 function strainParts(l) {
   if (!l || l.strainDay == null) return '';
@@ -807,6 +822,7 @@ function render(d) {
       registro: `<section class="card reg">
       ${cardHead('smile', d.isToday ? 'Registro do dia' : 'Registro', { color: 'var(--accent)', info: 'Como me sinto (1 a 10) e o diário do dia. Noite passada: marque de manhã como foi a noite. Hoje: marque à noite o que aconteceu no dia, conta para o REC de amanhã; o app usa as marcações para explicar os sinais da manhã seguinte e nos Experimentos.' })}
       <div class="feel-dots" role="radiogroup" aria-label="Como me sinto, de 1 a 10">${Array.from({ length: 10 }, (_, i) => i + 1).map((v) => `<button type="button" role="radio" data-feel="${v}" aria-checked="${d.feel === v}">${v}</button>`).join('')}</div>
+      ${painHtml(d)}
       <span class="saved" aria-live="polite"></span>
       ${d.habits ? (() => {
         // 17/11: de manhã abre "Noite passada", à tarde/noite abre "Hoje"; as opções mais usadas vêm primeiro
@@ -823,6 +839,9 @@ function render(d) {
     </section>`,
     }[k] ?? '')).join('\n')}
 
+    ${d.isToday && d.coachReview?.due ? `<section class="card cr-card">${cardHead('route', 'Revisão com o treinador', { right: d.coachReview.last ? `última ${fmtDate(d.coachReview.last, { day: 'numeric', month: 'short' }).replace('.', '')}` : '' })}
+      <p class="note">A cada 3 dias: mande o pedido no chat do treinador. Ele lê o relatório do REC e diz se mantém ou ajusta os próximos treinos.</p>
+      <div class="cr-act"><button type="button" class="btn" data-cr="copy">Copiar pedido</button><button type="button" class="btn ghost" data-cr="done">Feito</button></div></section>` : ''}
     <div class="foot">
       <button class="sync" type="button" ${d.isToday ? '' : 'hidden'}>Atualizar dados</button>
     </div>
@@ -848,6 +867,32 @@ function render(d) {
     try { await api('/api/feel', { method: 'POST', body: JSON.stringify({ date: todayIso, value: Number(b.dataset.feel) }) }); saved.textContent = 'Nota salva.'; }
     catch { saved.textContent = 'Não salvou. Tente de novo.'; }
   }));
+
+  // revisão de 3 dias com o treinador (01/12)
+  screen.querySelector('[data-cr="copy"]')?.addEventListener('click', async (e) => {
+    const txt = 'Revisão de 3 dias: leia relatorio/ultimo.md (REC-app) e me diga se mantemos ou ajustamos os treinos dos próximos dias. Se ajustar, publique o plano da semana atualizado.';
+    try { await navigator.clipboard.writeText(txt); e.currentTarget.textContent = 'Copiado'; } catch { e.currentTarget.textContent = 'Não copiou'; }
+  });
+  screen.querySelector('[data-cr="done"]')?.addEventListener('click', async () => {
+    try { await api('/api/coach-review', { method: 'POST', body: '{}' }); screen.querySelector('.cr-card')?.remove(); } catch {}
+  });
+
+  // dor (01/12): tipo, modalidade e intensidade em poucos toques; salva a cada toque
+  const painBox = screen.querySelector('.pain');
+  const savePain = async (st) => {
+    try { await api('/api/pain', { method: 'POST', body: JSON.stringify({ date: todayIso, ...st }) }); saved.textContent = st.kind ? 'Dor salva.' : 'Sem dor.'; }
+    catch { saved.textContent = 'Não salvou. Tente de novo.'; }
+  };
+  painBox?.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const st = { kind: painBox.dataset.kind || null, sport: painBox.dataset.sport || null, level: Number(painBox.dataset.level) || 1 };
+    if (b.dataset.pk != null) { st.kind = b.dataset.pk || null; if (!st.kind) { st.sport = null; st.level = 1; } }
+    if (b.dataset.ps) st.sport = st.sport === b.dataset.ps ? null : b.dataset.ps;
+    if (b.dataset.pl) st.level = Number(b.dataset.pl);
+    painBox.outerHTML = painHtml({ ...d, pain: { ...(d.pain ?? {}), today: st.kind ? { date: todayIso, ...st } : null } });
+    d.pain = { ...(d.pain ?? {}), today: st.kind ? { date: todayIso, ...st } : null };
+    savePain(st);
+  });
 
   // relatório da manhã: fechar até amanhã
   // fechar com uma saída suave (encolhe e some)
