@@ -16,6 +16,7 @@ import { dailySummary, recTrend } from '../src/daily.ts';
 import { dayHeadline } from '../src/headline.ts';
 import { strainTargetV2 } from '../src/target.ts';
 import { fs21, s21 } from '../src/strain21.ts';
+import { analyzeExperiment, type ExpDay } from '../src/experiment.ts';
 import { readiness, scoreFromParts, setReadyWeights, READY_DEFAULT, READY_WEIGHTS, type ReadyWeights } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
 import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchCaloriesRange, fetchProfileVo2, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
@@ -96,6 +97,7 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, time TEXT, name TEXT, kcal REAL, p REAL, c REAL, g REAL, created_at TEXT)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS meals_date ON meals(date)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS experiments (id INTEGER PRIMARY KEY AUTOINCREMENT, habit TEXT NOT NULL, mode TEXT NOT NULL, start TEXT NOT NULL, days INTEGER NOT NULL, stopped TEXT, created_at TEXT)'),
   ]);
   // Strain v3: calcula a coluna trimp de todas as atividades uma vez
   const sv = await env.DB.prepare("SELECT value FROM settings WHERE key = 'strain_v'").first<{ value: string }>();
@@ -319,6 +321,59 @@ async function monthlyCalib(env: Env, force = false) {
   const next = [...log.filter((x) => x.month !== month), snap].slice(-24);
   await setSetting(env, 'calib_log', next);
   return next;
+}
+
+// --- nutrição: dias pausados (pausa atual + histórico) e déficit × REC do dia seguinte (01/12) ---
+async function pausedDays(env: Env) {
+  const cur = await getSetting<{ since: string; until: string }>(env, 'nu_pause');
+  const log = (await getSetting<{ since: string; until: string }[]>(env, 'nu_pause_log')) ?? [];
+  const all = [...log, ...(cur ? [cur] : [])];
+  return (d: string) => all.some((p) => d >= p.since && d <= p.until);
+}
+async function deficitRec(env: Env) {
+  const today = brtToday(), from = addDays(today, -180);
+  const [{ results: ins }, { results: outs }, { results: recs }, paused] = await Promise.all([
+    env.DB.prepare('SELECT date, SUM(kcal) kcal, SUM(p) p FROM meals WHERE date BETWEEN ?1 AND ?2 GROUP BY date').bind(from, today).all<{ date: string; kcal: number | null; p: number | null }>(),
+    env.DB.prepare('SELECT date, kcal_total, hrv FROM daily_metrics WHERE date BETWEEN ?1 AND ?2').bind(from, today).all<{ date: string; kcal_total: number | null; hrv: number | null }>(),
+    env.DB.prepare('SELECT date, rec FROM rec_daily WHERE date BETWEEN ?1 AND ?2').bind(from, addDays(today, 1)).all<{ date: string; rec: number | null }>(),
+    pausedDays(env),
+  ]);
+  const out = new Map(outs.map((r) => [r.date, r])), rec = new Map(recs.map((r) => [r.date, r.rec]));
+  // dia válido: passou, não pausado, com refeições (≥ 800 kcal registradas: dia registrado de verdade) e gasto da Garmin
+  const days = ins.filter((x) => x.date < today && !paused(x.date) && (x.kcal ?? 0) >= 800 && out.get(x.date)?.kcal_total != null)
+    .map((x) => { const n = addDays(x.date, 1); return { date: x.date, bal: Math.round((x.kcal as number) - (out.get(x.date)!.kcal_total as number)), recNext: rec.get(n) ?? null, hrvNext: out.get(n)?.hrv ?? null }; })
+    .filter((x) => x.recNext != null);
+  const G = [['superavit', 'Sobrou (acima de +200)', 200, 1e9], ['manter', 'Perto do gasto (−200 a +200)', -200, 200], ['leve', 'Déficit leve (−200 a −500)', -500, -200], ['grande', 'Déficit grande (abaixo de −500)', -1e9, -500]] as const;
+  const avg = (v: number[]) => (v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null);
+  const groups = G.map(([k, label, lo, hi]) => { const g = days.filter((x) => x.bal > lo && x.bal <= hi);
+    return { k, label, n: g.length, rec: avg(g.map((x) => x.recNext as number)), hrv: avg(g.filter((x) => x.hrvNext != null).map((x) => x.hrvNext as number)) }; });
+  const r = days.length >= 10 ? spearman(days.map((x) => x.bal), days.map((x) => x.recNext as number)) : null;
+  return { n: days.length, need: 14, rho: r == null ? null : Math.round(r * 100) / 100, groups, days: days.slice(-60) };
+}
+
+// --- experimentos (01/12) ---
+async function experimentsPayload(env: Env) {
+  const today = brtToday();
+  const { results: ex } = await env.DB.prepare('SELECT id, habit, mode, start, days, stopped FROM experiments ORDER BY start DESC').all<{ id: number; habit: string; mode: 'evitar' | 'fazer'; start: string; days: number; stopped: string | null }>();
+  const lbl = new Map<string, string>(HABITS.map((h) => [h.key, h.label]));
+  if (!ex.length) return { today, list: [], habits: HABITS };
+  const from = addDays(ex.reduce((a, x) => (x.start < a ? x.start : a), ex[0].start), -30), to = today;
+  const [{ results: tg }, { results: rd }, { results: dm }, loads] = await Promise.all([
+    env.DB.prepare('SELECT date, tag FROM habit_tags WHERE date BETWEEN ?1 AND ?2').bind(from, to).all<{ date: string; tag: string }>(),
+    env.DB.prepare('SELECT date, rec FROM rec_daily WHERE date BETWEEN ?1 AND ?2').bind(from, to).all<{ date: string; rec: number | null }>(),
+    env.DB.prepare('SELECT date, hrv, rhr, sleep_h FROM daily_metrics WHERE date BETWEEN ?1 AND ?2').bind(from, to).all<{ date: string; hrv: number | null; rhr: number | null; sleep_h: number | null }>(),
+    dailyLoads(env, from, to),
+  ]);
+  const tags = new Map<string, string[]>(); for (const t of tg) tags.set(t.date, [...(tags.get(t.date) ?? []), t.tag]);
+  const recB = new Map(rd.map((r) => [r.date, r.rec])), dmB = new Map(dm.map((r) => [r.date, r])), ldB = new Map(loads.map((l) => [l.date, l.load]));
+  const days: ExpDay[] = [];
+  for (let d = from; d < to; d = addDays(d, 1)) { const n = addDays(d, 1), m = dmB.get(n);
+    days.push({ date: d, tags: tags.get(d) ?? [], load: ldB.get(d) ?? 0, next: { rec: recB.get(n) ?? null, hrv: m?.hrv ?? null, rhr: m?.rhr ?? null, sleep: m?.sleep_h ?? null } }); }
+  return { today, habits: HABITS, list: ex.map((x) => {
+    const len = x.stopped ? Math.max(1, daysBetween(x.start, x.stopped) + 1) : x.days;
+    return { id: x.id, habit: x.habit, label: lbl.get(x.habit) ?? x.habit, mode: x.mode, start: x.start, days: x.days, stopped: x.stopped,
+      ...analyzeExperiment({ habit: x.habit, mode: x.mode, start: x.start, days: len }, days, today) };
+  }) };
 }
 
 // --- recalibração da Prontidão (30/11, depois da prova) ---
@@ -588,6 +643,14 @@ async function coachReport(env: Env, req: Request) {
   if (st31) L.push(`- **Estresse acumulado 31 dias:** ${st31.label ?? '–'}`);
   for (const a of d.alerts ?? []) L.push(`- **Alerta:** ${a.text}`);
   if (d.feel != null) L.push(`- **Como me sinto hoje:** ${d.feel}/10`);
+  if (d.experiment) L.push(`- **Experimento em andamento:** ${d.experiment.mode === 'evitar' ? 'evitar' : 'fazer'} "${d.experiment.label}", dia ${d.experiment.day} de ${d.experiment.days} (não mudar a rotina de treino por causa dele)`);
+  // nutrição (01/12): saldo dos últimos 7 dias registrados, objetivo e peso
+  try {
+    const nu = await nutritionPayload(env, today, req);
+    const P = nu.plan as any;
+    if (P?.paused) L.push(`- **Nutrição:** pausa (day off/férias) até ${P.pause?.until ?? '–'}; sem contagem.`);
+    else if (nu.weekAvg != null || nu.weight?.last) L.push(`- **Nutrição:** objetivo ${P?.goal?.mode ?? '–'}${P?.goal?.delta ? ` (${P.goal.delta > 0 ? '+' : ''}${P.goal.delta} kcal/dia)` : ''}; saldo médio dos últimos dias registrados ${nu.weekAvg != null ? `${nu.weekAvg > 0 ? '+' : ''}${nu.weekAvg} kcal/dia` : '–'}${nu.weight?.last ? `; peso ${fx(nu.weight.last.kg, 1)} kg (${nu.weight.last.date})${nu.weight.change4w != null ? `, ${nu.weight.change4w > 0 ? '+' : ''}${fx(nu.weight.change4w, 1)} kg em ~4 semanas` : ''}` : ''}`);
+  } catch { /* sem nutrição */ }
   L.push('');
   L.push('## Últimos 14 dias', '');
   L.push('| Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |');
@@ -1120,6 +1183,9 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   const lastSync = await env.DB.prepare('SELECT at, status, detail FROM sync_log ORDER BY id DESC LIMIT 1').first();
   const ln = await loadOn(env, date);
   const phase = req ? (await readPlan(env, req, mondayOf(date)))?.fase ?? null : null;
+  // experimento em andamento (01/12): uma linha no Hoje
+  const exRow = await env.DB.prepare("SELECT habit, mode, start, days FROM experiments WHERE stopped IS NULL AND start <= ?1 AND date(start, '+' || (days - 1) || ' days') >= ?1 ORDER BY id DESC LIMIT 1").bind(date).first<{ habit: string; mode: string; start: string; days: number }>().catch(() => null);
+  const experiment = exRow ? { habit: exRow.habit, mode: exRow.mode, label: HABITS.find((h) => h.key === exRow.habit)?.label ?? exRow.habit, day: daysBetween(exRow.start, date) + 1, days: exRow.days } : null;
   // fase da temporada para a frase do dia (30/11)
   let seasonNow: { tipo: string; name: string; weekStrain: number | null; band: [number, number] | null } | null = null;
   if (req) {
@@ -1216,7 +1282,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       return { summary: hl?.title ?? dailySummary(recR, ln.zone?.key ?? null), why: hl?.why ?? [], trend, target };
     })(),
     planned,
-    phase, tomorrow,
+    phase, tomorrow, experiment,
     sleep: {
       night: lastNight && { hours: lastNight.sleep_h, start: lastNight.sleep_start?.slice(11) ?? null, end: lastNight.sleep_end?.slice(11) ?? null },
       napYesterday: yesterdayNap,
@@ -1692,7 +1758,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-01a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-01b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -1882,6 +1948,23 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/coach-report' && req.method === 'POST') {
       try { return json(await publishCoach(env, req, 'manual')); } catch (e) { return json({ ok: false, error: e instanceof Error ? e.message : 'erro' }, 502); }
     }
+    if (url.pathname === '/api/deficit-rec' && req.method === 'GET') return json(await deficitRec(env));
+    if (url.pathname === '/api/experiments' && req.method === 'GET') return json(await experimentsPayload(env));
+    if (url.pathname === '/api/experiments' && req.method === 'POST') {
+      const b = await req.json<{ habit?: string; mode?: string; start?: string; days?: number }>().catch(() => ({} as any));
+      if (!b.habit || !HABIT_KEYS.has(b.habit) || (b.mode !== 'evitar' && b.mode !== 'fazer')) return json({ error: 'dados_invalidos' }, 400);
+      const start = isDate(b.start ?? null) ? (b.start as string) : brtToday(), days = Math.max(7, Math.min(42, Math.round(Number(b.days) || 14)));
+      const busy = await env.DB.prepare('SELECT COUNT(*) n FROM experiments WHERE stopped IS NULL AND date(start, \'+\' || (days - 1) || \' days\') >= ?1').bind(brtToday()).first<{ n: number }>();
+      if ((busy?.n ?? 0) > 0) return json({ error: 'ja_existe' }, 409);
+      await env.DB.prepare("INSERT INTO experiments (habit, mode, start, days, created_at) VALUES (?1, ?2, ?3, ?4, datetime('now'))").bind(b.habit, b.mode, start, days).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === '/api/experiments/stop' && req.method === 'POST') {
+      const b = await req.json<{ id?: number; remove?: boolean }>().catch(() => ({} as any));
+      if (b.remove) await env.DB.prepare('DELETE FROM experiments WHERE id = ?1').bind(Number(b.id)).run();
+      else await env.DB.prepare('UPDATE experiments SET stopped = ?2 WHERE id = ?1 AND stopped IS NULL').bind(Number(b.id), addDays(brtToday(), -1)).run();
+      return json({ ok: true });
+    }
     if (url.pathname === '/api/recalib' && req.method === 'GET') return json(await recalibReady(env));
     if (url.pathname === '/api/recalib' && req.method === 'POST') {
       // corpo: { w: {corpo, carga, ontem, sono} } aplica; { w: null } volta ao padrão
@@ -1995,8 +2078,13 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/nutrition/pause' && req.method === 'POST') {
       // pausa (30/11): day off ou férias — os dias não contam déficit nem superávit
       const b = (await req.json().catch(() => ({}))) as { until?: string | null; off?: boolean };
-      if (b.off) { await env.DB.prepare("DELETE FROM settings WHERE key = 'nu_pause'").run(); return json({ ok: true }); }
-      const t = brtToday(), until = isDate(b.until ?? null) && (b.until as string) >= t ? (b.until as string) : t;
+      const t = brtToday(), cur = await getSetting<{ since: string; until: string }>(env, 'nu_pause');
+      // histórico de pausas (01/12): dias pausados continuam fora das contas (ex.: déficit × REC) depois que a pausa acaba
+      const log = (await getSetting<{ since: string; until: string }[]>(env, 'nu_pause_log')) ?? [];
+      const keep = (p: { since: string; until: string } | null, end: string) => { if (p && p.since <= end) log.push({ since: p.since, until: end < p.until ? end : p.until }); };
+      if (b.off) { keep(cur, addDays(t, -1)); await setSetting(env, 'nu_pause_log', log.slice(-50)); await env.DB.prepare("DELETE FROM settings WHERE key = 'nu_pause'").run(); return json({ ok: true }); }
+      const until = isDate(b.until ?? null) && (b.until as string) >= t ? (b.until as string) : t;
+      keep(cur, addDays(t, -1)); await setSetting(env, 'nu_pause_log', log.slice(-50));
       await setSetting(env, 'nu_pause', { since: t, until });
       return json({ ok: true });
     }
@@ -2281,8 +2369,8 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const inBy = new Map(weekIn.results.map((r) => [r.date, r])), outBy = new Map(weekOut.results.map((r) => [r.date, r.kcal_total]));
   const week = Array.from({ length: 7 }, (_, i) => { const d = addDays(w0, i); const i_ = inBy.get(d)?.kcal ?? null, o = outBy.get(d) ?? null;
     return { date: d, in: i_ == null ? null : Math.round(i_), out: o == null ? null : Math.round(o), bal: i_ != null && o != null ? Math.round(i_ - o) : null }; });
-  const pz = await getSetting<{ since: string; until: string }>(env, 'nu_pause');
-  for (const x of week as any[]) x.paused = !!pz && x.date >= pz.since && x.date <= pz.until;
+  const pauseSet = await pausedDays(env);
+  for (const x of week as any[]) x.paused = pauseSet(x.date);
   const full = week.filter((x: any) => x.bal != null && x.date < date && !x.paused);
   const W = weights.results.filter((x) => x.kg != null) as { date: string; kg: number; feel: string | null }[];
   // média dos últimos 7 dias com pesagem, para cada pesagem
@@ -2333,7 +2421,7 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const projected = isToday ? (bmrDay != null ? Math.round((bmrNow ?? 0) + bmrLeft + activeNow + plannedLeft + neatLeft) : out) : out;
   const goal = (await getSetting<{ mode: string; delta: number }>(env, 'nu_goal')) ?? { mode: 'manter', delta: 0 };
   const pause = await getSetting<{ since: string; until: string }>(env, 'nu_pause');
-  const pausedOn = (dd: string) => !!pause && dd >= pause.since && dd <= pause.until;
+  const pausedOn = await pausedDays(env);
   const paused = pausedOn(date);
   const target = projected != null && !paused ? Math.round(projected + goal.delta) : null;
   const kg = W.at(-1)?.kg ?? null;

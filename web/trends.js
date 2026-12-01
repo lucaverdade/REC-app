@@ -70,6 +70,7 @@ export async function renderTrends(screen, api) {
     <section class="card rise" style="--i:5" id="b-sleep"></section>
     <section class="card rise" style="--i:6">${cardHead('wave', 'Estresse acumulado', { color: 'var(--warn)' })}<div class="block" id="stress31"></div></section>
     <section class="card rise" style="--i:7">${cardHead('layers', 'O que mexe no meu REC', { color: 'var(--accent)' })}<div class="block" id="habs"></div></section>
+    <a class="pg-link" href="#experimentos"><span><b>Experimentos</b><small>Teste um hábito por 2–4 semanas e veja se mexe no REC, HRV e sono</small></span><em>›</em></a>
     <section class="card rise" style="--i:8">${cardHead('grid', 'O ano em quadradinhos', { color: 'var(--accent)' })}<div class="block" id="year"></div></section>`;
   screen.querySelectorAll('[data-bd]').forEach((b) => b.addEventListener('click', () => {
     bodyDays = Number(b.dataset.bd); try { localStorage.setItem('rec.bodyDays', String(bodyDays)); } catch {}

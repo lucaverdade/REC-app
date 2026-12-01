@@ -7,6 +7,7 @@ Lista viva do que o Luca pediu para depois.
 **Confirmado (03/11)**: a API entrega todos os campos (14 de 14 no teste de conexão).
 
 ## Métricas
+- [x] **Strain 0–21 (01/12)**: dia e treino numa escala com teto calibrada no histórico; semana/mês/temporada/progresso viram "carga". Ver Guia 8j.
 - [ ] ~~Strain no padrão hrTSS~~ — **não adotado** (03/11): o Strain fica no TRIMP de Edwards (zonas × 1…5). Reavaliar só se houver potência na bike ou limiar de FC confiável. Ver `Estudo_Carga_Treino.md`, seção 7.
 - [x] **Tempo em zonas** (03/11): seção em Tendências e barra em cada treino (Hoje e Treino).
 - [x] **Previsões de prova (corrida)** (03/11): regras do Strava (ao ar livre, 24 semanas, recentes pesam mais), motor aberto (VO2máx por pace + FC), tendência 1/3/6 meses, calibração opcional com os números do Strava. **Pendente: o Luca digitar as previsões atuais do Strava** (Tendências → Previsões → Ajustar).
@@ -81,7 +82,7 @@ Lista viva do que o Luca pediu para depois.
 - [ ] Widget no iPhone pelo app Scriptable lendo o REC (precisa fechar o acesso antes).
 - [ ] Atalhos da Siri: "nota 7", "álcool hoje" (precisa fechar o acesso antes).
 - [ ] Resumo diário publicado no repositório para o chat de treino ler (chave do GitHub só para esse arquivo, em segredo no servidor).
-- [ ] Experimentos: testar um hábito por 2 semanas e comparar REC/HRV/sono antes × durante.
+- [x] Experimentos (01/12): Corpo → Experimentos. Um hábito (evitar ou fazer) por 2–4 semanas contra as 4 semanas antes; REC, HRV da noite, FC de repouso e sono da manhã seguinte; só dias cumpridos e não doentes; "melhor/pior" só com 7+ dias e diferença > 2 erros-padrão; aviso se a carga mudou ≥ 30%. Linha no Hoje durante o experimento.
 - [ ] Dia da prova ao vivo: linha do tempo da manhã, plano por etapa e carbo por hora.
 - [x] Relatório da prova (30/11): etapas e transições com segundos; por etapa, o FIT do relógio × regras do `prova.json` (janela inicial, faixa e teto de FC, ritmo/velocidade, meta de tempo), metades, eficiência e parciais; dias até REC/HRV voltarem à base.
 - [ ] Planejador da temporada (provas, fases e Fitness-alvo por data) — 2027.
@@ -115,7 +116,8 @@ Hoje o app só mostra a fase da semana ("Polimento, semana 1 de 2", vinda do pla
 - [x] Tela Nutrição (cartão no Hoje → `#nutricao`): gasto do dia da Garmin (basal + ativas, colunas novas em daily_metrics) × refeições; refeição entra colando a linha da IA ("Nome | kcal | P g | C g | G g", botão "Copiar pedido para a IA") ou digitando; macros e % das kcal; proteína por kg; saldo dos últimos 7 dias; peso com média de 7 dias, variação em ~4 semanas e percepção (secando/estável/engordando). Sem metas agressivas.
 - [x] v2 (30/11): gasto do dia atualizado ao abrir o app/a Nutrição (resumo diário da Garmin na rotina leve); gasto previsto = basal (mediana 14 dias) + ativas até agora + treino do plano que falta (kcal/min típico da modalidade) + resto do dia (ativo fora de treino × horas acordado que faltam); objetivo Déficit/Manter/Superávit com ajuste de 50 em 50 kcal (guardado no servidor); meta do dia e quanto ainda cabe; metas de macros (proteína 1,8 g/kg, 2 no déficit; gordura 0,9 g/kg; resto carbo); sugestão pela fase da temporada (base/força/transição → déficit leve; demais → manter).
 - [x] 30/11: **Nutrição virou aba** (no lugar de Prova; Provas foi para Ajustes). **Pausa** (day off ou férias até uma data): sem meta, dias fora da média da semana. O Luca começa a dieta pesando comida na semana de 07/12.
-- [ ] Depois: atalho do iPhone para mandar a refeição direto; peso da balança Garmin se vier pela API; cruzar déficit × REC do dia seguinte.
+- [x] Déficit × REC (01/12): Nutrição → REC médio da manhã seguinte por saldo do dia (sobrou / perto / déficit leve / grande), com 14+ dias válidos (fora da pausa, ≥ 800 kcal registradas). Pausas agora ficam no histórico.
+- [ ] Depois: atalho do iPhone para mandar a refeição direto (antes: Cloudflare Access); peso da balança Garmin se vier pela API.
 
 ### (ideia original, 16/11)
 Muda a decisão inicial ("contador de calorias fora do app"): agora o Luca quer acompanhar dentro do REC.

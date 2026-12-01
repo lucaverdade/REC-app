@@ -86,7 +86,10 @@ Marque a sessão com `"calor": true` (ou título começando com "Calor", ex.: "C
 O campo `fase` da semana aparece na aba Hoje, logo abaixo da data.
 
 
-## Strain na escala nova (05/11)
+## Strain 0–21 e carga (01/12)
+Desde 01/12 o app separa: **carga** (a régua abaixo, que soma por dia e por semana) e **Strain** (a carga de um dia ou treino numa escala de 0 a 21, como a do Whoop: até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico ≈ 8, longão de 3 h ≈ 17). O campo `esforco` do plano continua **na escala de carga** (o app converte para mostrar). Para semanas, fases e `strain` da temporada, use carga.
+
+## Strain na escala nova (05/11) — hoje chamada de carga
 O Strain do REC agora usa a mesma régua do **Relative Effort do Strava** (FC média em escala exponencial). Para informar o esforço previsto de uma sessão, use o campo **`esforco`** (o campo antigo `strain`, na escala velha, é ignorado). Referências: rolo leve de 1 h ≈ 10–15, longão de bike de 3 h ≈ 110–120, Hyrox ≈ 40–60, corrida de 40 min em Z2 ≈ 30–40. Ordem do app: histórico do Luca para a mesma modalidade e zona → `esforco` do plano → estimativa pela zona. Vale a pena mandar `esforco` em sessões fora do comum (simulado, prova, Hyrox).
 
 ## Relatório do REC para o chat de treino (04/11)

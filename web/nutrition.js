@@ -110,8 +110,10 @@ function draw(screen, api, d, isToday) {
         <button class="btn" type="submit">Salvar</button>
       </form>
       <p class="note">Pese de manhã, em jejum, a cada 2–4 dias. A linha é a média de 7 dias, que tira a variação de água.</p>
-    </section>`;
+    </section>
+    <section class="card" id="nu-dr">${cardHead('pulse', 'Déficit × REC do dia seguinte', { color: C_IN })}<p class="empty">Carregando…</p></section>`;
   animateRings(box); countUp(box);
+  deficitRecSec(box.querySelector('#nu-dr'), api);
 
   // objetivo do dia: déficit, manter ou superávit (guardado no servidor)
   const setGoal = async (mode, delta) => { try { await api('/api/nutrition/goal', { method: 'POST', body: JSON.stringify({ mode, delta }) }); renderNutrition(screen, api, d.date); } catch {} };
@@ -198,4 +200,23 @@ export function nutritionCardHtml(n) {
       <div><b class="${left == null ? '' : left >= 0 ? 'def' : 'sup'}">${left == null ? '–' : n0(Math.abs(left))}</b><small>${left == null || left >= 0 ? 'ainda cabem' : 'acima'}</small></div>
       <div><b>${n0(n.intake?.p ?? 0)}<i> g</i></b><small>proteína${P.macros ? ` de ${P.macros.p}` : ''}</small></div></div>
   </a>`;
+}
+
+// Déficit × REC (01/12): o saldo do dia (comido − gasto) contra o REC e o HRV da manhã seguinte
+async function deficitRecSec(sec, api) {
+  if (!sec) return;
+  let d; try { d = await api('/api/deficit-rec'); } catch { sec.remove(); return; }
+  const head = sec.querySelector('header.ch')?.outerHTML ?? '';
+  if (d.n < d.need) {
+    sec.innerHTML = `${head}<p class="empty">${d.n ? `${d.n} de ${d.need} dias registrados.` : 'Ainda sem dias registrados.'} Com ${d.need} dias aparece aqui se o seu REC da manhã seguinte cai com o déficit, e a partir de quanto.</p>
+      <p class="note">Conta só dia que passou, fora da pausa, com pelo menos 800 kcal registradas e gasto da Garmin.</p>`;
+    return;
+  }
+  const max = Math.max(1, ...d.groups.map((g) => g.rec ?? 0));
+  const lo = Math.min(...d.groups.filter((g) => g.rec != null).map((g) => g.rec)) - 5;
+  const verdict = d.rho == null ? '' : d.rho >= 0.25 ? 'Quanto maior o déficit, menor o seu REC no dia seguinte.' : d.rho <= -0.25 ? 'Nos seus dados, déficit não derrubou o REC do dia seguinte.' : 'Até agora o saldo do dia quase não muda o REC do dia seguinte.';
+  sec.innerHTML = `${head}<p class="bb-ans">${verdict}</p>
+    <ul class="dr-g">${d.groups.map((g) => `<li><span>${g.label}<small>${g.n} ${g.n === 1 ? 'dia' : 'dias'}</small></span>
+      <i><u style="width:${g.rec == null ? 0 : Math.max(4, ((g.rec - lo) / Math.max(1, max - lo)) * 100)}%"></u></i><b>${g.n >= 3 && g.rec != null ? `REC ${Math.round(g.rec)}` : '–'}</b></li>`).join('')}</ul>
+    <p class="note">REC médio na manhã seguinte, por saldo do dia (${d.n} dias). Relação saldo × REC: ${String(d.rho).replace('.', ',')} (1 = andam juntos; 0 = nada). Grupo com menos de 3 dias fica sem número.</p>`;
 }

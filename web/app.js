@@ -7,6 +7,7 @@ import { reviewHtml } from './review.js';
 import { renderShare } from './share.js';
 import { ICON, cardHead, countUp, readyColor, heroRing, animateRings, readyStops, s21, fs21, s21Band } from './ui.js';
 import { renderActivity } from './activity.js';
+import { renderExperiments, expName } from './experiments.js';
 import { renderSleep, renderWeekReview } from './views.js';
 import { recalcHistory, testOne } from './zones.js';
 const TOKEN_KEY = 'rec.token';
@@ -754,6 +755,7 @@ function render(d) {
 
     <nav class="wkstrip" id="wkstrip" aria-label="Últimos 7 dias"></nav>
     ${d.phase && d.isToday ? `<p class="phase-line">${esc(d.phase)}</p>` : ''}
+    ${d.experiment && d.isToday ? `<a class="ex-line" href="#experimentos"><span>Experimento: <b>${esc(expName(d.experiment))}</b></span><small>dia ${d.experiment.day} de ${d.experiment.days} ›</small></a>` : ''}
     ${d.syncIssue ? `<a class="alert sync-alert" role="status" href="#garmin">${esc(d.syncIssue.text)} <em>Garmin ›</em></a>` : ''}
 
     ${morningHtml(d)}
@@ -1320,7 +1322,7 @@ function route() {
   const h = location.hash || '#hoje';
   navAnim(h);
   document.querySelectorAll('.tab[href]').forEach((t) => {
-    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') || h === '#prova' ? '#hoje' : h.startsWith('#nutricao') ? '#nutricao' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
+    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') || h === '#prova' ? '#hoje' : h.startsWith('#nutricao') ? '#nutricao' : h === '#experimentos' ? '#tendencias' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
     t.classList.toggle('is-active', on);
     if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
@@ -1348,6 +1350,7 @@ function route() {
   else if (h.startsWith('#strain/')) renderStrainDetail(h.slice(8));
   else if (h.startsWith('#semana/')) renderWeekReview(page(), api, h.slice(8));
   else if (h === '#progresso') renderProgress(page(), api);
+  else if (h === '#experimentos') renderExperiments(page(), api);
   else if (h === '#nutricao' || h.startsWith('#nutricao/')) renderNutrition(page(), api, h.slice(10) || null);
   else load();
 }
