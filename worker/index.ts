@@ -20,7 +20,7 @@ import { fs21, s21, dayLoad, fatigueF, MOVE_K } from '../src/strain21.ts';
 import { analyzeExperiment, type ExpDay } from '../src/experiment.ts';
 import { readiness, scoreFromParts, setReadyWeights, READY_DEFAULT, READY_WEIGHTS, type ReadyWeights } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
-import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchCaloriesRange, fetchProfileVo2, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
+import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchCaloriesRange, fetchProfileVo2, fetchWeighIns, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
 import SCHEMA from './schema.sql';
 
 export interface Env {
@@ -103,6 +103,7 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS pains (date TEXT PRIMARY KEY, kind TEXT NOT NULL, sport TEXT, level INTEGER, updated_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS experiments (id INTEGER PRIMARY KEY AUTOINCREMENT, habit TEXT NOT NULL, mode TEXT NOT NULL, start TEXT NOT NULL, days INTEGER NOT NULL, stopped TEXT, created_at TEXT)'),
   ]);
+  try { await env.DB.prepare('ALTER TABLE weights ADD COLUMN src TEXT').run(); } catch { /* já existe */ }
   // Strain v3: calcula a coluna trimp de todas as atividades uma vez
   const sv = await env.DB.prepare("SELECT value FROM settings WHERE key = 'strain_v'").first<{ value: string }>();
   if (sv?.value !== '3') {
@@ -1823,7 +1824,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-01f'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-01g'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2344,7 +2345,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
 // ---------- Temporada (30/11): fases até a prova-alvo, publicadas pelo chat de treino em plan/temporada.json ----------
 const SEASON_TYPES = new Set(['base', 'forca', 'construcao', 'especifico', 'polimento', 'prova', 'recuperacao', 'transicao']);
-interface SeasonFile { prova?: { nome?: string; data?: string }; fases?: { tipo?: string; nome?: string; inicio?: string; semanas?: number; objetivo?: string; strain?: number[] }[]; atualizado?: string }
+interface SeasonFile { prova?: { nome?: string; data?: string }; provas?: { nome?: string; data?: string; prioridade?: string }[]; fases?: { tipo?: string; nome?: string; inicio?: string; semanas?: number; objetivo?: string; strain?: number[]; fitness?: number }[]; atualizado?: string }
 // Strain semanal esperado por tipo de fase (30/11), como fração da SUA semana normal (mediana das 26 semanas antes da
 // temporada). O chat de treino pode fixar a faixa da fase com "strain": [mín, máx].
 const PHASE_LOAD: Record<string, [number, number]> = {
@@ -2358,7 +2359,7 @@ async function seasonPayload(env: Env, req: Request) {
   const today = brtToday();
   if (!f || !Array.isArray(f.fases) || !f.fases.length) return { today, season: null };
   // fases em ordem; início = segunda informada ou logo depois da fase anterior
-  const phases: { tipo: string; nome: string; inicio: string; semanas: number; fim: string; objetivo: string | null; fix: [number, number] | null; band: [number, number] | null }[] = [];
+  const phases: { tipo: string; nome: string; inicio: string; semanas: number; fim: string; objetivo: string | null; fix: [number, number] | null; band: [number, number] | null; fitTarget: number | null }[] = [];
   let cursor: string | null = null;
   for (const x of f.fases) {
     const tipo = SEASON_TYPES.has(String(x.tipo)) ? String(x.tipo) : 'construcao';
@@ -2366,7 +2367,8 @@ async function seasonPayload(env: Env, req: Request) {
     const semanas = Math.max(1, Math.min(52, Math.round(Number(x.semanas) || 1)));
     const fim = addDays(inicio, 7 * semanas - 1);
     const fix = Array.isArray(x.strain) && x.strain.length === 2 && x.strain.every((v) => Number(v) >= 0) ? [Number(x.strain[0]), Number(x.strain[1])].sort((p, q) => p - q) as [number, number] : null;
-    phases.push({ tipo, nome: String(x.nome ?? '').slice(0, 60) || tipo, inicio, semanas, fim, objetivo: x.objetivo ? String(x.objetivo).slice(0, 200) : null, fix, band: null });
+    const fitT = Number(x.fitness) > 0 ? Math.round(Number(x.fitness)) : null;
+    phases.push({ tipo, nome: String(x.nome ?? '').slice(0, 60) || tipo, inicio, semanas, fim, objetivo: x.objetivo ? String(x.objetivo).slice(0, 200) : null, fix, band: null, fitTarget: fitT });
     cursor = addDays(fim, 1);
   }
   if (!phases.length) return { today, season: null };
@@ -2388,6 +2390,37 @@ async function seasonPayload(env: Env, req: Request) {
   const weeks: { monday: string; phase: number; strain: number | null; hours: number | null }[] = [];
   phases.forEach((p, i) => { for (let k = 0; k < p.semanas; k++) { const m = addDays(p.inicio, 7 * k), r = done.get(m);
     weeks.push({ monday: m, phase: i, strain: m <= today ? Math.round(r?.st ?? 0) : null, hours: m <= today ? Math.round((r?.h ?? 0) * 10) / 10 : null }); } });
+  // planejador (01/12): Fitness real por semana e projeção até o fim da temporada com a carga esperada de cada fase
+  // (faixa baixa, meio e alta). Fitness = média exponencial de 42 dias da carga diária, como no resto do app.
+  const all = await dailyLoads(env, addDays(start < today ? start : today, -200), today);
+  const P = pmc(all), fitOn = new Map(P.map((x) => [x.date, x.fitness]));
+  const fitNow = P.at(-1)?.fitness ?? 0;
+  const proj = { lo: fitNow, mid: fitNow, hi: fitNow };
+  const k = 1 / 42;
+  const fitWeeks: { monday: string; real: number | null; lo: number | null; mid: number | null; hi: number | null }[] = [];
+  for (const w of weeks) {
+    const sun = addDays(w.monday, 6), ph = phases[w.phase];
+    if (sun <= today) { fitWeeks.push({ monday: w.monday, real: Math.round((fitOn.get(sun) ?? 0) * 10) / 10, lo: null, mid: null, hi: null }); continue; }
+    const days = w.monday > today ? 7 : daysBetween(today, sun);
+    const b = ph.band ?? [0, 0], dl = { lo: b[0] / 7, mid: (b[0] + b[1]) / 14, hi: b[1] / 7 };
+    for (let d = 0; d < days; d++) for (const key of ['lo', 'mid', 'hi'] as const) proj[key] += (dl[key] - proj[key]) * k;
+    fitWeeks.push({ monday: w.monday, real: w.monday <= today ? Math.round((fitOn.get(today) ?? 0) * 10) / 10 : null, lo: Math.round(proj.lo * 10) / 10, mid: Math.round(proj.mid * 10) / 10, hi: Math.round(proj.hi * 10) / 10 });
+  }
+  // por fase: Fitness esperado no fim (meio da faixa) e, se o plano der um alvo, a carga semanal que leva até ele
+  const phaseFit = phases.map((p) => {
+    const endW = fitWeeks.filter((w) => w.monday >= p.inicio && w.monday <= p.fim).at(-1);
+    let need: number | null = null;
+    if (p.fitTarget != null && p.fim > today) {
+      const f0 = p.inicio > today ? (fitWeeks.find((w) => addDays(w.monday, 6) === addDays(p.inicio, -1))?.mid ?? fitNow) : fitNow;
+      const n = daysBetween(p.inicio > today ? p.inicio : today, p.fim) + 1, a = Math.pow(1 - k, n);
+      need = Math.max(0, Math.round(((p.fitTarget - f0 * a) / (1 - a)) * 7));
+    }
+    return { end: endW ? (endW.real ?? endW.mid) : null, target: p.fitTarget, needWeekly: need };
+  });
+  const races = [
+    ...(f.prova && isDate(f.prova.data ?? null) ? [{ nome: f.prova.nome ?? 'Prova', data: f.prova.data as string, prioridade: 'A' }] : []),
+    ...(f.provas ?? []).filter((x) => isDate(x.data ?? null)).map((x) => ({ nome: String(x.nome ?? 'Prova').slice(0, 60), data: x.data as string, prioridade: ['A', 'B', 'C'].includes(String(x.prioridade).toUpperCase()) ? String(x.prioridade).toUpperCase() : 'B' })),
+  ].sort((a, b) => a.data.localeCompare(b.data)).map((r) => ({ ...r, days: daysBetween(today, r.data) }));
   const curIdx = phases.findIndex((p) => today >= p.inicio && today <= p.fim);
   const cur = curIdx >= 0 ? phases[curIdx] : null;
   const raceDate = isDate(f.prova?.data ?? null) ? (f.prova!.data as string) : null;
@@ -2395,7 +2428,8 @@ async function seasonPayload(env: Env, req: Request) {
     today, updated: f.atualizado ?? null,
     season: {
       race: raceDate ? { name: f.prova?.nome ?? 'Prova', date: raceDate, days: daysBetween(today, raceDate) } : null,
-      start, end, phases: phases.map(({ fix, ...p }) => ({ ...p, fixed: !!fix })), weeks, normal: normal == null ? null : Math.round(normal),
+      start, end, phases: phases.map(({ fix, ...p }, i) => ({ ...p, fixed: !!fix, fit: phaseFit[i] })), weeks, normal: normal == null ? null : Math.round(normal),
+      fitness: { now: Math.round(fitNow * 10) / 10, weeks: fitWeeks }, races,
       current: cur ? { index: curIdx, week: Math.floor(daysBetween(cur.inicio, today) / 7) + 1, of: cur.semanas, left: Math.ceil((daysBetween(today, cur.fim) + 1) / 7) } : null,
       status: today < start ? 'antes' : today > end ? 'depois' : 'em_curso',
     },
@@ -2433,13 +2467,24 @@ async function bbRecPayload(env: Env) {
 // Gasto: calorias do dia da Garmin (basal + ativas). Consumo: refeições registradas aos poucos (kcal e macros).
 // Peso: registro a cada alguns dias, média de 7 dias e a percepção (secando, estável, engordando).
 async function nutritionPayload(env: Env, date: string, req?: Request) {
+  if (date === brtToday() && hasKey(env)) {
+    // pesagens da Garmin (01/12): no máximo a cada 6 h; não sobrescreve peso digitado no app
+    const at = await getSetting<number>(env, 'garmin_w_at');
+    if (!at || Date.now() - at > 6 * 3600e3) {
+      await setSetting(env, 'garmin_w_at', Date.now());
+      try {
+        const ws = await fetchWeighIns(env, addDays(date, -60), date);
+        if (ws.length) await env.DB.batch(ws.map((w) => env.DB.prepare("INSERT INTO weights (date, kg, src, updated_at) VALUES (?1, ?2, 'garmin', datetime('now')) ON CONFLICT(date) DO UPDATE SET kg = excluded.kg, src = 'garmin', updated_at = excluded.updated_at WHERE weights.src = 'garmin' OR weights.kg IS NULL").bind(w.date, w.kg)));
+      } catch { /* sem pesagens */ }
+    }
+  }
   const from = addDays(date, -89), w0 = addDays(date, -6);
   const [meals, burn, weekIn, weekOut, weights] = await Promise.all([
     env.DB.prepare('SELECT id, time, name, kcal, p, c, g FROM meals WHERE date = ?1 ORDER BY COALESCE(time, created_at)').bind(date).all<{ id: number; time: string | null; name: string | null; kcal: number; p: number | null; c: number | null; g: number | null }>(),
     env.DB.prepare('SELECT kcal_total, kcal_active, kcal_bmr, updated_at FROM daily_metrics WHERE date = ?1').bind(date).first<{ kcal_total: number | null; kcal_active: number | null; kcal_bmr: number | null; updated_at: string | null }>(),
     env.DB.prepare('SELECT date, SUM(kcal) kcal, SUM(p) p FROM meals WHERE date BETWEEN ?1 AND ?2 GROUP BY date').bind(w0, date).all<{ date: string; kcal: number; p: number | null }>(),
     env.DB.prepare('SELECT date, kcal_total FROM daily_metrics WHERE date BETWEEN ?1 AND ?2').bind(w0, date).all<{ date: string; kcal_total: number | null }>(),
-    env.DB.prepare('SELECT date, kg, feel FROM weights WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(date, -364), date).all<{ date: string; kg: number | null; feel: string | null }>(),
+    env.DB.prepare('SELECT date, kg, feel, src FROM weights WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(date, -364), date).all<{ date: string; kg: number | null; feel: string | null; src: string | null }>(),
   ]);
   const M = meals.results, sum = (k: 'kcal' | 'p' | 'c' | 'g') => Math.round(M.reduce((a, m) => a + (m[k] ?? 0), 0));
   const intake = M.length ? { kcal: sum('kcal'), p: sum('p'), c: sum('c'), g: sum('g') } : null;

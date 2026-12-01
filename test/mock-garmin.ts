@@ -78,6 +78,11 @@ createServer((req, res) => {
     return send(200, { hrvSummaries: range(m[1], m[2]).filter((d) => num(daily.get(d)?.hrv)).map((d) => ({ calendarDate: d, lastNightAvg: num(daily.get(d)!.hrv), weeklyAvg: 100, status: 'BALANCED' })) });
   if ((m = u.pathname.match(/^\/usersummary-service\/stats\/stress\/daily\/(.+)\/(.+)$/)))
     return send(200, range(m[1], m[2]).filter((d) => num(daily.get(d)?.stress) !== null).map((d) => ({ calendarDate: d, values: { overallStressLevel: num(daily.get(d)!.stress), highStressDuration: 0 } })));
+  if (u.pathname.startsWith('/weight-service/weight/range/')) {
+    const [, , , , from, to] = u.pathname.split('/');
+    const days = []; for (let d = new Date(from + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 3)) days.push(d.toISOString().slice(0, 10));
+    return send(200, { dailyWeightSummaries: days.map((d, i) => ({ summaryDate: d, latestWeight: { calendarDate: d, weight: 72400 - i * 60 } })) });
+  }
   if (u.pathname === '/usersummary-service/v2/dailysummaries')
     return send(200, { data: range(u.searchParams.get('startDate')!, u.searchParams.get('endDate')!).map((d) => ({ calendarDate: d, restingHeartRate: num(daily.get(d)?.rhr ?? ''), averageStressLevel: num(daily.get(d)?.stress ?? ''), ...mockKcal(d) })) });
   if (u.pathname === '/sleep-service/sleep/dailySleep') {

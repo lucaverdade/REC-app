@@ -368,6 +368,23 @@ export async function fetchProfileVo2(env: GarminEnv) {
 }
 
 /** Diagnóstico (05/11): quais campos de fases do sono e de VO2máx a chave pessoal entrega. Só nomes de campos e contagens. */
+/** Pesagens (01/12): balança Garmin ou peso digitado no Garmin Connect. Tenta os dois formatos da API. kg com 1 casa. */
+export async function fetchWeighIns(env: GarminEnv, from: string, to: string): Promise<{ date: string; kg: number }[]> {
+  const out = new Map<string, number>();
+  const put = (d: unknown, g: unknown) => { const kg = Number(g) / 1000; if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && kg > 30 && kg < 250) out.set(d, Math.round(kg * 10) / 10); };
+  try {
+    const j = await get(env, `/weight-service/weight/range/${from}/${to}`, { includeAll: 'true' });
+    for (const s of j?.dailyWeightSummaries ?? []) put(s.summaryDate ?? s.latestWeight?.calendarDate, s.latestWeight?.weight);
+  } catch { /* outro formato */ }
+  if (!out.size) {
+    try {
+      const j = await get(env, '/weight-service/weight/dateRange', { startDate: from, endDate: to });
+      for (const w of j?.dateWeightList ?? []) put(w.calendarDate, w.weight);
+    } catch { /* sem pesagens */ }
+  }
+  return [...out].map(([date, kg]) => ({ date, kg })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export async function probeGarmin(env: GarminEnv, date: string, from: string) {
   const out: Record<string, unknown> = {};
   const keys = (o: any) => (o && typeof o === 'object' ? Object.keys(o).sort() : []);
@@ -395,6 +412,7 @@ export async function probeGarmin(env: GarminEnv, date: string, from: string) {
   for (const [k, path] of [['maxmet_ultimo', `/metrics-service/metrics/maxmet/latest/${date}`], ['maxmet_dias', `/metrics-service/metrics/maxmet/daily/${from}/${date}`]] as const) {
     const j = await tryGet(k, path); if (j) out[k] = { tipo: Array.isArray(j) ? `lista de ${j.length}` : 'objeto', campos: keys(Array.isArray(j) ? j[0] : j).slice(0, 20) };
   }
+  { const w = await fetchWeighIns(env, from, date).catch(() => []); out.peso = { pesagens: w.length, ultima: w.at(-1) ? w.at(-1)!.date : null }; }
   const fa = await tryGet('idade_fitness', `/fitnessage-service/fitnessage/v2/${date}`);
   if (fa) out.idade_fitness = { campos: keys(fa).slice(0, 20), componentes: keys(fa.components), vo2: findNum(fa.components, (k) => /vo2/i.test(k)) };
   return out;

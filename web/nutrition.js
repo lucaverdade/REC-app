@@ -100,7 +100,7 @@ function draw(screen, api, d, isToday) {
     <section class="card">${cardHead('trend', 'Peso', { color: 'var(--text-2)', right: W.last ? `${n1(W.last.kg)} kg` : '' })}
       ${W.series.length >= 2 ? `<div class="nu-wchart">${weightChart(W.series)}</div>` : ''}
       <div class="nu-wstats">
-        ${W.last ? `<div><small>Última pesagem</small><b>${n1(W.last.kg)}<i> kg</i></b><span>${esc(fmt(W.last.date, { day: 'numeric', month: 'short' }))}</span></div>` : ''}
+        ${W.last ? `<div><small>Última pesagem</small><b>${n1(W.last.kg)}<i> kg</i></b><span>${esc(fmt(W.last.date, { day: 'numeric', month: 'short' }))}${W.last.src === 'garmin' ? ' · balança Garmin' : ''}</span></div>` : ''}
         ${W.change4w != null ? `<div><small>Em ~4 semanas</small><b>${W.change4w > 0 ? '+' : W.change4w < 0 ? '−' : ''}${n1(Math.abs(W.change4w))}<i> kg</i></b><span>${W.change4w < -0.2 ? 'caindo' : W.change4w > 0.2 ? 'subindo' : 'estável'}</span></div>` : ''}
         ${W.feel ? `<div><small>Sua percepção</small><b class="nu-feel">${{ secando: 'Secando', estavel: 'Estável', engordando: 'Engordando' }[W.feel.feel]}</b><span>${esc(fmt(W.feel.date, { day: 'numeric', month: 'short' }))}</span></div>` : ''}
       </div>
@@ -109,7 +109,7 @@ function draw(screen, api, d, isToday) {
         <div class="seg seg-sm nu-feelseg">${[['secando', 'Secando'], ['estavel', 'Estável'], ['engordando', 'Engordando']].map(([k, l]) => `<button type="button" data-feel="${k}" aria-selected="false">${l}</button>`).join('')}</div>
         <button class="btn" type="submit">Salvar</button>
       </form>
-      <p class="note">Pese de manhã, em jejum, a cada 2–4 dias. A linha é a média de 7 dias, que tira a variação de água.</p>
+      <p class="note">Pese de manhã, em jejum, a cada 2–4 dias. Pesagens da balança Garmin (ou do Garmin Connect) entram sozinhas; o peso digitado aqui vale sobre o da Garmin no mesmo dia. A linha é a média de 7 dias, que tira a variação de água.</p>
     </section>
     <section class="card" id="nu-dr">${cardHead('pulse', 'Déficit × REC do dia seguinte', { color: C_IN })}<p class="empty">Carregando…</p></section>`;
   animateRings(box); countUp(box);
