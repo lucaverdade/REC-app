@@ -27,7 +27,9 @@ function zoneBar(z) {
 }
 
 // uma sessão: planejada (com ou sem o feito) ou só feita
-function sessionCard({ sport, title, sub, status, key, planned, done, detail, ex }) {
+// estrutura técnica (01/12): "15' Z2 · 3×8' Z4 r2' · 10' Z1" ou uma linha por bloco vira lista; texto corrido fica como está
+const steps = (t) => { const xs = String(t).split(/\n|\s·\s|\s\|\s|;\s|\s\/\s|\s\+\s/).map((x) => x.trim()).filter(Boolean); return xs.length > 1 ? xs : null; };
+function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex }) {
   const pct = planned && done != null ? Math.round((done / planned) * 100) : null;
   const cls = pct == null ? '' : pct >= 80 && pct <= 120 ? 'ok' : pct < 80 ? 'low' : 'high';
   const facts = ex ? [ex.km >= 0.5 ? `${nf(ex.km, 1)} km` : null, ex.avghr ? `FC média ${Math.round(ex.avghr)}` : null, ex.rpe != null ? `RPE ${nf(ex.rpe)}` : null].filter(Boolean) : [];
@@ -43,10 +45,11 @@ function sessionCard({ sport, title, sub, status, key, planned, done, detail, ex
         ${status ? `<span class="ss-st st-${status}">${STATUS[status]}${pct != null ? ` · ${pct}%` : ''}</span>` : ''}</div>
       ${ring}
     </div>
-    ${ex?.zones || facts.length || detail ? `<details class="ss-more"><summary>Detalhes</summary>
+    ${ex?.zones || facts.length || detail || note ? `<details class="ss-more"><summary>Detalhes</summary>
+      ${detail ? (steps(detail) ? `<ol class="ss-steps">${steps(detail).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="ss-detail">${esc(detail)}</p>`) : ''}
       ${facts.length ? `<p class="ss-facts">${facts.join(' · ')}</p>` : ''}
       ${ex?.zones ? zoneBar(ex.zones) : ''}
-      ${detail ? `<p class="ss-detail">${esc(detail)}</p>` : ''}
+      ${note ? `<p class="ss-note">${esc(note)}</p>` : ''}
     </details>` : ''}
     ${ex?.id ? `<a class="ss-open" href="#atv/${encodeURIComponent(ex.id)}">Ver treino ›</a>` : ''}
   </li>`;
@@ -61,7 +64,7 @@ function dayHtml(d) {
       return sessionCard({
         sport: p.sport, title: p.titulo || p.label, key: p.chave,
         sub: `${p.label}${p.minutos ? ` · ${hm(p.minutos)}` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}${e && e.min ? ` · feito ${hm(e.min)}` : ''}`,
-        status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: p.detalhe, ex: e,
+        status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: Array.isArray(p.blocos) ? p.blocos.join('\n') : (p.blocos ?? p.detalhe), note: p.nota, ex: e,
       });
     }),
     ...extra.map((e) => sessionCard({ sport: e.sport, title: e.name || e.label, sub: `${esc(e.time)} · ${hm(e.min)}`, status: 'feito', planned: null, done: e.strain, ex: e })),

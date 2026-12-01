@@ -33,6 +33,10 @@ Fazer commit na branch `main` publica sozinho (Cloudflare) em 1–2 minutos. O a
 }
 ```
 
+- **Como escrever a sessão (01/12, pedido do Luca): técnico, sem frase óbvia.**
+  - `blocos`: a estrutura, um bloco por item (lista) ou separados por ` · `. Ex.: `["15' Z2", "3×8' Z4 r2' Z1", "10' Z1"]`, `["400 m solto", "8×50 m forte r20\"", "200 m solto"]`, `["30' Z1 caminhada"]`. O app mostra como lista numerada em "Detalhes". É o mesmo campo que depois vai para o relógio (Intervals.icu).
+  - `nota`: opcional, no máximo 1 frase curta, só o que não é óbvio e muda a execução (ex.: "FC manda, ignore o pace no calor", "cadência 90+ nos blocos"). Nada de "ritmo de passeio", "se o corpo reclamar, pare", "sem olhar pace" em sessão leve: o Luca sabe.
+  - `detalhe`: antigo; ainda aparece se não houver `blocos`. Prefira `blocos` + `nota`.
 - `modalidade`: `bike`, `corrida`, `natacao`, `hyrox`, `academia` (aceita variações como "ciclismo", "natação", "força").
 - `minutos`: usado para marcar o treino como **feito** (≥ 80% do tempo planejado) ou **parcial**.
 - `chave`: opcional; destaca a sessão principal do dia.

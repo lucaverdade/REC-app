@@ -857,7 +857,7 @@ async function trendsPayload(env: Env, unit: Unit, offset: number) {
 
 
 // --- aba Treino: semana (seg–dom) planejada × executada ---
-interface PlanSession { modalidade: string; titulo?: string; minutos?: number; zona?: string; detalhe?: string; chave?: boolean; strain?: number; esforco?: number } // esforco = Strain previsto na escala v3 (Relative Effort do Strava)
+interface PlanSession { modalidade: string; titulo?: string; minutos?: number; zona?: string; detalhe?: string; blocos?: string | string[]; nota?: string; chave?: boolean; strain?: number; esforco?: number } // esforco = Strain previsto na escala v3 (Relative Effort do Strava)
 interface Plan { semana: string; fase?: string; notas?: string; dias?: Record<string, PlanSession[]> }
 
 async function readPlan(env: Env, req: Request, monday: string): Promise<Plan | null> {

@@ -52,6 +52,13 @@ Nenhum número sozinho corta treino. O que importa é quantos sinais concordam e
    - **Polimento, prova e recuperação:** priorize chegar descansado. Aqui sinais baixos pesam mais e o plano deve ceder.
 7. **Prontidão alta e sinais bons:** pode manter o plano ou, numa sessão-chave, ir no topo da faixa. Não invente volume extra.
 
+## Como escrever cada sessão
+Técnico e curto, como um treinador escreve num app de treino. O Luca é atleta experiente: nada de explicação óbvia.
+- `blocos`: a estrutura, um bloco por item. Ex.: `["15' Z2", "3×8' Z4 r2' Z1", "10' Z1"]`; natação: `["400 m solto", "8×50 m forte r20\"", "200 m solto"]`; leve: `["40' Z1–Z2"]`.
+- `nota` (opcional): no máximo 1 frase, só se mudar a execução ("FC manda, ignore o pace no calor"; "cadência 90+ nos blocos"). Sem frases como "ritmo de passeio", "se o corpo reclamar, pare", "sem olhar pace" em treino leve, "aproveite".
+- `zona` e `minutos` continuam; `titulo` curto ("Limiar 3×8'", "Natação técnica", "Longão Z2").
+- Comentário maior sobre a semana vai em `notas` da semana ou no resumo semanal, não dentro da sessão.
+
 ## Ao publicar treino
 - Formato completo em `claude/Formato_Plano.md` no projeto do app.
 - O campo `esforco` de cada sessão continua **na escala de carga**, não no Strain de 0 a 21.
