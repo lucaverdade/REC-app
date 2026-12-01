@@ -70,6 +70,8 @@ async function recompute(env: Env, upTo: string, keep = 10) {
   return recs.length;
 }
 
+const i_raceDay = (d: string) => daysBetween(d, RACE.date) === 0 || daysBetween(d, RACE.date) === 1;
+
 /** A noite de hoje já chegou? (HRV e sono da manhã atual) */
 async function hasTonight(env: Env, date: string) {
   const r = await env.DB.prepare('SELECT hrv, sleep_h FROM daily_metrics WHERE date = ?1').bind(date).first<{ hrv: number | null; sleep_h: number | null }>();
@@ -1259,23 +1261,25 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     return illnessAlert(today ? zz(t) : null, zz(yesterday), sick);
   })();
   const illnessNow = illA != null;
-  // leitura do corpo (01/12): o provável motivo dos sinais de hoje
+  // leitura do corpo v2 (01/12): estado + porquê (causas pontuadas com os dados) + o que esperar
   const read = await (async () => {
     if (!today || t.rec == null) return null;
-    const lds = await dailyLoads(env, addDays(date, -7), addDays(date, -1));
-    const fit = ln.fitness ?? 0, bigMin = Math.max(150, 3 * fit);
-    const bigDay = [...lds].reverse().find((x) => x.load >= bigMin);
-    let big: { date: string; daysAgo: number; what: string } | null = null;
-    if (bigDay) {
-      const sp = await env.DB.prepare('SELECT COUNT(DISTINCT sport) n FROM activities WHERE date = ?1').bind(bigDay.date).first<{ n: number }>();
-      big = { date: bigDay.date, daysAgo: daysBetween(bigDay.date, date), what: bigDay.date === RACE.date ? 'a prova' : (sp?.n ?? 0) >= 2 ? 'o treino combinado' : 'o treino longo' };
-    }
-    const yL = lds.find((x) => x.date === addDays(date, -1))?.load ?? 0;
+    const all = await dailyLoads(env, addDays(date, -365), addDays(date, -1));
+    const last7 = all.slice(-7), older = all.slice(0, -7);
+    const train = all.slice(-120).map((x) => x.load).filter((v) => v > 5).sort((a, b) => a - b);
+    const typical = train.length >= 10 ? train[Math.floor(train.length / 2)] : null;
+    const maxYear = older.length ? Math.max(...older.map((x) => x.load)) : null, max90 = older.length ? Math.max(...older.slice(-83).map((x) => x.load)) : null;
+    const w7 = last7.reduce((a, x) => a + x.load, 0), w28 = all.slice(-28).reduce((a, x) => a + x.load, 0);
+    const acwr = w28 > 0 ? w7 / (w28 / 4) : null;
     const rows = [...hist, t];
     let off = 0; for (let k = rows.length - 1; k >= 0; k--) { const z = rows[k].z; if ((z.hrv ?? 0) <= -1 || (z.rhr ?? 0) <= -1) off++; else break; }
     const { results: ty } = await env.DB.prepare('SELECT tag FROM habit_tags WHERE date = ?1').bind(addDays(date, -1)).all<{ tag: string }>();
-    return bodyRead({ date, z: { hrv: t.z.hrv, rhr: t.z.rhr, resp: t.z.resp, sleep: t.z.sleep, stress: t.z.stress }, rec: t.rec, illness: illnessNow, offStreak: off,
-      big, hardYesterday: s21(yL) >= 14, tagsYesterday: ty.map((x) => x.tag), sleepH: lastNight?.sleep_h ?? null, sleepBase: sb.hours });
+    const ht = await hrvTrendOn(env, date);
+    const v = t.value, b = t.base;
+    return bodyRead({ date, z: { hrv: t.z.hrv, rhr: t.z.rhr, resp: t.z.resp, sleep: t.z.sleep, stress: t.z.stress },
+      hrvPct: v.hrv != null && b.hrv ? (v.hrv / b.hrv - 1) * 100 : null, rhrDiff: v.rhr != null && b.rhr != null ? v.rhr - b.rhr : null,
+      hrv7: (ht?.cls as any) ?? null, hrv7Days: ht?.days ?? 0, offStreak: off, illness: illnessNow,
+      loads: last7, typical, maxYear, max90, acwr, sleepH: lastNight?.sleep_h ?? null, sleepBase: sb.hours, debtH: debt ?? null, tagsYesterday: ty.map((x) => x.tag) });
   })();
 
   const minsSinceSync = lastSync?.at ? Math.round((Date.now() - Date.parse(String(lastSync.at).replace(' ', 'T') + 'Z')) / 60000) : null;
@@ -1287,7 +1291,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     contributors: contributors(t),
     comment: comment(t, hist),
     alerts: [
-      ...(illA && !read?.title ? [illA] : []),
+      ...(illA && !read ? [illA] : []),
       ...alerts(t, yesterday), ...(await loadAlerts(env, date)),
     ],
     hrvTrend: await (async () => { const h = await hrvTrendOn(env, date); return h && { cls: h.cls, label: h.label, days: h.days, mean7: h.mean7, lo: h.lo, hi: h.hi }; })(),
@@ -1322,9 +1326,8 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       // meta na mesma régua do Strain do dia: + movimento típico, × o mesmo fator da Prontidão
       const targetOut = target ? { ...target, targetDay: Math.round(dayLoad(target.target, moveTyp ?? 0, readyForF) * 10) / 10 } : target;
       // a leitura do corpo manda na frase quando explica um dia fora do normal (prova, doença, motivo no registro)
-      if (read?.title) return { summary: read.title, why: [read.lines[0], ...(hl?.why ?? []).filter((w) => /^Meta/.test(w))], trend, target: targetOut, tone: read.tone };
-      const extra = read && read.tone === 'alerta' ? read.lines.slice(0, 1) : read && read.tone !== 'ok' ? read.lines.slice(1, 2).filter((l) => !(/treino forte de ontem/i.test(l) && (hl?.why ?? []).some((w) => /treino forte ontem/i.test(w)))) : [];
-      return { summary: hl?.title ?? dailySummary(recR, ln.zone?.key ?? null), why: [...(hl?.why ?? []), ...extra], trend, target: targetOut };
+      if (read && read.tone !== 'ok' && !(i_raceDay(date))) return { summary: read.title, why: [read.lines[0], ...(hl?.why ?? []).filter((w) => /^Meta/.test(w))], trend, target: targetOut, tone: read.tone };
+      return { summary: hl?.title ?? dailySummary(recR, ln.zone?.key ?? null), why: [...(hl?.why ?? []).filter((w) => !/^Meta/.test(w)), ...(read?.lines.length ? [read.lines[0]] : []), ...(hl?.why ?? []).filter((w) => /^Meta/.test(w))], trend, target: targetOut };
     })(),
     planned,
     phase, tomorrow, experiment, read,
@@ -1803,7 +1806,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-01d'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-01e'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();

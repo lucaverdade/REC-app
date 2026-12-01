@@ -1,15 +1,21 @@
 import { bodyRead, type ReadIn } from '../src/bodyread.ts';
 let fail = 0; const ok = (c: boolean, m: string) => { if (!c) { fail++; console.log('FALHA', m); } };
-const base: ReadIn = { date: '2026-12-01', z: { hrv: -1.4, rhr: -1.2, resp: -0.3, sleep: 0, stress: 0 }, rec: 30, illness: true, offStreak: 2,
-  big: { date: '2026-11-29', daysAgo: 2, what: 'a prova' }, hardYesterday: false, tagsYesterday: [], sleepH: 7.5, sleepBase: 7.75 };
-const a = bodyRead(base); console.log('·', a.title, '|', a.lines.join(' / '));
-ok(/recuperando/.test(a.title ?? '') && !/prova/.test(a.title + a.lines.join()) && a.tone === 'atencao', 'depois do dia pesado');
-const b = bodyRead({ ...base, big: { ...base.big!, daysAgo: 6 }, offStreak: 6 }); console.log('·', b.title, '|', b.lines.join(' / '));
-ok(/lenta/.test(b.title ?? '') && b.tone === 'alerta', 'recuperação lenta');
-const c = bodyRead({ ...base, big: null }); console.log('·', c.title, '|', c.lines.join(' / '));
-ok(/brigando/.test(c.title ?? ''), 'doença sem esforço');
-const d = bodyRead({ ...base, big: null, illness: false, offStreak: 1, z: { ...base.z, rhr: 0 }, tagsYesterday: ['alcool'] }); console.log('·', d.title, '|', d.lines.join(' / '));
-ok(d.lines.some((l) => /álcool/.test(l)), 'álcool');
-const e = bodyRead({ ...base, illness: false, offStreak: 0, z: { hrv: 0.2, rhr: 0.1, resp: 0, sleep: 0, stress: 0 }, big: { date: '2026-11-29', daysAgo: 4, what: 'a prova' } });
-ok(/de volta ao normal/.test(e.lines[0]), 'voltou');
+const days = (vals: number[], end = '2026-11-30') => vals.map((v, k) => { const t = new Date(end + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - (vals.length - 1 - k)); return { date: t.toISOString().slice(0, 10), load: v }; });
+const base: ReadIn = { date: '2026-12-01', z: { hrv: -1.4, rhr: -1.2, resp: -0.3, sleep: 0, stress: 0 }, hrvPct: -15, rhrDiff: 4, hrv7: 'estavel', hrv7Days: 3,
+  offStreak: 2, illness: true, loads: days([30, 0, 40, 10, 5, 530, 0]), typical: 33, maxYear: 170, max90: 150, acwr: 1.6, sleepH: 7.6, sleepBase: 7.75, debtH: 1, tagsYesterday: [] };
+const show = (lab: string, o: Partial<ReadIn>) => { const r = bodyRead({ ...base, ...o }); console.log(`· ${lab}\n  ${r.title} | ${r.lines.join(' / ')}`); return r; };
+const a = show('2 dias depois do 70.3', {});
+ok(a.state === 'cansaco' && /dia mais pesado do ano/.test(a.lines[0]) && !/prova/.test(a.lines.join()), 'pós-prova');
+const b = show('treino forte na quarta, 3 dias depois', { date: '2026-12-03', loads: days([40, 10, 5, 530, 0, 5, 60], '2026-12-02'), offStreak: 1, illness: false });
+ok(b.state === 'cansaco' && b.lines.some((l) => /se somam/.test(l)), 'cargas somadas');
+const c = show('semana pesada sem dia extremo', { loads: days([50, 45, 60, 40, 55, 50, 35]), hrv7: 'fadiga', hrv7Days: 5, acwr: 1.3, illness: false, offStreak: 2 });
+ok(c.state === 'acumulada', 'acumulada');
+const d = show('álcool', { loads: days([30, 0, 40, 10, 5, 20, 0]), acwr: 1, illness: false, offStreak: 1, z: { ...base.z, rhr: 0 }, tagsYesterday: ['alcool'] });
+ok(d.state === 'noite' && /álcool/.test(d.lines[0]), 'álcool');
+const e = show('sem causa, resp e FC', { loads: days([30, 0, 40, 10, 5, 20, 0]), acwr: 1, z: { hrv: -0.5, rhr: -1.3, resp: -1.4, sleep: 0, stress: 0 }, offStreak: 2 });
+ok(e.state === 'doenca', 'doença');
+const f = show('voltou ao normal', { date: '2026-12-03', loads: days([40, 10, 5, 530, 0, 5, 10], '2026-12-02'), z: { hrv: 0.2, rhr: 0.1, resp: 0, sleep: 0, stress: 0 }, illness: false, offStreak: 0 });
+ok(f.state === 'normal' && /De volta ao normal 4 dias/.test(f.lines[0]), 'voltou');
+const g = show('6 dias e ainda fora', { date: '2026-12-05', loads: days([530, 0, 5, 10, 5, 0, 5], '2026-12-04'), offStreak: 6, illness: false, acwr: 0.8 });
+ok(g.tone === 'alerta' && /Já são 6 dias/.test(g.lines.join()) && /lenta/.test(g.title), 'lenta');
 console.log(fail ? `leitura: ${fail} falha(s)` : 'leitura OK'); if (fail) process.exit(1);
