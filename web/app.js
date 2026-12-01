@@ -716,15 +716,15 @@ async function renderRecDetail(date) {
 }
 
 // dor no Registro (01/12): sem local; só se é dor normal de treino ou "estranha", em que modalidade e quanto
-const PAIN_SPORT = [['corrida', 'Corrida'], ['bike', 'Bike'], ['natacao', 'Natação'], ['outra', 'Outra']];
+const PAIN_SPORT = [['corrida', 'Corrida'], ['bike', 'Bike'], ['natacao', 'Natação'], ['outra', 'Geral']];
 function painHtml(d) {
   const p = d.pain?.today ?? null, k = p?.kind ?? '';
   const prev = (d.pain?.recent ?? []).filter((x) => x.date < d.date && x.kind === 'estranha');
   const lastPrev = prev[prev.length - 1];
   return `<div class="pain" data-kind="${k}" data-sport="${p?.sport ?? ''}" data-level="${p?.level ?? 1}">
     <div class="pn-row"><span class="pn-l">Dor</span><div class="seg seg-sm">${[['', 'Nenhuma'], ['muscular', 'Muscular'], ['estranha', 'Estranha']].map(([v, l]) => `<button type="button" data-pk="${v}" aria-selected="${k === v}">${l}</button>`).join('')}</div></div>
-    ${k ? `<div class="pn-row pn-sub">${PAIN_SPORT.map(([v, l]) => `<button type="button" class="chip" data-ps="${v}" aria-pressed="${p?.sport === v}">${l}</button>`).join('')}
-      </div><div class="pn-row pn-sub">${[[1, 'Leve'], [2, 'Forte']].map(([v, l]) => `<button type="button" class="chip" data-pl="${v}" aria-pressed="${(p?.level ?? 1) === v}">${l}</button>`).join('')}</div>
+    ${k ? `<p class="pn-q">Aparece em qual treino?</p><div class="pn-row pn-sub">${PAIN_SPORT.map(([v, l]) => `<button type="button" class="chip" data-ps="${v}" aria-pressed="${p?.sport === v}">${l}</button>`).join('')}
+      </div><p class="pn-q">Intensidade</p><div class="pn-row pn-sub">${[[1, 'Leve'], [2, 'Forte']].map(([v, l]) => `<button type="button" class="chip" data-pl="${v}" aria-pressed="${(p?.level ?? 1) === v}">${l}</button>`).join('')}</div>
       <p class="pn-hint">${k === 'muscular' ? 'Dor normal de treino (músculo cansado, dolorido).' : 'Dor que não parece de treino: articulação, tendão, pontada, algo que muda o jeito de correr ou pedalar.'} O treinador vê no próximo relatório.</p>`
     : lastPrev ? `<p class="pn-hint">Você marcou dor estranha${lastPrev.sport ? ` (${PAIN_SPORT.find((x) => x[0] === lastPrev.sport)?.[1].toLowerCase() ?? ''})` : ''} em ${fmtDate(lastPrev.date, { day: 'numeric', month: 'short' }).replace('.', '')}. Ainda sente? Marque de novo.</p>` : ''}
   </div>`;
@@ -878,21 +878,23 @@ function render(d) {
   });
 
   // dor (01/12): tipo, modalidade e intensidade em poucos toques; salva a cada toque
-  const painBox = screen.querySelector('.pain');
+  // 01/12: o bloco é redesenhado a cada toque, então o ouvinte é religado no bloco novo (antes travava depois do 1º toque)
   const savePain = async (st) => {
     try { await api('/api/pain', { method: 'POST', body: JSON.stringify({ date: todayIso, ...st }) }); saved.textContent = st.kind ? 'Dor salva.' : 'Sem dor.'; }
     catch { saved.textContent = 'Não salvou. Tente de novo.'; }
   };
-  painBox?.addEventListener('click', (e) => {
+  const bindPain = (box) => box?.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    const st = { kind: painBox.dataset.kind || null, sport: painBox.dataset.sport || null, level: Number(painBox.dataset.level) || 1 };
+    const st = { kind: box.dataset.kind || null, sport: box.dataset.sport || null, level: Number(box.dataset.level) || 1 };
     if (b.dataset.pk != null) { st.kind = b.dataset.pk || null; if (!st.kind) { st.sport = null; st.level = 1; } }
     if (b.dataset.ps) st.sport = st.sport === b.dataset.ps ? null : b.dataset.ps;
     if (b.dataset.pl) st.level = Number(b.dataset.pl);
-    painBox.outerHTML = painHtml({ ...d, pain: { ...(d.pain ?? {}), today: st.kind ? { date: todayIso, ...st } : null } });
     d.pain = { ...(d.pain ?? {}), today: st.kind ? { date: todayIso, ...st } : null };
+    const tmp = document.createElement('div'); tmp.innerHTML = painHtml(d);
+    const nb = tmp.firstElementChild; box.replaceWith(nb); bindPain(nb);
     savePain(st);
   });
+  bindPain(screen.querySelector('.pain'));
 
   // relatório da manhã: fechar até amanhã
   // fechar com uma saída suave (encolhe e some)
