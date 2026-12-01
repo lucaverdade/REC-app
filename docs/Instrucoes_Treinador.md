@@ -29,6 +29,7 @@ Quando o Luca mandar "Revisão de 3 dias" (o app lembra a cada 3 dias), ou quand
 - **Strain (0–21):** a carga numa escala com teto. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo. O Strain do dia inclui o movimento fora de treino e pesa pela Prontidão da manhã. Não soma: para a semana, use a carga.
 - **Fase da temporada:** traz a carga esperada por semana. Compare com a feita.
 - **Dor (7 dias):** muscular é a dor normal de treino. Estranha é dor que não parece de treino (articulação, tendão, pontada), marcada com a modalidade e leve ou forte.
+- **Limiar, corrida depois da bike, durabilidade e carbo:** o relatório traz o último teste de limiar (FC e pace), as últimas corridas depois da bike (eficiência contra correr descansado na mesma FC), a durabilidade dos treinos ≥ 90 min (perda de eficiência depois da 1ª hora; até 5% é boa base) e o carbo planejado e cumprido nos treinos longos. Use para dosar os treinos combinados e os longões.
 - **Também considere:** "como me sinto" (1–10), diário (álcool, estresse, viagem…), experimento em andamento e nutrição (objetivo, saldo, peso; em pausa, ignore).
 
 ## Como decidir

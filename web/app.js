@@ -8,6 +8,7 @@ import { renderShare } from './share.js';
 import { ICON, cardHead, countUp, readyColor, heroRing, animateRings, readyStops, s21, fs21, s21Band } from './ui.js';
 import { renderActivity } from './activity.js';
 import { renderExperiments, expName } from './experiments.js';
+import { analyzePending, fuelLine } from './analyze.js';
 import { renderSleep, renderWeekReview } from './views.js';
 import { recalcHistory, testOne } from './zones.js';
 const TOKEN_KEY = 'rec.token';
@@ -320,7 +321,7 @@ function strainCat(l) {
 // sessões planejadas para o dia (do plano publicado pelo chat de treino), com Strain previsto
 function plannedHtml(pl, acts) {
   return `<ul class="planned">${pl.map((p) => `<li><span><i class="dot s-${esc(p.sport)}"></i>${esc(p.titulo || p.label)}
-      <span class="meta">${p.minutos ? `${p.minutos} min` : ''}${p.zona ? `, ${esc(p.zona)}` : ''}</span></span>
+      <span class="meta">${p.minutos ? `${p.minutos} min` : ''}${p.zona ? `, ${esc(p.zona)}` : ''}${p.fuel ? ` · ${esc(fuelLine(p.fuel))}` : ''}</span></span>
       ${p.strain != null ? `<span class="pl-strain">previsto <b>${fs21(p.strain)}</b></span>` : ''}</li>`).join('')}</ul>`;
 }
 
@@ -481,7 +482,7 @@ function morningHtml(d) {
     <div class="mr-tiles" ${st()}>${tiles.map((t) => `<div class="mr-tile"><span class="mr-lab">${t.k}</span><b style="color:${t.c}">${t.v}</b>${t.bar != null ? `<span class="mr-bar"><i style="--w:${(t.bar * 100).toFixed(0)}%"></i></span>` : ''}<small>${esc(t.s)}</small></div>`).join('')}</div>
     <div class="mr-block" ${st()}>
       <span class="mr-lab">Treino de hoje</span>
-      ${pl.length ? `<ul class="mr-sess">${pl.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}</small></span>${p.strain ? `<em>${fs21(p.strain)}</em>` : ''}</li>`).join('')}</ul>
+      ${pl.length ? `<ul class="mr-sess">${pl.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}${p.fuel ? ` · ${esc(fuelLine(p.fuel))}` : ''}</small></span>${p.strain ? `<em>${fs21(p.strain)}</em>` : ''}</li>`).join('')}</ul>
         ${tgt ? `<div class="mr-meter"><span class="mr-lab">Strain previsto <b>${fs21(prev)}</b> · meta <b>${fs21(tgt)}</b></span><span class="mr-mbar"><i style="--w:${((s21(prev) / 21) * 100).toFixed(0)}%"></i><u style="left:${((s21(tgt) / 21) * 100).toFixed(0)}%"></u></span></div>` : ''}`
         : '<p class="mr-meta">Sem treino planejado.</p>'}
     </div>
@@ -583,7 +584,7 @@ function tomorrowHtml(d) {
       <div><p class="mr-hi">${ICON.moon}Amanhã</p><p class="mr-date">${esc(wd.charAt(0).toUpperCase() + wd.slice(1))}</p></div>
       <button type="button" class="tmr-close mr-close" aria-label="Fechar até amanhã">×</button>
     </div>
-    ${ss.length ? `<ul class="mr-sess" ${st()}>${ss.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}${p.chave ? ' <em class="tmr-key">chave</em>' : ''}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}</small></span>${p.strain ? `<em>${fs21(p.strain)}</em>` : ''}</li>`).join('')}</ul>
+    ${ss.length ? `<ul class="mr-sess" ${st()}>${ss.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}${p.chave ? ' <em class="tmr-key">chave</em>' : ''}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}${p.fuel ? ` · ${esc(fuelLine(p.fuel))}` : ''}</small></span>${p.strain ? `<em>${fs21(p.strain)}</em>` : ''}</li>`).join('')}</ul>
       <p class="mr-meta" ${st()}>${min ? `${hmm(min / 60)} no total` : ''}${tot ? ` · Strain previsto <b>${fs21(tot)}</b>` : ''}</p>`
       : `<p class="tmr-rest" ${st()}>Descanso no plano.</p>`}
     ${need ? `<div class="tmr-night" ${st()}>
@@ -1423,3 +1424,6 @@ document.addEventListener('visibilitychange', () => {
 // depois de Aracaju a aba Prova vira Provas
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 route();
+
+// análises do arquivo do relógio (01/12): alguns treinos novos por abertura do app, sem atrapalhar a tela
+setTimeout(() => { try { analyzePending(api, 3); } catch {} }, 6000);

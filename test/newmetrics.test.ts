@@ -1,0 +1,11 @@
+import { heatPct, heatAdjPace, dewPoint } from '../src/heat.ts';
+import { fuelPlan } from '../src/fuel.ts';
+let fail = 0; const ok = (c: boolean, m: string) => { if (!c) { fail++; console.log('FALHA', m); } };
+ok(heatPct(10, 5) === 0, 'frio');
+const p = heatPct(28, 18); ok(p >= 3 && p <= 4.5, `calor 28/18 → ${p}%`);
+ok(Math.abs(heatAdjPace(330, 3) - 320.4) < 0.5, 'pace corrigido');
+ok(Math.abs(dewPoint(25, 60) - 16.7) < 0.3, `orvalho ${dewPoint(25, 60).toFixed(1)}`);
+ok(fuelPlan(60, 'Z2', false) === null, 'curto');
+const f = fuelPlan(180, 'Z2', false)!; ok(f.gph === 60 && f.total === 180 && f.garrafas === 3 && f.geis === 4, JSON.stringify(f));
+ok(fuelPlan(90, 'Z1–Z2', false)!.gph === 45 && fuelPlan(90, 'Z4', false)!.gph === 60 && fuelPlan(200, 'Z2', false)!.gph === 75, 'faixas');
+console.log(fail ? `métricas novas: ${fail} falha(s)` : 'métricas novas OK'); if (fail) process.exit(1);

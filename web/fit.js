@@ -30,5 +30,8 @@ export function readFit(bytes, { Decoder, Stream }) {
     dist: typeof m.distance === 'number' ? m.distance : null,
     alt: typeof m.enhancedAltitude === 'number' ? m.enhancedAltitude : typeof m.altitude === 'number' ? m.altitude : null,
   }));
-  return { recs, sport: messages.sessionMesgs?.[0]?.sport ?? null, errors: errors?.length ?? 0 };
+  // posição do início (01/12): para o clima do pace corrigido pelo calor (semicírculos → graus)
+  const pos = (messages.recordMesgs ?? []).find((m) => typeof m.positionLat === 'number' && typeof m.positionLong === 'number');
+  const start = pos ? { lat: pos.positionLat * (180 / 2 ** 31), lon: pos.positionLong * (180 / 2 ** 31) } : null;
+  return { recs, sport: messages.sessionMesgs?.[0]?.sport ?? null, errors: errors?.length ?? 0, start };
 }

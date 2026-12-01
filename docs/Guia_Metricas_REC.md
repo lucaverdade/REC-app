@@ -149,6 +149,15 @@ Três partes, só com dados (sem rótulo como "prova"):
 3. **O que esperar**: treino forte 1–2 noites; dia muito pesado até 3–4 dias (data "volta até …"); os dois juntos 2–3 dias; semana pesada: até uma semana mais leve; álcool/jantar/calor: só a noite. Se os sinais já estavam fora antes da carga, ou passam do tempo esperado, vira alerta ("Fora do normal há dias." / "Recuperação mais lenta que o normal.").
 Na tela inicial: fora do normal → título = estado + a primeira frase; normal → a frase entra junto da frase do dia. Completo em Recuperação.
 
+## 8l. Análises de treino (01/12) — `src/heat.ts`, `src/fuel.ts`, `web/fitmetrics.js`, `/api/run-analysis`
+- **Pace corrigido pelo calor**: temperatura e ponto de orvalho médios nas horas do treino (Open-Meteo; local do início pelo GPS do arquivo, senão Brasília). Soma em °F → piora (Hadley/Runalyze): ≤100 = 0; 110 = 0,5%; 120 = 1%; 130 = 2%; 140 = 3%; 150 = 4,5%; 160 = 6%; 170 = 8%; 180 = 10% (interpolado). Pace corrigido = pace ÷ (1 + piora).
+- **Corrida depois da bike**: corrida que começa até 20 min depois do fim de uma bike. Eficiência = velocidade (pace corrigido pelo calor quando há) ÷ FC média, contra a mediana das corridas descansadas na rua dos 120 dias anteriores com FC ±6 bpm (senão ±10; senão todas; mínimo 3). Negativo = custo da bike.
+- **Durabilidade** (treinos ≥ 90 min, corrida e bike): velocidade ÷ FC dos minutos 10–60 contra o resto; perda de eficiência em %. Até 5% = boa base aeróbica (referência do TrainingPeaks). Bike na rua sofre com vento e subida.
+- **Recuperação da FC**: queda da FC em 60 s depois de parar um esforço ≥ 85% da FC máx. do treino (parada de ≥ 55 s gravada); mediana das paradas do treino. Com pausa automática a parada não é gravada.
+- **Teste de limiar** (Friel): melhor bloco de 30 min do arquivo; FC de limiar = média dos últimos 20 min; pace/velocidade do bloco. Zonas Friel por % da FC de limiar (corrida: <85, 85–89, 90–94, 95–99, 100+; bike: <81, 81–89, 90–93, 94–99, 100+) e, na corrida, por % do pace de limiar (>129%, 114–129, 106–113, 99–105, <99). Salvo no REC; as zonas do relógio o Luca troca no Garmin.
+- **Carbo do treino**: sessão planejada ≥ 75 min: 45 g/h (até 2 h leve), 60 g/h (2–3 h, Z3+ ou chave), 75 g/h (> 3 h). Garrafas = horas arredondadas × gramas da garrafa; géis = o resto ÷ gramas do gel (unidades editáveis em Nutrição). Depois do treino: cumpri / menos / não comi.
+- O arquivo do relógio é lido no navegador: 3 treinos por abertura do app, na hora ao abrir um treino, ou "Analisar agora" na Evolução.
+
 ## 8h. Strain v3 (05/11) — na régua do Strava (desde 01/12 chamado de carga)
 O Luca comparou com o Relative Effort do Strava: no Strain v1/v2 (minutos × zona do Garmin, Z1 = 1 … Z5 = 5) a bike leve de 05/11 deu o mesmo que um Hyrox pesado (115 × 114; Strava 13 × 57). Causas: peso linear dava muito valor à duração em zona baixa, e as zonas por modalidade do Garmin (bike e natação mudaram em 03/11) empurravam a bike para cima.
 **Conta nova:** reserva = (FC média − 35) / (194 − 35); Strain = 0,0223 × minutos × reserva × e^(5,75 × reserva). Uma régua só para todos os esportes, sem depender das zonas.

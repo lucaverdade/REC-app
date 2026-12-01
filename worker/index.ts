@@ -18,6 +18,8 @@ import { dayHeadline } from '../src/headline.ts';
 import { strainTargetV2 } from '../src/target.ts';
 import { fs21, s21, dayLoad, fatigueF, MOVE_K } from '../src/strain21.ts';
 import { analyzeExperiment, type ExpDay } from '../src/experiment.ts';
+import { heatPct, heatAdjPace, dewPoint } from '../src/heat.ts';
+import { fuelPlan, FUEL_DEFAULT, type FuelUnits } from '../src/fuel.ts';
 import { readiness, scoreFromParts, setReadyWeights, READY_DEFAULT, READY_WEIGHTS, type ReadyWeights } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
 import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchCaloriesRange, fetchProfileVo2, fetchWeighIns, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
@@ -100,6 +102,9 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, time TEXT, name TEXT, kcal REAL, p REAL, c REAL, g REAL, created_at TEXT)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS meals_date ON meals(date)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS act_metrics (id TEXT PRIMARY KEY, hrr60 REAL, hrr_n INTEGER, decoup REAL, dur_hra REAL, dur_hrb REAL, dur_min INTEGER, lat REAL, lon REAL, temp REAL, dew REAL, heat_pct REAL, fit_at TEXT, heat_at TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS thresholds (date TEXT NOT NULL, sport TEXT NOT NULL, lthr INTEGER, pace REAL, kmh REAL, act_id TEXT, PRIMARY KEY (date, sport))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS fuel_log (date TEXT NOT NULL, idx INTEGER NOT NULL, planned_g INTEGER, done TEXT, PRIMARY KEY (date, idx))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS pains (date TEXT PRIMARY KEY, kind TEXT NOT NULL, sport TEXT, level INTEGER, updated_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS experiments (id INTEGER PRIMARY KEY AUTOINCREMENT, habit TEXT NOT NULL, mode TEXT NOT NULL, start TEXT NOT NULL, days INTEGER NOT NULL, stopped TEXT, created_at TEXT)'),
   ]);
@@ -354,6 +359,83 @@ async function deficitRec(env: Env) {
     return { k, label, n: g.length, rec: avg(g.map((x) => x.recNext as number)), hrv: avg(g.filter((x) => x.hrvNext != null).map((x) => x.hrvNext as number)) }; });
   const r = days.length >= 10 ? spearman(days.map((x) => x.bal), days.map((x) => x.recNext as number)) : null;
   return { n: days.length, need: 14, rho: r == null ? null : Math.round(r * 100) / 100, groups, days: days.slice(-60) };
+}
+
+// --- análises de treino (01/12): calor, corrida depois da bike, recuperação da FC, durabilidade, limiar ---
+const INDOOR = /indoor|virtual|treadmill|trainer|pool|esteira/i;
+const toSec = (hhmm: string | null) => (hhmm ? Number(hhmm.slice(0, 2)) * 3600 + Number(hhmm.slice(3, 5)) * 60 : null);
+type RunRow = { id: string; date: string; time: string | null; type: string | null; min: number; km: number; avghr: number | null };
+
+/** Clima das corridas na rua sem clima ainda: Open-Meteo horário (arquivo + últimos dias), média das horas do treino. */
+async function heatFill(env: Env, from: string, to: string) {
+  const { results } = await env.DB.prepare(`SELECT a.id, a.date, a.time, a.type, a.min, m.lat, m.lon FROM activities a LEFT JOIN act_metrics m ON m.id = a.id
+    WHERE a.sport = 'corrida' AND a.date BETWEEN ?1 AND ?2 AND a.min >= 10 AND a.time IS NOT NULL AND (m.heat_at IS NULL) ORDER BY a.date`).bind(from, to).all<{ id: string; date: string; time: string; type: string | null; min: number; lat: number | null; lon: number | null }>();
+  const todo = results.filter((r) => !INDOOR.test(r.type ?? ''));
+  if (!todo.length) return 0;
+  // um pedido por local (arredondado), cobrindo o intervalo de datas
+  const groups = new Map<string, typeof todo>();
+  for (const r of todo) { const la = r.lat ?? BSB.lat, lo = r.lon ?? BSB.lon, k = `${la.toFixed(1)},${lo.toFixed(1)}`; groups.set(k, [...(groups.get(k) ?? []), r]); }
+  const stmts: D1PreparedStatement[] = [];
+  for (const [k, rs] of [...groups].slice(0, 6)) {
+    const [la, lo] = k.split(',');
+    const d0 = rs[0].date, d1 = rs[rs.length - 1].date, recent = d1 >= addDays(brtToday(), -5);
+    const hours = new Map<string, { t: number; d: number }>();
+    const take = (j: any) => { const H = j?.hourly; if (!H?.time) return; H.time.forEach((t: string, i: number) => { const tt = H.temperature_2m?.[i], dd = H.dew_point_2m?.[i] ?? (H.relative_humidity_2m?.[i] != null && tt != null ? dewPoint(tt, H.relative_humidity_2m[i]) : null); if (tt != null && dd != null) hours.set(t, { t: tt, d: dd }); }); };
+    try {
+      const q = `latitude=${la}&longitude=${lo}&hourly=temperature_2m,dew_point_2m,relative_humidity_2m&timezone=America%2FSao_Paulo`;
+      if (d0 < addDays(brtToday(), -5)) take(await (await fetch(`https://archive-api.open-meteo.com/v1/archive?${q}&start_date=${d0}&end_date=${recent ? addDays(brtToday(), -6) : d1}`)).json());
+      if (recent) take(await (await fetch(`https://api.open-meteo.com/v1/forecast?${q}&past_days=7&forecast_days=1`)).json());
+    } catch { continue; }
+    for (const r of rs) {
+      const st = toSec(r.time)!, en = st + r.min * 60, hs: { t: number; d: number }[] = [];
+      for (let h = Math.floor(st / 3600); h <= Math.floor(en / 3600) && h < 24; h++) { const x = hours.get(`${r.date}T${String(h).padStart(2, '0')}:00`); if (x) hs.push(x); }
+      if (!hs.length) continue;
+      const t = hs.reduce((a, x) => a + x.t, 0) / hs.length, d = hs.reduce((a, x) => a + x.d, 0) / hs.length;
+      stmts.push(env.DB.prepare("INSERT INTO act_metrics (id, temp, dew, heat_pct, heat_at) VALUES (?1, ?2, ?3, ?4, datetime('now')) ON CONFLICT(id) DO UPDATE SET temp = excluded.temp, dew = excluded.dew, heat_pct = excluded.heat_pct, heat_at = excluded.heat_at")
+        .bind(r.id, Math.round(t * 10) / 10, Math.round(d * 10) / 10, heatPct(t, d)));
+    }
+  }
+  for (let i = 0; i < stmts.length; i += 50) await env.DB.batch(stmts.slice(i, i + 50));
+  return stmts.length;
+}
+
+/** Corrida depois da bike: corrida que começa até 20 min depois do fim de uma bike no mesmo dia. Eficiência = velocidade ÷ FC,
+ * contra a mediana das corridas descansadas dos 120 dias anteriores com FC média parecida (±6 bpm; senão ±10; senão todas). */
+function brickOf(run: RunRow, bikes: { date: string; time: string | null; min: number }[], fresh: (RunRow & { pct: number | null })[], heat: Map<string, number>) {
+  const rs = toSec(run.time); if (rs == null || !run.avghr || !run.km) return null;
+  const bike = bikes.find((b) => b.date === run.date && b.time && rs - (toSec(b.time)! + b.min * 60) >= -120 && rs - (toSec(b.time)! + b.min * 60) <= 20 * 60);
+  if (!bike) return null;
+  const adj = (r: RunRow) => { const p = (r.min * 60) / r.km, h = heat.get(r.id); return h != null ? heatAdjPace(p, h) : p; };
+  const ef = (r: RunRow) => 1000 / adj(r) / (r.avghr as number);
+  const pool = fresh.filter((r) => r.date < run.date && r.date >= addDays(run.date, -120) && r.avghr);
+  let near = pool.filter((r) => Math.abs((r.avghr as number) - (run.avghr as number)) <= 6);
+  if (near.length < 3) near = pool.filter((r) => Math.abs((r.avghr as number) - (run.avghr as number)) <= 10);
+  if (near.length < 3) near = pool;
+  if (near.length < 3) return null;
+  const efs = near.map(ef).sort((a, b) => a - b), base = efs[Math.floor(efs.length / 2)];
+  const cost = Math.round((ef(run) / base - 1) * 1000) / 10;
+  return { bikeMin: Math.round(bike.min), runMin: Math.round(run.min), km: Math.round(run.km * 10) / 10, hr: Math.round(run.avghr), pace: Math.round(adj(run)), freshPace: Math.round(1000 / (base * (run.avghr as number))), cost, n: near.length };
+}
+
+async function runAnalysis(env: Env) {
+  const today = brtToday(), from = addDays(today, -365);
+  await heatFill(env, addDays(today, -180), today).catch(() => 0);
+  const [{ results: runs }, { results: bikes }, { results: met }, { results: th }] = await Promise.all([
+    env.DB.prepare("SELECT id, date, time, type, min, km, avghr FROM activities WHERE sport = 'corrida' AND date BETWEEN ?1 AND ?2 AND min >= 10 AND km > 0 ORDER BY date").bind(from, today).all<RunRow>(),
+    env.DB.prepare("SELECT date, time, min FROM activities WHERE sport = 'bike' AND date BETWEEN ?1 AND ?2 AND min >= 20").bind(from, today).all<{ date: string; time: string | null; min: number }>(),
+    env.DB.prepare('SELECT m.*, a.date, a.sport, a.min amin, a.type FROM act_metrics m JOIN activities a ON a.id = m.id WHERE a.date BETWEEN ?1 AND ?2').bind(from, today).all<Record<string, any>>(),
+    env.DB.prepare('SELECT * FROM thresholds ORDER BY date DESC LIMIT 20').all<Record<string, any>>(),
+  ]);
+  const heat = new Map(met.filter((m) => m.heat_pct != null).map((m) => [m.id as string, m.heat_pct as number]));
+  const isBrick = (r: RunRow) => bikes.some((b) => b.date === r.date && b.time && r.time && Math.abs(toSec(r.time)! - (toSec(b.time)! + b.min * 60)) <= 20 * 60);
+  const fresh = runs.filter((r) => !isBrick(r) && !INDOOR.test(r.type ?? '')).map((r) => ({ ...r, pct: heat.get(r.id) ?? null }));
+  const bricks = runs.map((r) => { const b = brickOf(r, bikes, fresh, heat); return b ? { id: r.id, date: r.date, ...b } : null; }).filter(Boolean);
+  const heatRuns = runs.filter((r) => heat.has(r.id) && r.date >= addDays(today, -180)).map((r) => { const m = met.find((x) => x.id === r.id)!, p = (r.min * 60) / r.km;
+    return { id: r.id, date: r.date, km: Math.round(r.km * 10) / 10, hr: r.avghr, pace: Math.round(p), adj: Math.round(heatAdjPace(p, m.heat_pct)), pct: m.heat_pct, temp: m.temp, dew: m.dew }; });
+  const hrr = met.filter((m) => m.hrr60 != null && m.hrr_n > 0).map((m) => ({ id: m.id, date: m.date, sport: m.sport, drop: m.hrr60, n: m.hrr_n })).sort((a, b) => a.date.localeCompare(b.date));
+  const dur = met.filter((m) => m.decoup != null).map((m) => ({ id: m.id, date: m.date, sport: m.sport, decoup: m.decoup, hrA: m.dur_hra, hrB: m.dur_hrb, min: m.dur_min, indoor: INDOOR.test(m.type ?? '') })).sort((a, b) => a.date.localeCompare(b.date));
+  const { n: pending } = (await env.DB.prepare(`SELECT COUNT(*) n FROM activities a LEFT JOIN act_metrics m ON m.id = a.id WHERE a.sport IN ('corrida','bike') AND a.date >= ?1 AND a.min >= 20 AND (m.fit_at IS NULL) AND a.id GLOB '[0-9]*'`).bind(from).first<{ n: number }>())!;
+  return { bricks, heat: heatRuns, hrr, durability: dur, thresholds: th, pending };
 }
 
 // --- experimentos (01/12) ---
@@ -669,6 +751,22 @@ async function coachReport(env: Env, req: Request) {
       L.push(`- **Dor (7 dias):** ${P.map((x: any) => `${x.date.slice(8)}/${x.date.slice(5, 7)} ${x.kind === 'estranha' ? 'estranha' : 'muscular'}${x.sport ? ` (${SP[x.sport]})` : ''}${x.level === 2 ? ', forte' : ', leve'}`).join('; ')}${strange.length ? `. Dor estranha marcada em ${strange.length} ${strange.length === 1 ? 'dia' : 'dias'}${strange.some((x: any) => x.date === today) ? ', inclusive hoje' : ''}.` : ''}`);
     } else L.push('- **Dor (7 dias):** nenhuma marcada.');
   }
+  // carbo dos treinos (01/12): plano de hoje/amanhã e se cumpriu nos últimos 7 dias
+  {
+    const fl = (await env.DB.prepare('SELECT date, done, planned_g FROM fuel_log WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(today, -6), today).all<{ date: string; done: string; planned_g: number | null }>()).results;
+    const tf = (d.planned ?? []).filter((p: any) => p.fuel).map((p: any) => `${p.titulo ?? p.label} ${p.fuel.gph} g/h (${p.fuel.total} g)`);
+    if (tf.length || fl.length) L.push(`- **Carbo dos treinos:** ${tf.length ? `hoje ${tf.join('; ')}` : 'hoje sem sessão longa'}${fl.length ? `; últimos 7 dias: ${fl.map((x) => `${x.date.slice(8)}/${x.date.slice(5, 7)} ${x.done === 'sim' ? 'cumpriu' : x.done === 'menos' ? 'menos que o plano' : 'não comeu'}`).join(', ')}` : ''}`);
+  }
+  // análises: limiar, depois da bike, durabilidade (01/12)
+  try {
+    const ra = await runAnalysis(env);
+    const thr = ['corrida', 'bike'].map((sp) => ra.thresholds.find((t: any) => t.sport === sp)).filter(Boolean) as any[];
+    if (thr.length) L.push(`- **Limiar:** ${thr.map((t) => `${t.sport === 'corrida' ? 'corrida' : 'bike'} FC ${t.lthr}${t.pace ? `, ${Math.floor(t.pace / 60)}:${String(Math.round(t.pace % 60)).padStart(2, '0')}/km` : ''} (teste de ${t.date})`).join('; ')}`);
+    const bk = ra.bricks.slice(-3) as any[];
+    if (bk.length) L.push(`- **Corrida depois da bike (últimas):** ${bk.map((b) => `${b.date.slice(8)}/${b.date.slice(5, 7)} ${b.cost > 0 ? '+' : ''}${fx(b.cost, 1)}% de eficiência vs descansado`).join('; ')}`);
+    const du = ra.durability.slice(-3) as any[];
+    if (du.length) L.push(`- **Durabilidade (treinos ≥ 90 min):** ${du.map((v) => `${v.date.slice(8)}/${v.date.slice(5, 7)} ${v.sport} FC ${v.hrA}→${v.hrB}, eficiência ${v.decoup > 0 ? '−' : '+'}${fx(Math.abs(v.decoup), 1)}%`).join('; ')}`);
+  } catch { /* sem análises */ }
   const rv = await getSetting<{ last: string }>(env, 'coach_review');
   L.push(`- **Revisão de 3 dias:** ${rv?.last ? `última em ${rv.last}${daysBetween(rv.last, today) >= 3 ? ' — está na hora de revisar' : `; próxima em ${addDays(rv.last, 3)}`}` : 'ainda não feita — está na hora de revisar'}`);
   if (d.experiment) L.push(`- **Experimento em andamento:** ${d.experiment.mode === 'evitar' ? 'evitar' : 'fazer'} "${d.experiment.label}", dia ${d.experiment.day} de ${d.experiment.days} (não mudar a rotina de treino por causa dele)`);
@@ -930,6 +1028,7 @@ const normSport = (m: string): Sport => {
 };
 
 async function weekPayload(env: Env, req: Request, offset: number) {
+  const fuelUnits = (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT;
   const today = brtToday();
   const monday = addDays(mondayOf(today), -7 * offset), sunday = addDays(monday, 6);
   const { results: acts } = await env.DB.prepare(
@@ -968,7 +1067,7 @@ async function weekPayload(env: Env, req: Request, offset: number) {
       let status: 'feito' | 'parcial' | 'nao_feito' | 'previsto';
       if (hit) { hit.matched = true; status = !p.minutos || (hit.min ?? 0) >= p.minutos * 0.8 ? 'feito' : 'parcial'; }
       else status = date < today ? 'nao_feito' : 'previsto';
-      return { ...p, sport, label: SPORT_LABEL[sport], status, activityId: hit?.id ?? null, plannedStrain: ps, plannedStrainSrc: est.src, doneStrain: hit?.strain ?? null };
+      return { ...p, sport, label: SPORT_LABEL[sport], status, activityId: hit?.id ?? null, plannedStrain: ps, plannedStrainSrc: est.src, doneStrain: hit?.strain ?? null, fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fuelUnits) };
     });
     const rec = recBy.get(date) ?? null, recNext = recBy.get(addDays(date, 1)) ?? null;
     days.push({ date, isToday: date === today, future: date > today, rec, recNext, planned, executed: ex });
@@ -1230,15 +1329,17 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     const t = addDays(date, 1), pl = await readPlan(env, req, mondayOf(t));
     if (!pl) return null;
     const rates = await strainRates(env, date);
-    return { date: t, sessions: (pl.dias?.[t] ?? []).map((p) => { const sp = normSport(p.modalidade); return { label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: plannedStrainEst(p, rates).v }; }) };
+    const fu = (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT;
+    return { date: t, sessions: (pl.dias?.[t] ?? []).map((p) => { const sp = normSport(p.modalidade); return { fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fu), label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: plannedStrainEst(p, rates).v }; }) };
   })() : null;
   let hasWeekPlan = false;
   const planned = await (async () => {
-    if (!req) return [] as { label: string; sport: Sport; titulo: string | null; minutos: number | null; zona: string | null; chave: boolean; strain: number | null; strainSrc: string | null }[];
+    if (!req) return [] as { fuel?: ReturnType<typeof fuelPlan>; label: string; sport: Sport; titulo: string | null; minutos: number | null; zona: string | null; chave: boolean; strain: number | null; strainSrc: string | null }[];
     const plan = await readPlan(env, req, mondayOf(date));
     hasWeekPlan = !!plan?.dias;
     const rates = await strainRates(env, date);
-    return (plan?.dias?.[date] ?? []).map((p) => { const sp = normSport(p.modalidade); const e = plannedStrainEst(p, rates); return { label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: e.v, strainSrc: e.src }; });
+    const fu = (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT;
+    return (plan?.dias?.[date] ?? []).map((p) => { const sp = normSport(p.modalidade); const e = plannedStrainEst(p, rates); return { fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fu), label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: e.v, strainSrc: e.src }; });
   })();
   const verdict7 = await (async () => {
     const { results: zr } = await env.DB.prepare('SELECT date, z_hrv, z_rhr, z_sleep, z_resp, z_stress FROM rec_daily WHERE date BETWEEN ?1 AND ?2 ORDER BY date')
@@ -1437,8 +1538,29 @@ async function activityPayload(env: Env, id: string, req?: Request) {
     const p = (pl?.dias?.[a.date] ?? []).find((x) => normSport(x.modalidade) === a.sport);
     if (!p) return null;
     const rates = await strainRates(env, a.date);
-    return { titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, detalhe: p.detalhe ?? null, strain: plannedStrainEst(p, rates).v };
+    const idx = (pl?.dias?.[a.date] ?? []).indexOf(p);
+    const fu = (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT;
+    return { titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, detalhe: p.detalhe ?? null, blocos: p.blocos ?? null, nota: p.nota ?? null, strain: plannedStrainEst(p, rates).v, idx, fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fu) };
   })() : null;
+  // análises de 01/12: clima (corrida na rua), métricas do arquivo, corrida depois da bike, candidato a teste de limiar
+  if (a.sport === 'corrida' && !INDOOR.test(a.type ?? '')) await heatFill(env, a.date, a.date).catch(() => 0);
+  const met = await env.DB.prepare('SELECT * FROM act_metrics WHERE id = ?1').bind(id).first<Record<string, any>>();
+  const brick = a.sport === 'corrida' ? await (async () => {
+    const [{ results: bk }, { results: fr }, { results: hm }] = await Promise.all([
+      env.DB.prepare("SELECT date, time, min FROM activities WHERE sport = 'bike' AND date = ?1").bind(a.date).all<{ date: string; time: string | null; min: number }>(),
+      env.DB.prepare("SELECT id, date, time, type, min, km, avghr FROM activities WHERE sport = 'corrida' AND date BETWEEN ?1 AND ?2 AND min >= 10 AND km > 0").bind(addDays(a.date, -120), addDays(a.date, -1)).all<RunRow>(),
+      env.DB.prepare("SELECT m.id, m.heat_pct FROM act_metrics m JOIN activities x ON x.id = m.id WHERE x.sport = 'corrida' AND x.date BETWEEN ?1 AND ?2 AND m.heat_pct IS NOT NULL").bind(addDays(a.date, -120), a.date).all<{ id: string; heat_pct: number }>(),
+    ]);
+    if (!bk.length) return null;
+    const { results: bkAll } = await env.DB.prepare("SELECT date, time, min FROM activities WHERE sport = 'bike' AND date BETWEEN ?1 AND ?2").bind(addDays(a.date, -120), a.date).all<{ date: string; time: string | null; min: number }>();
+    const isB = (r: RunRow) => bkAll.some((b) => b.date === r.date && b.time && r.time && Math.abs(toSec(r.time)! - (toSec(b.time)! + b.min * 60)) <= 20 * 60);
+    const heat = new Map(hm.map((h) => [h.id, h.heat_pct]));
+    return brickOf(a as RunRow, bk, fr.filter((r) => !isB(r) && !INDOOR.test(r.type ?? '')).map((r) => ({ ...r, pct: heat.get(r.id) ?? null })), heat);
+  })() : null;
+  const txt = `${plan?.titulo ?? ''} ${plan?.detalhe ?? ''} ${JSON.stringify(plan?.blocos ?? '')} ${a.s_name ?? a.name ?? ''}`;
+  const testCandidate = (a.sport === 'corrida' || a.sport === 'bike') && (a.min ?? 0) >= 30 && (a.min ?? 0) <= 90 && /teste|limiar|threshold|\btest\b|\btt\b/i.test(txt);
+  const thr = await env.DB.prepare('SELECT * FROM thresholds WHERE sport = ?1 ORDER BY date DESC LIMIT 1').bind(a.sport).first<Record<string, any>>();
+  const fuelDone = plan?.fuel ? await env.DB.prepare('SELECT done FROM fuel_log WHERE date = ?1 AND idx = ?2').bind(a.date, plan.idx).first<{ done: string }>() : null;
   const z = [a.z1, a.z2, a.z3, a.z4, a.z5];
   const has = z.some((v) => v != null), inZ = z.reduce((x: number, v: number | null) => x + (v ?? 0), 0);
   const active = a.kcal != null ? (a.kcal_bmr != null ? a.kcal - a.kcal_bmr : a.kcal) : null;
@@ -1462,6 +1584,8 @@ async function activityPayload(env: Env, id: string, req?: Request) {
     form: ln.formPct, formZone: ln.zone && { key: ln.zone.key, label: ln.zone.label },
     garminLoad: a.load == null ? null : Math.round(a.load), teLabel: a.te_label ?? null,
     fitness: ln.fitness, plan,
+    metrics: met ? { hrr60: met.hrr60, hrrN: met.hrr_n, decoup: met.decoup, hrA: met.dur_hra, hrB: met.dur_hrb, temp: met.temp, dew: met.dew, heatPct: met.heat_pct, analyzed: !!met.fit_at } : null,
+    brick, testCandidate, threshold: thr ?? null, fuelDone: fuelDone?.done ?? null,
   };
 }
 
@@ -1824,7 +1948,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-01g'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-01h'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -1903,6 +2027,44 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/today' && req.method === 'GET') {
       const d = url.searchParams.get('date');
       return json(await todayPayload(env, isDate(d) ? d : brtToday(), req));
+    }
+    if (url.pathname === '/api/run-analysis' && req.method === 'GET') return json(await runAnalysis(env));
+    if (url.pathname === '/api/act-metrics/pending' && req.method === 'GET') {
+      const lim = Math.max(1, Math.min(400, Number(url.searchParams.get('limit')) || 5));
+      const { results } = await env.DB.prepare(`SELECT a.id, a.sport, a.min FROM activities a LEFT JOIN act_metrics m ON m.id = a.id WHERE a.sport IN ('corrida','bike') AND a.date >= ?1 AND a.min >= 20 AND (m.fit_at IS NULL) AND a.id GLOB '[0-9]*' ORDER BY a.date DESC, a.time DESC LIMIT ?2`).bind(addDays(brtToday(), -365), lim).all<{ id: string; sport: string; min: number }>();
+      return json({ items: results });
+    }
+    if (url.pathname === '/api/act-metrics' && req.method === 'POST') {
+      const b = await req.json<Record<string, any>>().catch(() => ({} as Record<string, any>));
+      if (!b.id) return json({ error: 'sem_id' }, 400);
+      const n = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : null);
+      const prev = await env.DB.prepare('SELECT lat, lon FROM act_metrics WHERE id = ?1').bind(String(b.id)).first<{ lat: number | null; lon: number | null }>();
+      const moved = n(b.lat) != null && (prev?.lat == null || Math.abs((prev.lat ?? 0) - b.lat) > 0.3 || Math.abs((prev.lon ?? 0) - b.lon) > 0.3);
+      await env.DB.prepare(`INSERT INTO act_metrics (id, hrr60, hrr_n, decoup, dur_hra, dur_hrb, dur_min, lat, lon, fit_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, datetime('now'))
+        ON CONFLICT(id) DO UPDATE SET hrr60 = excluded.hrr60, hrr_n = excluded.hrr_n, decoup = excluded.decoup, dur_hra = excluded.dur_hra, dur_hrb = excluded.dur_hrb, dur_min = excluded.dur_min,
+        lat = COALESCE(excluded.lat, act_metrics.lat), lon = COALESCE(excluded.lon, act_metrics.lon), fit_at = excluded.fit_at${moved ? ', heat_at = NULL' : ''}`)
+        .bind(String(b.id), n(b.hrr60), n(b.hrr_n) ?? 0, n(b.decoup), n(b.hrA), n(b.hrB), n(b.min), n(b.lat), n(b.lon)).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === '/api/threshold' && req.method === 'POST') {
+      const b = await req.json<Record<string, any>>().catch(() => ({} as Record<string, any>));
+      if (!isDate(b.date ?? null) || !['corrida', 'bike'].includes(b.sport) || !(b.lthr > 100 && b.lthr < 220)) return json({ error: 'dados_invalidos' }, 400);
+      if (b.remove) await env.DB.prepare('DELETE FROM thresholds WHERE date = ?1 AND sport = ?2').bind(b.date, b.sport).run();
+      else await env.DB.prepare('INSERT OR REPLACE INTO thresholds (date, sport, lthr, pace, kmh, act_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6)').bind(b.date, b.sport, Math.round(b.lthr), b.pace ?? null, b.kmh ?? null, b.id ?? null).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === '/api/fuel' && req.method === 'POST') {
+      const b = await req.json<{ date?: string; idx?: number; done?: string | null; planned?: number }>().catch(() => ({} as any));
+      if (!isDate(b.date ?? null)) return json({ error: 'data' }, 400);
+      if (!b.done) await env.DB.prepare('DELETE FROM fuel_log WHERE date = ?1 AND idx = ?2').bind(b.date, Number(b.idx) || 0).run();
+      else if (['sim', 'menos', 'nao'].includes(b.done)) await env.DB.prepare('INSERT OR REPLACE INTO fuel_log (date, idx, planned_g, done) VALUES (?1, ?2, ?3, ?4)').bind(b.date, Number(b.idx) || 0, Number(b.planned) || null, b.done).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === '/api/fuel-units' && req.method === 'POST') {
+      const b = await req.json<{ gel?: number; garrafa?: number }>().catch(() => ({} as any));
+      const g = Math.max(0, Math.min(100, Math.round(Number(b.gel) || 0))), gr = Math.max(0, Math.min(150, Math.round(Number(b.garrafa) || 0)));
+      await setSetting(env, 'fuel_units', { gel: g, garrafa: gr });
+      return json({ ok: true });
     }
     if (url.pathname === '/api/coach-review' && req.method === 'POST') { await setSetting(env, 'coach_review', { last: brtToday() }); return json({ ok: true }); }
     if (url.pathname === '/api/pain' && req.method === 'POST') {
@@ -2567,6 +2729,8 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
     protein: last ? { perKg: intake?.p != null ? Math.round((intake.p / last.kg) * 10) / 10 : null, ref: Math.round(last.kg * 1.6) } : null,
     week, weekAvg: full.length >= 3 ? Math.round(full.reduce((a, x) => a + (x.bal as number), 0) / full.length) : null, weekDays: full.length,
     weight: { last, change4w: last && ago28 ? Math.round((last.kg - ago28.kg) * 10) / 10 : null, series, feel: feelLast },
+    fuel: { units: (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT,
+      log: (await env.DB.prepare('SELECT date, idx, planned_g, done FROM fuel_log WHERE date BETWEEN ?1 AND ?2 ORDER BY date DESC').bind(addDays(date, -27), date).all<{ date: string; idx: number; planned_g: number | null; done: string }>()).results },
   };
 }
 

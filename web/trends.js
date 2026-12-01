@@ -1,6 +1,7 @@
 // Aba Tendências: períodos de calendário (semana seg–dom, mês, 3 e 6 meses, 1 ano) com navegação.
 import { fmtDay, lineChart, nf } from './charts.js';
 import { projHtml, heatHtml } from './race.js';
+import { thrSec, brickSec, duraSec, hrrSec, heatSec as heatRunSec } from './evo_run.js';
 import { ICON, cardHead, readyColor, heroRing, animateRings, readyStops, countUp, fs21, s21 } from './ui.js';
 
 const UNITS = [['semana', 'Semana'], ['mes', 'Mês'], ['3m', '3 meses'], ['6m', '6 meses'], ['ano', '1 ano']];
@@ -187,10 +188,15 @@ export async function renderEvolution(box, api) {
     ${C('zones', 'flame', 'Zonas de treino', '#86c3f2')}
     ${C('scat', 'ring', 'Strain × Prontidão', '#b3a7e6')}
     ${G('cap', 'Capacidade')}
-    ${C('fage', 'run', 'VO2máx e idade fitness', 'var(--pred)')}`;
+    ${C('fage', 'run', 'VO2máx e idade fitness', 'var(--pred)')}
+    ${C('thr', 'heart', 'Limiar', 'var(--hrv)')}
+    ${C('brick', 'bike', 'Corrida depois da bike', 'var(--run)')}
+    ${C('dura', 'route', 'Durabilidade', 'var(--bike)')}
+    ${C('hrr', 'pulse', 'Recuperação da FC', 'var(--hrv)')}
+    ${C('rheat', 'flame', 'Pace corrigido pelo calor', '#ff8a5c')}`;
   box.querySelectorAll('[data-j]').forEach((b) => b.addEventListener('click', () => box.querySelector(`#${b.dataset.j}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
   // cada cartão carrega quando chega perto da tela (17/11); os que aparecem juntos saem numa chamada só
-  lazyLoad(box, { sw: strainWeeks, evo: evolve, scat: scatterSec, zones: zonesSec, vol: volSummary, focus: focusSec, fage: fageSec }, api);
+  lazyLoad(box, { sw: strainWeeks, evo: evolve, scat: scatterSec, zones: zonesSec, vol: volSummary, focus: focusSec, fage: fageSec, thr: thrSec, brick: brickSec, dura: duraSec, hrr: hrrSec, rheat: heatRunSec }, api);
 }
 
 // Volume (17/11): só o resumo — esta semana, a anterior, média de 4 semanas e 8 barrinhas; o detalhe fica no Progresso

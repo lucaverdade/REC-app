@@ -111,9 +111,13 @@ function draw(screen, api, d, isToday) {
       </form>
       <p class="note">Pese de manhã, em jejum, a cada 2–4 dias. Pesagens da balança Garmin (ou do Garmin Connect) entram sozinhas; o peso digitado aqui vale sobre o da Garmin no mesmo dia. A linha é a média de 7 dias, que tira a variação de água.</p>
     </section>
+    ${fuelCard(n)}
     <section class="card" id="nu-dr">${cardHead('pulse', 'Déficit × REC do dia seguinte', { color: C_IN })}<p class="empty">Carregando…</p></section>`;
   animateRings(box); countUp(box);
   deficitRecSec(box.querySelector('#nu-dr'), api);
+  box.querySelector('.fu-units')?.addEventListener('change', async (e) => {
+    const f = e.currentTarget; try { await api('/api/fuel-units', { method: 'POST', body: JSON.stringify({ gel: Number(f.gel.value), garrafa: Number(f.garrafa.value) }) }); f.querySelector('.fu-ok').textContent = 'Salvo.'; } catch { f.querySelector('.fu-ok').textContent = 'Não salvou.'; }
+  });
 
   // objetivo do dia: déficit, manter ou superávit (guardado no servidor)
   const setGoal = async (mode, delta) => { try { await api('/api/nutrition/goal', { method: 'POST', body: JSON.stringify({ mode, delta }) }); renderNutrition(screen, api, d.date); } catch {} };
@@ -219,4 +223,15 @@ async function deficitRecSec(sec, api) {
     <ul class="dr-g">${d.groups.map((g) => `<li><span>${g.label}<small>${g.n} ${g.n === 1 ? 'dia' : 'dias'}</small></span>
       <i><u style="width:${g.rec == null ? 0 : Math.max(4, ((g.rec - lo) / Math.max(1, max - lo)) * 100)}%"></u></i><b>${g.n >= 3 && g.rec != null ? `REC ${Math.round(g.rec)}` : '–'}</b></li>`).join('')}</ul>
     <p class="note">REC médio na manhã seguinte, por saldo do dia (${d.n} dias). Relação saldo × REC: ${String(d.rho).replace('.', ',')} (1 = andam juntos; 0 = nada). Grupo com menos de 3 dias fica sem número.</p>`;
+}
+
+// carbo dos treinos (01/12): unidades (gramas do seu gel e da sua garrafa) e se cumpriu nas últimas 4 semanas
+function fuelCard(n) {
+  const F = n.fuel; if (!F) return '';
+  const L = F.log ?? [], c = (k) => L.filter((x) => x.done === k).length;
+  return `<section class="card">${cardHead('flame', 'Carbo dos treinos', { color: C_IN })}
+    <p class="note">Treino planejado com mais de 75 min ganha a conta de carbo: 45 g/h até 2 h leve, 60 g/h mais longo ou intenso, 75 g/h acima de 3 h. Aparece no treino do dia e de amanhã; depois do treino, marque se cumpriu na tela do treino.</p>
+    <form class="fu-units"><label>Seu gel<input name="gel" type="number" inputmode="numeric" min="0" max="100" value="${F.units.gel}"> g</label><label>Sua garrafa<input name="garrafa" type="number" inputmode="numeric" min="0" max="150" value="${F.units.garrafa}"> g</label><span class="fu-ok" aria-live="polite"></span></form>
+    ${L.length ? `<p class="fu-sum">Últimas 4 semanas: <b>${c('sim')}</b> cumpridos · <b>${c('menos')}</b> com menos · <b>${c('nao')}</b> sem comer</p>` : ''}
+  </section>`;
 }

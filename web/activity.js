@@ -1,6 +1,7 @@
 // Detalhe de um treino: números, para que serviu (efeito de treino da Garmin + zonas), carga e efeito no REC.
 import { allStats } from './share.js';
 import { cardHead, countUp, fs21, s21, s21Band } from './ui.js';
+import { activityAnalysisHtml, bindActivityAnalysis } from './analyze.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = (v, d = 0) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -90,6 +91,8 @@ export async function renderActivity(screen, api, id) {
       ${a.plan ? `<p class="ad-note">Plano: ${esc(a.plan.titulo ?? '')}${a.plan.minutos ? `, ${a.plan.minutos} min` : ''}${a.plan.zona ? ` ${esc(a.plan.zona)}` : ''}${a.plan.strain != null && a.strain != null ? ` · Strain previsto ${fs21(a.plan.strain)}, feito ${fs21(a.strain)} (carga ${Math.round((a.strain / a.plan.strain) * 100)}% da prevista)` : ''}.</p>` : ''}
     </section>
 
+    ${activityAnalysisHtml(a)}
+
     <section class="card">
       ${cardHead('stopwatch', 'Números', { color: 'var(--text-2)' })}
       <div class="ad-grid">${stats.map((s) => `<div><span>${esc(s.k)}</span><b>${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b></div>`).join('')}</div>
@@ -112,5 +115,6 @@ export async function renderActivity(screen, api, id) {
 
     <a class="btn ghost ad-share" href="#card/${encodeURIComponent(a.id)}">Cartão para compartilhar</a>`;
   countUp(screen);
+  bindActivityAnalysis(screen, api, a, () => { if (location.hash.includes(encodeURIComponent(a.id)) || location.hash.includes(a.id)) renderActivity(screen, api, id); });
   screen.querySelector('[data-back]').addEventListener('click', (e) => { e.preventDefault(); if (history.length > 1) history.back(); else location.hash = '#hoje'; });
 }
