@@ -1,15 +1,18 @@
 {
   "semana": "2026-12-21",
   "fase": "Base, semana 2 de 12 (18 km), viagem",
-  "notas": "Semana inteira fora de casa: só corrida e academia, sem natação e sem bike. A corrida não sobe para compensar o que se perde. O circuito de terça e as forças dependem do que a academia tiver: o Luca confirma na chegada (19/12) e o chat ajusta os dias. Volta sábado 26/12. Regras: FC de repouso >42 ou HRV <95 tira a corrida do dia; dor ≥3 de 10 vira corrida fácil; dor ≥5, aguda, no osso ou à noite para tudo. Calor e viagem: hidrate, durma bem, corra de manhã cedo ou à noite.",
+  "notas": "Viagem: só corrida e academia, sem natação e sem bike; a corrida não sobe para compensar. O circuito de terça e as forças dependem da academia: o Luca confirma na chegada (19/12) e o chat ajusta os dias. Volta sábado 26/12. Mesmas regras de FC de repouso, HRV e dor da semana anterior. No calor, corra cedo ou à noite e hidrate.",
   "dias": {
     "2026-12-21": [
       {
         "modalidade": "corrida",
-        "titulo": "Corrida fácil (pode ser na esteira)",
+        "titulo": "Corrida fácil",
         "minutos": 25,
         "zona": "Z1–Z2",
-        "detalhe": "De manhã. Grama, terra ou esteira a 1%. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sai se FC de repouso >42 ou HRV <95.",
+        "blocos": [
+          "25' 6:20–6:50/km"
+        ],
+        "nota": "RPE 3–4 manda; FC só freio (145).",
         "chave": false
       },
       {
@@ -17,17 +20,30 @@
         "titulo": "Força pesada de perna",
         "minutos": 40,
         "zona": null,
-        "detalhe": "À noite. Com barra ou leg press; sem isso, agachamento com halteres, avanço e panturrilha unipodal. 8 min aquec.; 27 min: agachamento ou leg press 3×5 RPE 7, stiff 3×5, avanço ou step-up 3×6 por perna, panturrilha unipodal em pé e sentada 3×8 (3 s para subir, 3 s para descer), quadril lateral 2×12; 5 min solta. Guia: carga e esforço (RPE 7, deixa 2 repetições no tanque, sem falha).",
+        "blocos": [
+          "8' aquec.",
+          "Agachamento ou leg press 3×5 RPE 7",
+          "Stiff 3×5",
+          "Avanço ou step-up 3×6/perna",
+          "Panturrilha unipodal em pé e sentada 3×8 (3 s sobe, 3 s desce)",
+          "Quadril lateral 2×12",
+          "5' solta"
+        ],
+        "nota": "À noite; sem barra ou leg press, agachamento com halteres, avanço e panturrilha unipodal.",
         "chave": false
       }
     ],
     "2026-12-22": [
       {
         "modalidade": "hyrox",
-        "titulo": "Circuito funcional (Hyrox de viagem)",
+        "titulo": "Circuito funcional",
         "minutos": 40,
         "zona": "Z3",
-        "detalhe": "Remo, ski ou sled, se a academia tiver; senão kettlebell e halteres. Sem correr. Guia: esforço (RPE até 6).",
+        "blocos": [
+          "40' circuito, RPE ≤6",
+          "Remo, ski ou sled se houver; senão kettlebell e halteres",
+          "Sem correr"
+        ],
         "chave": false
       }
     ],
@@ -37,17 +53,25 @@
         "titulo": "Corrida fácil",
         "minutos": 25,
         "zona": "Z1–Z2",
-        "detalhe": "Grama, terra ou esteira a 1%. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sai se FC de repouso >42 ou HRV <95.",
+        "blocos": [
+          "25' 6:20–6:50/km"
+        ],
+        "nota": "RPE 3–4 manda; FC só freio (145).",
         "chave": false
       }
     ],
     "2026-12-24": [
       {
         "modalidade": "academia",
-        "titulo": "Força leve de panturrilha e quadril",
+        "titulo": "Força leve",
         "minutos": 25,
         "zona": null,
-        "detalhe": "Panturrilha unipodal 3×10 lenta, quadril lateral 2×12, core 2×30 s, equilíbrio unipodal 2×30 s por perna. Guia: esforço (RPE até 5), sem dor no dia seguinte.",
+        "blocos": [
+          "Panturrilha unipodal 3×10 lenta",
+          "Quadril lateral 2×12",
+          "Core 2×30\"",
+          "Equilíbrio unipodal 2×30\"/perna"
+        ],
         "chave": false
       }
     ],
@@ -57,17 +81,23 @@
         "titulo": "Corrida curta",
         "minutos": 20,
         "zona": "Z1–Z2",
-        "detalhe": "Grama, terra ou esteira a 1%. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145.",
+        "blocos": [
+          "20' 6:20–6:50/km"
+        ],
+        "nota": "RPE 3–4 manda; FC só freio (145).",
         "chave": false
       }
     ],
     "2026-12-27": [
       {
         "modalidade": "corrida",
-        "titulo": "Longo (48 min)",
+        "titulo": "Longo 48'",
         "minutos": 48,
         "zona": "Z1–Z2",
-        "detalhe": "Piso macio e plano. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sem strides. Depois da viagem: se dormiu mal ou a perna estiver pesada, corta para 40 min. Para se houver dor aguda na canela ou na panturrilha.",
+        "blocos": [
+          "48' 6:20–6:50/km"
+        ],
+        "nota": "RPE 3–4 manda; FC só freio (145). Piso macio e plano; com sono ruim ou perna pesada, corta para 40'.",
         "chave": true
       }
     ]

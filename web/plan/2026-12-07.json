@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-07",
   "fase": "Retorno à corrida (R2)",
-  "notas": "Três corridas fáceis de 20–25 min, sem intensidade, em grama, terra ou esteira a 1%. Só corre se FC de repouso ≤42 e HRV ≥95 nos 3 dias anteriores; se não, o dia vira bike solta de 40 min e o R2 desliza. Dor ≥3 de 10 vira corrida-caminhada ou caminhada; dor aguda, no osso ou à noite para tudo. Hyrox e força pesada ainda fora; entram na semana seguinte. Viagem de 19 a 26/12: só corrida e academia.",
+  "notas": "Retorno: 3 corridas fáceis de 20–25' em grama, terra ou esteira a 1%, sem intensidade. Só corre com FC de repouso ≤42 e HRV ≥95 nos 3 dias anteriores; senão o dia vira bike solta de 40' e o R2 desliza. Dor ≥3/10 vira corrida-caminhada ou caminhada; dor aguda, no osso ou à noite para tudo. Hyrox e força pesada entram na semana seguinte. Viagem de 19 a 26/12: só corrida e academia.",
   "dias": {
     "2026-12-07": [
       {
@@ -9,17 +9,27 @@
         "titulo": "Força leve de retorno",
         "minutos": 30,
         "zona": null,
-        "detalhe": "Técnica, com carga leve: agachamento 2×8 RPE 5, stiff 2×8 leve, avanço 2×8 por perna, panturrilha unipodal 2×10 lenta (3 s para subir, 3 s para descer), quadril lateral 2×12. Guia: esforço (RPE até 5), sem falha e sem dor no dia seguinte.",
+        "blocos": [
+          "Agachamento 2×8 RPE 5",
+          "Stiff 2×8 leve",
+          "Avanço 2×8/perna",
+          "Panturrilha unipodal 2×10 lenta (3 s sobe, 3 s desce)",
+          "Quadril lateral 2×12"
+        ],
+        "nota": "Sem falha.",
         "chave": false
       }
     ],
     "2026-12-08": [
       {
         "modalidade": "corrida",
-        "titulo": "Corrida fácil (pode ser na esteira)",
+        "titulo": "Corrida fácil",
         "minutos": 20,
         "zona": "Z1–Z2",
-        "detalhe": "Grama, terra ou esteira a 1%. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sai se FC de repouso >42 ou HRV <95.",
+        "blocos": [
+          "20' 6:20–6:50/km"
+        ],
+        "nota": "RPE 3–4 manda; FC só freio (145).",
         "chave": false
       }
     ],
@@ -29,7 +39,11 @@
         "titulo": "Bike aeróbica",
         "minutos": 45,
         "zona": "Z1–Z2",
-        "detalhe": "10 min Z1 (FC abaixo de 131); 25 min Z2 (FC 135–147, RPE 4–5); 10 min Z1. Guia: FC como principal.",
+        "blocos": [
+          "10' Z1 (FC <131)",
+          "25' Z2 (FC 135–147, RPE 4–5)",
+          "10' Z1"
+        ],
         "chave": false
       }
     ],
@@ -39,7 +53,10 @@
         "titulo": "Corrida fácil",
         "minutos": 25,
         "zona": "Z1–Z2",
-        "detalhe": "Grama, terra ou esteira a 1%. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sai se FC de repouso >42 ou HRV <95.",
+        "blocos": [
+          "25' 6:20–6:50/km"
+        ],
+        "nota": "RPE 3–4 manda; FC só freio (145).",
         "chave": false
       }
     ],
@@ -49,27 +66,36 @@
         "titulo": "Natação solta",
         "minutos": 30,
         "zona": "Z1",
-        "detalhe": "Guia: esforço (RPE 2–3); a FC só confirma.",
+        "blocos": [
+          "30' Z1 contínuo"
+        ],
         "chave": false
       }
     ],
     "2026-12-12": [
       {
         "modalidade": "corrida",
-        "titulo": "Corrida fácil em terra ou grama",
+        "titulo": "Corrida fácil",
         "minutos": 25,
         "zona": "Z1–Z2",
-        "detalhe": "Terra batida ou grama plana. Guia: esforço (RPE 3–4, conversa fácil) é o principal; ritmo 6:20–6:50/km só de referência; FC só freio, teto 145. Sai se FC de repouso >42 ou HRV <95.",
+        "blocos": [
+          "25' 6:20–6:50/km"
+        ],
+        "nota": "RPE 3–4 manda; FC só freio (145).",
         "chave": false
       }
     ],
     "2026-12-13": [
       {
         "modalidade": "bike",
-        "titulo": "Bike longa leve",
+        "titulo": "Bike Z1–Z2",
         "minutos": 60,
         "zona": "Z1–Z2",
-        "detalhe": "10 min Z1 (FC abaixo de 131); 40 min Z2 (FC 135–147, RPE 4–5); 10 min Z1. Guia: FC como principal.",
+        "blocos": [
+          "10' Z1 (FC <131)",
+          "40' Z2 (FC 135–147, RPE 4–5)",
+          "10' Z1"
+        ],
         "chave": false
       }
     ]
