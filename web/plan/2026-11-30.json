@@ -1,7 +1,7 @@
 {
   "semana": "2026-11-30",
   "fase": "Recuperação pós-Aracaju (R1)",
-  "notas": "R1, descanso depois do 70.3: sem corrida, Hyrox nem força pesada; natação e bike só soltas. Fim de semana fora (04–06/12): sexta só se der, sábado livre, domingo de manhã algo leve; com piscina no local, 20–30' Z1 no lugar da caminhada. A bike de quinta é o último treino antes da viagem. Domingo é a checagem do R2 (segunda 07/12): FC de repouso ≤42 e HRV ≥95 por 3 dias seguidos, caminhada de 30' sem dor, escada sem dor e 10 elevações de calcanhar por perna com dor ≤2/10; se falhar, o R1 estica 3–4 dias. Comer em manutenção e dormir bem, principalmente no sábado.",
+  "notas": "R1, descanso depois do 70.3: sem corrida, Hyrox nem força pesada; natação e bike só soltas. Quinta: bike indoor ou spinning (a bike ainda não voltou de Aracaju), no seu ritmo e fora da aula. Fim de semana fora (04–06/12): sexta caminhada só se der, sábado livre, domingo à noite 30' soltos opcionais. Checagem do R2 no domingo (5', em casa): 10 elevações de calcanhar por perna com dor ≤2/10 e escada sem dor; a caminhada de 30' sem dor vale a da própria viagem. Com FC de repouso ≤42 e HRV ≥95 nas manhãs de 04–06/12, a corrida volta na segunda 07/12; se falhar, o R1 estica 3–4 dias. Comer em manutenção e dormir bem, principalmente no sábado.",
   "dias": {
     "2026-12-02": [
       {
@@ -18,14 +18,14 @@
     "2026-12-03": [
       {
         "modalidade": "bike",
-        "titulo": "Bike solta",
+        "titulo": "Bike indoor solta",
         "minutos": 40,
         "zona": "Z1",
         "blocos": [
-          "40' Z1 (FC <131)"
+          "40' Z1 (indoor: FC <122, RPE 2–3)"
         ],
-        "chave": false,
-        "nota": "Recuperação ativa abaixo do LT1: leva sangue às pernas sem custo de recuperação depois do 70.3."
+        "nota": "Spinning no seu ritmo, fora da aula: recuperação ativa abaixo do LT1, sem custo depois do 70.3.",
+        "chave": false
       }
     ],
     "2026-12-04": [
@@ -42,12 +42,12 @@
     ],
     "2026-12-06": [
       {
-        "modalidade": "caminhada",
-        "titulo": "Caminhada leve",
-        "minutos": 35,
+        "modalidade": "bike",
+        "titulo": "Solto à noite (opcional)",
+        "minutos": 30,
         "zona": "Z1",
         "blocos": [
-          "35' Z1 caminhada"
+          "30' Z1 bike ou rolo (FC <122 no indoor)"
         ],
         "chave": false
       }
