@@ -1968,3 +1968,10 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .dr-g li i { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .dr-g li i u { display: block; height: 100%; background: var(--text-2); border-radius: 3px; }
 .dr-g li b { color: var(--text); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.sd-parts { margin: -4px 4px 14px; text-align: center; font-size: 13px; color: var(--text-2); line-height: 1.45; }
+.sd-parts b { color: var(--text); font-weight: 500; }
+.body-read ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.body-read li { font-size: 14px; line-height: 1.45; color: var(--text); padding-left: 12px; border-left: 2px solid var(--line); }
+.br-atencao li:first-child { border-left-color: #d98aa6; }
+.br-alerta li:first-child { border-left-color: #e2614f; }
+.br-ok li:first-child { border-left-color: #74e6ff; }

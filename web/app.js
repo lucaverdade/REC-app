@@ -169,7 +169,7 @@ async function fillWeekBits(d) {
   const tiles = screen.querySelectorAll('.tri .tile');
   const add = (i, html) => { const t = tiles[i]; if (t && html && !t.querySelector('.spk')) t.querySelector('b')?.insertAdjacentHTML('afterend', html); };
   add(0, spark(pts.map((x) => x?.sleep), 'var(--sleep)'));
-  add(1, spark(pts.map((x) => (x?.strain == null ? null : s21(x.strain))), 'var(--strain)'));
+  add(1, spark(pts.map((x) => (x?.strain == null ? null : s21(x.strainDay ?? x.strain))), 'var(--strain)'));
   add(2, spark(pts.map((x) => x?.rec), d.rec == null ? 'var(--text-3)' : readyColor(d.rec)));
 }
 
@@ -275,7 +275,7 @@ function strainRing(done, t) {
       <span class="${over > 1 ? 'st-hi' : ''}">${status}</span>
       ${t.plan != null ? `<small>Plano de hoje previa ${fs21(t.plan)}${t.planNote === 'acima' ? ', acima da meta' : t.planNote === 'abaixo' ? ', bem abaixo da meta' : ''}.</small>` : ''}
       <details class="st-why"><summary>Como a meta foi calculada</summary><ul>${why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
-        <p>A meta é quanto Strain cabe hoje sem pesar demais, olhando REC, semana e carga recente. Strain vai de 0 a 21: até 9 é leve, 10–13 moderado, 14–17 alto, 18–21 máximo. Cada ponto a mais custa mais esforço que o anterior (um dia típico seu fica perto de 8; um longão de 3 h, perto de 17). Modo sombra: o plano do treinador manda.</p></details>
+        <p>A meta é quanto Strain cabe hoje sem pesar demais, olhando REC, semana e carga recente. Strain vai de 0 a 21: até 9 é leve, 10–13 moderado, 14–17 alto, 18–21 máximo. O do dia soma o movimento fora de treino (calorias ativas da Garmin) e pesa pelo estado da manhã: com a Prontidão baixa o mesmo treino conta mais (até ×1,5); alta, um pouco menos (até ×0,8). Cada ponto a mais custa mais esforço que o anterior (um dia típico seu fica perto de 8; um longão de 3 h, perto de 17). Modo sombra: o plano do treinador manda.</p></details>
     </div>
   </div>`;
 }
@@ -313,8 +313,8 @@ const shortZone = (k) => ({ risco: 'Muito cansado', produtivo: 'Em bloco de trei
 // Strain do dia comparado ao seu dia normal (Fitness = Strain médio por dia nas últimas 6 semanas)
 function strainCat(l) {
   if (!l || l.strain == null) return '';
-  if (!l.strain) return 'Descanso';
-  const b = s21Band(s21(l.strain)); return b.charAt(0).toUpperCase() + b.slice(1);
+  if (!l.strain && !l.strainDay) return 'Descanso';
+  const b = s21Band(s21(l.strainDay ?? l.strain)); return b.charAt(0).toUpperCase() + b.slice(1);
 }
 
 // sessões planejadas para o dia (do plano publicado pelo chat de treino), com Strain previsto
@@ -627,7 +627,7 @@ function formCard(d) {
       <div class="ff">
         <div><span class="c-fit">${l.fitness}</span><small>Fitness</small></div>
         <div><span class="c-fat">${l.fatigue}</span><small>Fadiga</small></div>
-        <div><span>${fs21(l.strain)}</span><small>Strain ${d.isToday ? 'hoje' : 'no dia'}</small></div>
+        <div><span>${fs21(l.strainDay ?? l.strain)}</span><small>Strain ${d.isToday ? 'hoje' : 'no dia'}</small></div>
       </div>
     </a>`;
 }
@@ -648,13 +648,13 @@ const hojeOrder = () => hojePrefs().filter((x) => x.on).map((x) => x.k);
 function oneThingHtml(d) {
   const t = d.day?.target?.target, why = d.day?.why;
   // frase nova (título + porquês) já traz a meta de Strain; o servidor antigo não
-  const lines = [...(why ?? []), ...(d.alerts ?? []).filter((a) => !why || a.kind !== 'carga').map((a) => a.text), !why && t != null && d.isToday ? `Meta de Strain do dia: ${fs21(t)}.` : null].filter(Boolean);
+  const lines = [...(why ?? []), ...(d.alerts ?? []).filter((a) => !why || a.kind !== 'carga').map((a) => a.text), !why && t != null && d.isToday ? `Meta de Strain do dia: ${fs21(d.day?.target?.targetDay ?? t)}.` : null].filter(Boolean);
   if (!d.day?.summary && !lines.length) return '';
   return `<section class="one-thing"><b>${esc(d.day?.summary ?? 'Dia sem resumo ainda.')}</b>${lines.map((l) => `<span>${esc(l)}</span>`).join('')}</section>`;
 }
 const hcomp = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 function triHtml(d) {
-  const s = d.sleep, n = s?.night, l = d.load, t = d.day?.target?.target, st = l?.strain ?? 0;
+  const s = d.sleep, n = s?.night, l = d.load, t = d.day?.target?.targetDay ?? d.day?.target?.target, st = l?.strainDay ?? l?.strain ?? 0;
   const pl = d.planned?.length ?? 0;
   const tr = d.day?.trend;
   return `<div class="tri">
@@ -706,12 +706,23 @@ async function renderRecDetail(date) {
     <section class="dhero">${heroRing({ frac: (d.rec ?? 0) / 100, text: d.rec ?? '–', count: d.rec, stops: readyStops(d.rec), size: 'md', empty: d.rec == null,
       sub: `REC${d.day?.trend ? ` · ${esc(d.day.trend.txt.replace('REC ', ''))}` : ''}` })}</section>
     <p class="comment">${esc(d.comment)}</p>
+    ${d.read?.lines?.length ? `<section class="card body-read br-${d.read.tone}">${cardHead('pulse', d.read.title ?? 'O que os sinais dizem')}<ul>${d.read.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></section>` : ''}
     <section class="card contrib is-open"><div><ul>${contribHtml(d.contributors)}</ul></div></section>
     <section class="card">${cardHead('clock', 'Últimos 7 dias')}
       <ol class="week">${d.week.map((w) => `<li class="${w.date === date ? 'is-today' : ''}"><i style="background:${w.rec == null ? 'var(--line)' : readyColor(w.rec)}"></i>${esc(fmtDate(w.date, { weekday: 'narrow' }))}<small>${w.rec ?? '–'}</small></li>`).join('')}</ol>
       ${d.shadowMode ? '<p class="shadow-note">Modo sombra: os portões do plano (HRV ≥ 100, FC de repouso ≤ 41) continuam valendo.</p>' : ''}</section>
     <a class="b-link" href="#tendencias">Tendências do corpo ›</a>`;
   animateRings(screen); countUp(screen);
+}
+
+// de onde vem o Strain do dia (01/12): treinos + movimento fora deles, × estado da manhã
+function strainParts(l) {
+  if (!l || l.strainDay == null) return '';
+  const f = l.fatigueF ?? 1, mv = l.move ?? {};
+  const bits = [`treinos ${fs21(l.strain ?? 0)}`];
+  if (mv.kcal) bits.push(`com o movimento fora de treino (${mv.kcal} kcal) ${fs21((l.strain ?? 0) + (mv.load ?? 0))}`);
+  if (Math.abs(f - 1) >= 0.02) bits.push(`× ${String(f).replace('.', ',')} pela Prontidão da manhã (${f > 1 ? 'cansado, o mesmo esforço pesa mais' : 'descansado, pesa um pouco menos'})`);
+  return `<p class="sd-parts">Strain do dia: ${bits.join(' → ')} = <b>${fs21(l.strainDay)}</b></p>`;
 }
 
 // detalhe do Strain: meta, treinos, carga e a curva do dia
@@ -723,9 +734,10 @@ async function renderStrainDetail(date) {
   if (nav !== navSeq) return;
   screen.innerHTML = `<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header>
     <h1 class="td-title">Strain</h1><p class="td-sub">${esc(cap(fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' })))}</p>
-    <section class="dhero">${(() => { const st = d.load?.strain ?? 0, tg = d.day?.target?.target;
+    <section class="dhero">${(() => { const st = d.load?.strainDay ?? d.load?.strain ?? 0, tg = d.day?.target?.targetDay ?? d.day?.target?.target;
       const v = s21(st); return heroRing({ frac: v / 21, text: fs21(st), count: Math.round(v * 10) / 10, dec: 1, color: 'var(--strain)', size: 'md', sub: `${tg ? `meta ${fs21(tg)} · ` : ''}${st ? s21Band(v) : 'sem treino'}` }); })()}</section>
-    <section class="card sd-card">${d.day?.target ? strainRing(d.load?.strain ?? 0, d.day.target) : ''}
+    ${strainParts(d.load)}
+    <section class="card sd-card">${d.day?.target ? strainRing(d.load?.strainDay ?? d.load?.strain ?? 0, { ...d.day.target, target: d.day.target.targetDay ?? d.day.target.target }) : ''}
       ${d.planned?.length ? plannedHtml(d.planned, d.activities) : ''}</section>
     <section class="card">${cardHead('bolt', 'Treinos', { color: 'var(--strain)' })}${actsHtml(d.activities)}</section>
     <section class="card">${cardHead('trend', 'Carga')}${d.load ? loadStrip(d.load) : ''}</section>
@@ -788,12 +800,12 @@ function render(d) {
       portas: triHtml(d),
       carga: d.load ? loadLine(d.load, todayIso) : '',
       treinos: `<section class="card">
-      ${cardHead('bolt', d.isToday ? 'Treinos de hoje' : 'Treinos do dia', { color: 'var(--strain)', right: (d.planned?.length || d.activities.length) ? `Strain ${fs21(d.load?.strain ?? 0)}${d.planned?.length ? ` de ${fs21(d.planned.reduce((x, p) => x + (p.strain ?? 0), 0))} previsto` : ''}` : '' })}
+      ${cardHead('bolt', d.isToday ? 'Treinos de hoje' : 'Treinos do dia', { color: 'var(--strain)', right: (d.planned?.length || d.activities.length) ? `treinos ${fs21(d.load?.strain ?? 0)}${d.planned?.length ? ` de ${fs21(d.planned.reduce((x, p) => x + (p.strain ?? 0), 0))} previsto` : ''}` : '' })}
       ${sessionsHtml(d.planned ?? [], d.activities)}
     </section>`,
       nutricao: '<div id="nu-slot"></div>',
       registro: `<section class="card reg">
-      ${cardHead('smile', d.isToday ? 'Registro do dia' : 'Registro', { color: 'var(--accent)', info: 'Como me sinto (1 a 10) e o diário do dia. Noite passada: marque de manhã como foi a noite. Hoje: marque à noite o que aconteceu no dia, conta para o REC de amanhã; o efeito de cada hábito aparece em Corpo → O que mexe no meu REC.' })}
+      ${cardHead('smile', d.isToday ? 'Registro do dia' : 'Registro', { color: 'var(--accent)', info: 'Como me sinto (1 a 10) e o diário do dia. Noite passada: marque de manhã como foi a noite. Hoje: marque à noite o que aconteceu no dia, conta para o REC de amanhã; o app usa as marcações para explicar os sinais da manhã seguinte e nos Experimentos.' })}
       <div class="feel-dots" role="radiogroup" aria-label="Como me sinto, de 1 a 10">${Array.from({ length: 10 }, (_, i) => i + 1).map((v) => `<button type="button" role="radio" data-feel="${v}" aria-checked="${d.feel === v}">${v}</button>`).join('')}</div>
       <span class="saved" aria-live="polite"></span>
       ${d.habits ? (() => {

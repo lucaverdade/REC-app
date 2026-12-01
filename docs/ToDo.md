@@ -7,6 +7,7 @@ Lista viva do que o Luca pediu para depois.
 **Confirmado (03/11)**: a API entrega todos os campos (14 de 14 no teste de conexão).
 
 ## Métricas
+- [x] **Leitura do corpo (01/12)**: frases com o provável motivo dos sinais (prova/treino muito grande, doença, álcool, sono, vários dias seguidos). "O que mexe no meu REC" saiu do Corpo (pedido do Luca); as marcações seguem para a leitura e os Experimentos.
 - [x] **Strain 0–21 (01/12)**: dia e treino numa escala com teto calibrada no histórico; semana/mês/temporada/progresso viram "carga". Ver Guia 8j.
 - [ ] ~~Strain no padrão hrTSS~~ — **não adotado** (03/11): o Strain fica no TRIMP de Edwards (zonas × 1…5). Reavaliar só se houver potência na bike ou limiar de FC confiável. Ver `Estudo_Carga_Treino.md`, seção 7.
 - [x] **Tempo em zonas** (03/11): seção em Tendências e barra em cada treino (Hoje e Treino).

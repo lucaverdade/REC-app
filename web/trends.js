@@ -43,7 +43,6 @@ const SECS = {
   recov: ['Prontidão e REC', 'REC, HRV, FC de repouso e sono contra o seu normal', (b, a) => recovery(b, a), 'heart', 'var(--rec-green)'],
   hrvt: ['Tendência do HRV', 'Adaptando bem ou acumulando fadiga', (b, a) => hrvTrendSec(b, a), 'heart', 'var(--hrv)'],
   stress31: ['Estresse acumulado', 'O último mês contra o seu normal', (b, a) => stressSec(b, a), 'moon', 'var(--warn)'],
-  habs: ['O que mexe no meu REC', 'Hábitos do diário e horário de sono', (b, a) => habits(b, a), 'book', 'var(--accent)'],
   calib: ['O REC acerta?', 'REC e Prontidão × "como me sinto"', (b, a) => calibSec(b, a), 'smile', 'var(--accent)'],
   sw: ['Carga semanal', 'Quanto treinei por semana, contra a sua faixa', (b, a) => strainWeeks(b, a), 'bolt', 'var(--strain)'],
   evo: ['Fitness, Fadiga e Forma', 'Estou evoluindo?', (b, a) => evolve(b, a), 'trend', 'var(--fitness)'],
@@ -69,7 +68,6 @@ export async function renderTrends(screen, api) {
     <section class="card rise" style="--i:4" id="b-rhr"></section>
     <section class="card rise" style="--i:5" id="b-sleep"></section>
     <section class="card rise" style="--i:6">${cardHead('wave', 'Estresse acumulado', { color: 'var(--warn)' })}<div class="block" id="stress31"></div></section>
-    <section class="card rise" style="--i:7">${cardHead('layers', 'O que mexe no meu REC', { color: 'var(--accent)' })}<div class="block" id="habs"></div></section>
     <a class="pg-link" href="#experimentos"><span><b>Experimentos</b><small>Teste um hábito por 2–4 semanas e veja se mexe no REC, HRV e sono</small></span><em>›</em></a>
     <section class="card rise" style="--i:8">${cardHead('grid', 'O ano em quadradinhos', { color: 'var(--accent)' })}<div class="block" id="year"></div></section>`;
   screen.querySelectorAll('[data-bd]').forEach((b) => b.addEventListener('click', () => {
@@ -78,7 +76,7 @@ export async function renderTrends(screen, api) {
     bodyCharts(screen, api);
   }));
   bodyCharts(screen, api);
-  lazyLoad(screen, { stress31: stressSec, habs: habits, year: yearSec }, api);
+  lazyLoad(screen, { stress31: stressSec, year: yearSec }, api);
   foldNotes(screen);
 }
 
@@ -151,7 +149,7 @@ async function bodyCharts(screen, api) {
   box('#b-ready').innerHTML = `${cardHead('ring', 'Nota do dia e REC', { color: aR == null ? 'var(--text-2)' : readyColor(aR) })}<div class="b-chart"></div>`;
   bandLine(box('#b-ready .b-chart'), { dates: rDates, values: rd.map((x) => x.ready), color: 'rgba(179,167,230,.9)', min: 0, max: 100, height: 120, axes: 'x',
     dots: (val, i) => (i === rd.length - 1 ? readyColor(val) : null), extra: [{ values: rd.map((x) => x.rec), color: 'rgba(255,255,255,.28)', width: 1 }], label: 'Nota do dia',
-    tip: (i) => row('Nota do dia', rd[i].ready == null ? '–' : `${rd[i].ready}%`) + row('REC', rd[i].rec ?? '–') + row('Strain', fs21(rd[i].strain)) });
+    tip: (i) => row('Nota do dia', rd[i].ready == null ? '–' : `${rd[i].ready}%`) + row('REC', rd[i].rec ?? '–') + row('Strain', fs21(rd[i].strainDay ?? rd[i].strain)) });
   box('#b-ready').insertAdjacentHTML('beforeend', '<p class="b-leg"><span><i style="background:#b3a7e6"></i>Nota do dia</span><span><i style="background:rgba(255,255,255,.35)"></i>REC</span></p>');
 
   const hv = avg(days.map((x) => x.hrv)), hb = avg(days.map((x) => x.hrvBase));

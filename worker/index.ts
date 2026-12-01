@@ -8,6 +8,7 @@ import { bedtimeTarget, debtLevel, irregularNights, regularity, regularityScore,
 import { HABITS, HABIT_KEYS, NIGHT_KEYS, impact } from '../src/habits.ts';
 import { hrvTrendNow } from '../src/hrvtrend.ts';
 import { illnessAlert } from '../src/illness.ts';
+import { bodyRead } from '../src/bodyread.ts';
 import { calibration, spearman } from '../src/calibration.ts';
 import { cumulativeStress, loadFocus, trainingStatus, workoutInsights } from '../src/insights.ts';
 import { ARACAJU, climatology, parseForecast, type HourRow } from '../src/weather.ts';
@@ -15,7 +16,7 @@ import { longTrend } from '../src/longtrend.ts';
 import { dailySummary, recTrend } from '../src/daily.ts';
 import { dayHeadline } from '../src/headline.ts';
 import { strainTargetV2 } from '../src/target.ts';
-import { fs21, s21 } from '../src/strain21.ts';
+import { fs21, s21, dayLoad, fatigueF, MOVE_K } from '../src/strain21.ts';
 import { analyzeExperiment, type ExpDay } from '../src/experiment.ts';
 import { readiness, scoreFromParts, setReadyWeights, READY_DEFAULT, READY_WEIGHTS, type ReadyWeights } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
@@ -544,6 +545,16 @@ async function zonesDist(env: Env, sport: string, days: number) {
 
 // --- séries para Corpo e Treino → Evolução (04/11) ---
 /** Prontidão de cada dia num intervalo, numa passada só (mesma conta da aba Hoje). */
+/** Calorias ativas fora de treino por dia (ativo do dia da Garmin − ativo dos treinos). Só dias com o ativo do dia. */
+async function moveKcalBy(env: Env, from: string, to: string) {
+  const [{ results: dm }, { results: ac }] = await Promise.all([
+    env.DB.prepare('SELECT date, kcal_active FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 AND kcal_active IS NOT NULL').bind(from, to).all<{ date: string; kcal_active: number }>(),
+    env.DB.prepare('SELECT date, SUM(COALESCE(kcal, 0) - COALESCE(kcal_bmr, 0)) k FROM activities WHERE date BETWEEN ?1 AND ?2 GROUP BY date').bind(from, to).all<{ date: string; k: number }>(),
+  ]);
+  const a = new Map(ac.map((r) => [r.date, r.k]));
+  return new Map(dm.map((r) => [r.date, Math.max(0, r.kcal_active - (a.get(r.date) ?? 0))]));
+}
+
 async function readinessSeries(env: Env, from: string, to: string) {
   const loads = await dailyLoads(env, addDays(from, -400), to);
   const li = new Map(loads.map((x, i) => [x.date, i]));
@@ -554,8 +565,9 @@ async function readinessSeries(env: Env, from: string, to: string) {
   for (let x = addDays(from, -120); x <= to; x = addDays(x, 1)) debt.set(x, sleepDebt(nights, need, x));
   const recBy = new Map(recs.map((r) => [r.date, r.rec]));
   const L = loads.map((x) => x.load); // um vetor só: a Prontidão de cada dia usa até a véspera (sem copiar)
-  const out: { date: string; rec: number | null; ready: number | null; strain: number; sleep: number | null }[] = [];
+  const out: { date: string; rec: number | null; ready: number | null; strain: number; strainDay: number; sleep: number | null }[] = [];
   const sleepBy = new Map(nights.map((n) => [n.date, n.sleep_h]));
+  const move = await moveKcalBy(env, from, to);
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const i = li.get(d) ?? -1, rec = recBy.get(d) ?? null;
     let ready: number | null = null;
@@ -563,7 +575,8 @@ async function readinessSeries(env: Env, from: string, to: string) {
       const dh: number[] = []; for (let x = addDays(d, -120); x < d; x = addDays(x, 1)) { const v = debt.get(x); if (v != null) dh.push(v); }
       ready = readiness(rec, L, debt.get(d) ?? null, dh, undefined, i - 1).score;
     }
-    out.push({ date: d, rec: rec == null ? null : Math.round(rec), ready: ready == null ? null : Math.round(ready), strain: i >= 0 ? Math.round(loads[i].load) : 0, sleep: sleepBy.get(d) ?? null });
+    const tr = i >= 0 ? loads[i].load : 0;
+    out.push({ date: d, rec: rec == null ? null : Math.round(rec), ready: ready == null ? null : Math.round(ready), strain: Math.round(tr), strainDay: Math.round(dayLoad(tr, move.get(d), ready) * 10) / 10, sleep: sleepBy.get(d) ?? null });
   }
   return out;
 }
@@ -638,7 +651,7 @@ async function coachReport(env: Env, req: Request) {
   L.push(`- **REC:** ${d.rec ?? '–'}${d.day?.trend ? ` (${d.day.trend.txt})` : ''}`);
   for (const k of ['hrv', 'rhr', 'sleep', 'resp', 'stress']) { const c = sig(k); if (c) L.push(`  - ${k === 'hrv' ? 'HRV da noite' : c.label}: ${c.value ?? '–'}${c.base != null ? ` (base ${c.base})` : ''}${k === 'hrv' && d.hrvTrend ? `; média de 7 noites ${d.hrvTrend.mean7} (${d.hrvTrend.label})` : ''}`); }
   L.push(`- **Sono:** ${hmx(d.sleep?.night?.hours)} (base ${hmx(d.sleep?.personalNeed)}); dívida 14 dias ${hmx(d.sleep?.debt)}${d.sleep?.regularityScore != null ? `; regularidade ${d.sleep.regularityScore}/100` : ''}`);
-  L.push(`- **Carga:** Fitness ${fx(d.load?.fitness)}, Fadiga ${fx(d.load?.fatigue)}, Forma ${sgn(d.load?.formPct)}% (${d.load?.zone?.label ?? '–'}); Strain hoje até agora ${fs21(d.load?.strain ?? 0)} de 21 (carga ${Math.round(d.load?.strain ?? 0)})${d.day?.target ? `; meta do dia Strain ${fs21(d.day.target.target)} (carga ${Math.round(d.day.target.target)})` : ''}`);
+  L.push(`- **Carga:** Fitness ${fx(d.load?.fitness)}, Fadiga ${fx(d.load?.fatigue)}, Forma ${sgn(d.load?.formPct)}% (${d.load?.zone?.label ?? '–'}); Strain hoje até agora ${fs21(d.load?.strainDay ?? d.load?.strain ?? 0)} de 21 (carga dos treinos ${Math.round(d.load?.strain ?? 0)}${d.load?.move?.kcal != null ? `, movimento fora de treino ${d.load.move.kcal} kcal` : ''})${d.day?.target ? `; meta do dia Strain ${fs21(d.day.target.targetDay ?? d.day.target.target)} (carga ${Math.round(d.day.target.target)})` : ''}`);
   if (li?.status) L.push(`- **Status de treino:** ${li.status.label} — ${li.status.txt}${li.status.hrv ? ` (HRV 7 noites: ${li.status.hrv})` : ''}`);
   if (st31) L.push(`- **Estresse acumulado 31 dias:** ${st31.label ?? '–'}`);
   for (const a of d.alerts ?? []) L.push(`- **Alerta:** ${a.text}`);
@@ -658,7 +671,7 @@ async function coachReport(env: Env, req: Request) {
   for (const x of [...series].reverse()) {
     const q = rdB.get(x.date), m = dmB.get(x.date), a = acts.filter((y) => y.date === x.date);
     const wd = new Date(x.date + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
-    L.push(`| ${wd} ${x.date.slice(8)}/${x.date.slice(5, 7)} | ${x.ready ?? '–'} | ${x.rec ?? '–'} | ${fx(q?.v_hrv ?? m?.hrv)} (${fx(q?.b_hrv)}) | ${fx(q?.v_rhr ?? m?.rhr)} (${fx(q?.b_rhr, 1)}) | ${hmx(m?.sleep_h)} | ${x.strain ? `${fs21(x.strain)} (${Math.round(x.strain)})` : '0'} | ${a.map((y) => `${SPORT_LABEL[y.sport as Sport]} ${Math.round(y.min ?? 0)}′${y.strain != null ? ` Strain ${fs21(y.strain)}` : ''}${y.rpe ? ` RPE ${y.rpe}` : ''}`).join(', ') || '–'} | ${fB.get(x.date)?.value ?? '–'} | ${tags.filter((t) => t.date === x.date).map((t) => lbl.get(t.tag) ?? t.tag).join(', ') || '–'} |`);
+    L.push(`| ${wd} ${x.date.slice(8)}/${x.date.slice(5, 7)} | ${x.ready ?? '–'} | ${x.rec ?? '–'} | ${fx(q?.v_hrv ?? m?.hrv)} (${fx(q?.b_hrv)}) | ${fx(q?.v_rhr ?? m?.rhr)} (${fx(q?.b_rhr, 1)}) | ${hmx(m?.sleep_h)} | ${x.strainDay || x.strain ? `${fs21(x.strainDay ?? x.strain)} (${Math.round(x.strain)})` : '0'} | ${a.map((y) => `${SPORT_LABEL[y.sport as Sport]} ${Math.round(y.min ?? 0)}′${y.strain != null ? ` Strain ${fs21(y.strain)}` : ''}${y.rpe ? ` RPE ${y.rpe}` : ''}`).join(', ') || '–'} | ${fB.get(x.date)?.value ?? '–'} | ${tags.filter((t) => t.date === x.date).map((t) => lbl.get(t.tag) ?? t.tag).join(', ') || '–'} |`);
   }
   L.push('');
   L.push(`## Semana atual (${wk.monday} a ${wk.sunday})`, '');
@@ -669,7 +682,7 @@ async function coachReport(env: Env, req: Request) {
       ...day.executed.filter((e: any) => !e.matched).map((e: any) => `${e.label} ${Math.round(e.min ?? 0)}′ fora do plano (Strain ${fs21(e.strain)})`)];
     if (items.length) L.push(`- ${day.date.slice(8)}/${day.date.slice(5, 7)}: ${items.join('; ')}`);
   }
-  L.push('', '---', 'Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga do dia ou do treino numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.');
+  L.push('', '---', 'Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). O Strain do DIA soma o movimento fora de treino (0,025 de carga por kcal ativa) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão)/50), entre 0,8 e 1,5; o de cada treino é só o treino. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.');
   return L.join('\n') + '\n';
 }
 async function ghPut(env: Env, path: string, text: string, msg: string) {
@@ -1231,12 +1244,39 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   for (const k of K) { empty.z[k] = null; empty.value[k] = null; empty.base[k] = null; }
   const t = today ?? empty;
   const ready = await readyOn(env, date, t.rec);
+  // Strain do dia (01/12): treinos + movimento fora deles, pesado pela Prontidão da manhã (sem ela, a de ontem)
+  const mv = await moveKcalBy(env, addDays(date, -14), date);
+  const moveToday = mv.get(date) ?? null;
+  const moveTyp = (() => { const v = [...mv.entries()].filter(([d]) => d < date).map(([, k]) => k).sort((a, b) => a - b); return v.length >= 3 ? v[Math.floor(v.length / 2)] : null; })();
+  const readyForF = ready.score ?? (await readyOn(env, addDays(date, -1))).score ?? null;
+  const fF = fatigueF(readyForF);
+  const dayExtra = { strainDay: Math.round(dayLoad(ln.strain ?? 0, moveToday, readyForF) * 10) / 10,
+    move: { kcal: moveToday == null ? null : Math.round(moveToday), load: moveToday == null ? null : Math.round(MOVE_K * moveToday * 10) / 10, typical: moveTyp == null ? null : Math.round(moveTyp) },
+    fatigueF: Math.round(fF * 100) / 100 };
   const illA = await (async () => {
     const sick = (await env.DB.prepare("SELECT 1 x FROM habit_tags WHERE tag = 'doente' AND date BETWEEN ?1 AND ?2").bind(addDays(date, -1), date).first()) != null;
     const zz = (r: RecRow | undefined | null) => (r ? { resp: r.z.resp, rhr: r.z.rhr, hrv: r.z.hrv, stress: r.z.stress } : null);
     return illnessAlert(today ? zz(t) : null, zz(yesterday), sick);
   })();
   const illnessNow = illA != null;
+  // leitura do corpo (01/12): o provável motivo dos sinais de hoje
+  const read = await (async () => {
+    if (!today || t.rec == null) return null;
+    const lds = await dailyLoads(env, addDays(date, -7), addDays(date, -1));
+    const fit = ln.fitness ?? 0, bigMin = Math.max(150, 3 * fit);
+    const bigDay = [...lds].reverse().find((x) => x.load >= bigMin);
+    let big: { date: string; daysAgo: number; what: string } | null = null;
+    if (bigDay) {
+      const sp = await env.DB.prepare('SELECT COUNT(DISTINCT sport) n FROM activities WHERE date = ?1').bind(bigDay.date).first<{ n: number }>();
+      big = { date: bigDay.date, daysAgo: daysBetween(bigDay.date, date), what: bigDay.date === RACE.date ? 'a prova' : (sp?.n ?? 0) >= 2 ? 'o treino combinado' : 'o treino longo' };
+    }
+    const yL = lds.find((x) => x.date === addDays(date, -1))?.load ?? 0;
+    const rows = [...hist, t];
+    let off = 0; for (let k = rows.length - 1; k >= 0; k--) { const z = rows[k].z; if ((z.hrv ?? 0) <= -1 || (z.rhr ?? 0) <= -1) off++; else break; }
+    const { results: ty } = await env.DB.prepare('SELECT tag FROM habit_tags WHERE date = ?1').bind(addDays(date, -1)).all<{ tag: string }>();
+    return bodyRead({ date, z: { hrv: t.z.hrv, rhr: t.z.rhr, resp: t.z.resp, sleep: t.z.sleep, stress: t.z.stress }, rec: t.rec, illness: illnessNow, offStreak: off,
+      big, hardYesterday: s21(yL) >= 14, tagsYesterday: ty.map((x) => x.tag), sleepH: lastNight?.sleep_h ?? null, sleepBase: sb.hours });
+  })();
 
   const minsSinceSync = lastSync?.at ? Math.round((Date.now() - Date.parse(String(lastSync.at).replace(' ', 'T') + 'Z')) / 60000) : null;
   const syncIssue = await syncIssueOf(env, date, lastSync, minsSinceSync);
@@ -1247,7 +1287,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     contributors: contributors(t),
     comment: comment(t, hist),
     alerts: [
-      ...(illA ? [illA] : []),
+      ...(illA && !read?.title ? [illA] : []),
       ...alerts(t, yesterday), ...(await loadAlerts(env, date)),
     ],
     hrvTrend: await (async () => { const h = await hrvTrendOn(env, date); return h && { cls: h.cls, label: h.label, days: h.days, mean7: h.mean7, lo: h.lo, hi: h.hi }; })(),
@@ -1263,7 +1303,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     }),
     feel: feel?.value ?? null,
     habits: { defs: HABITS, on: tagRows.map((t) => t.tag) },
-    load: ln,
+    load: { ...ln, ...dayExtra },
     ready,
     // manhã sem a noite: Prontidão de ontem, apagada na tela
     readyPrev: ready.score == null && date === brtToday() ? (await readyOn(env, addDays(date, -1))).score : null,
@@ -1275,14 +1315,19 @@ async function todayPayload(env: Env, date: string, req?: Request) {
         plannedToday: planned.length ? planned.reduce((a, x) => a + (x.strain ?? 0), 0) : null,
       });
       const hl = dayHeadline({
-        date, ready: ready.score, rec: recR, parts: ready.parts, trend, planned, target: target?.target ?? null,
+        date, ready: ready.score, rec: recR, parts: ready.parts, trend, planned, target: target ? dayLoad(target.target, moveTyp ?? 0, readyForF) : null,
         sleepH: lastNight?.sleep_h ?? null, sleepBase: sb.hours, debtH: debt, raceDays: daysBetween(date, RACE.date),
         illness: illnessNow, hasWeekPlan, phase: seasonNow,
       });
-      return { summary: hl?.title ?? dailySummary(recR, ln.zone?.key ?? null), why: hl?.why ?? [], trend, target };
+      // meta na mesma régua do Strain do dia: + movimento típico, × o mesmo fator da Prontidão
+      const targetOut = target ? { ...target, targetDay: Math.round(dayLoad(target.target, moveTyp ?? 0, readyForF) * 10) / 10 } : target;
+      // a leitura do corpo manda na frase quando explica um dia fora do normal (prova, doença, motivo no registro)
+      if (read?.title) return { summary: read.title, why: [read.lines[0], ...(hl?.why ?? []).filter((w) => /^Meta/.test(w))], trend, target: targetOut, tone: read.tone };
+      const extra = read && read.tone === 'alerta' ? read.lines.slice(0, 1) : read && read.tone !== 'ok' ? read.lines.slice(1, 2).filter((l) => !(/treino forte de ontem/i.test(l) && (hl?.why ?? []).some((w) => /treino forte ontem/i.test(w)))) : [];
+      return { summary: hl?.title ?? dailySummary(recR, ln.zone?.key ?? null), why: [...(hl?.why ?? []), ...extra], trend, target: targetOut };
     })(),
     planned,
-    phase, tomorrow, experiment,
+    phase, tomorrow, experiment, read,
     sleep: {
       night: lastNight && { hours: lastNight.sleep_h, start: lastNight.sleep_start?.slice(11) ?? null, end: lastNight.sleep_end?.slice(11) ?? null },
       napYesterday: yesterdayNap,
@@ -1758,7 +1803,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-01b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-01c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -1908,7 +1953,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       return json({
         date: d.date, ready: r, readyPrev: d.readyPrev == null ? null : Math.round(d.readyPrev), rec: d.rec,
         form: d.load?.formPct ?? null, formLabel: d.load?.zone?.label ?? null,
-        strain: fs21(d.load?.strain ?? 0), target: d.day?.target?.target != null ? fs21(d.day.target.target) : null, // 0–21 (01/12)
+        strain: fs21(d.load?.strainDay ?? d.load?.strain ?? 0), target: d.day?.target?.target != null ? fs21(d.day.target.targetDay ?? d.day.target.target) : null, // 0–21 (01/12)
         planned: (d.planned ?? []).map((p) => ({ sport: p.sport, label: p.titulo || p.label, min: p.minutos })),
         bedtime: d.sleep?.bedtime?.bedtime ?? null, race: d.race?.days ?? null,
       });
