@@ -1,25 +1,24 @@
-# REC · relatório para o treinador · 2026-12-01
+# REC · relatório para o treinador · 2026-12-02
 
-Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
+Gerado 05:45 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
 
 ## Hoje (manhã)
 
-- **Prontidão:** 46%
-  - Corpo (REC): REC 35 (z 0)
-  - Carga de 7 dias: 1,10× a sua média de 4 semanas: no seu normal (z 0)
+- **Prontidão:** 38% — Carga leve e descanso somam no máximo 15 pontos ao REC: o corpo manda.
+  - Corpo (REC): REC 23 (z -1)
+  - Carga de 7 dias: 1,01× a sua média de 4 semanas: no seu normal (z 0)
   - Treino de ontem: descanso (z +1)
-  - Sono acumulado: dívida de 0 h 20 em 14 dias (z +1)
-- **REC:** 35 (REC subiu desde ontem)
-  - HRV da noite: 99 ms (base 109 ms); média de 7 noites 102 (Estável)
-  - FC de repouso: 42 bpm (base 38 bpm)
-  - Sono: 8 h 42 (base 7 h 30)
+  - Sono acumulado: sem dívida de sono (z +1)
+- **REC:** 23 (REC caiu desde ontem)
+  - HRV da noite: 94 ms (base 109 ms); média de 7 noites 99 (Fadiga acumulada)
+  - FC de repouso: 40 bpm (base 38 bpm)
+  - Sono: 7 h 25 (base 7 h 30)
   - Respiração: 15,0 rpm (base 14,6 rpm)
-  - Estresse de ontem: 25 (base 26)
-- **Sono:** 8h42 (base 7h30); dívida 14 dias 0h20; regularidade 17/100
-- **Carga:** Fitness 36, Fadiga 36, Forma -15% (Em bloco de treino); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 4 kcal); meta do dia Strain 7,6 (carga 26)
-- **Status de treino:** Mantendo — Fitness estável: a carga atual mantém o condicionamento. (HRV 7 noites: Estável)
+  - Estresse de ontem: 22 (base 26)
+- **Sono:** 7h25 (base 7h30); dívida 14 dias 0h04; regularidade 21/100
+- **Carga:** Fitness 35, Fadiga 31, Forma -1% (Equilibrado); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 8,0 (carga 26)
+- **Status de treino:** Carga sem resposta — Treinando no ritmo de costume, mas o HRV e a recuperação da semana mostram fadiga: o corpo não está absorvendo bem a carga. (HRV 7 noites: Fadiga acumulada)
 - **Estresse acumulado 31 dias:** Moderado
-- **Como me sinto hoje:** 6/10
 - **Dor (7 dias):** 01/12 muscular (outra), forte
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 14/11 corrida FC 153→148, eficiência −4,6%
@@ -30,7 +29,8 @@ Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| ter 01/12 | 46 | 35 | 99 (109) | 42 (38) | 8h42 | 0,0 (0) | – | 6 | Dor muscular |
+| qua 02/12 | 38 | 23 | 94 (109) | 40 (38) | 7h25 | 0 | – | – | – |
+| ter 01/12 | 46 | 35 | 99 (109) | 42 (38) | 8h42 | 0,1 (0) | – | 6 | Dor muscular |
 | seg 30/11 | 6 | 5 | 89 (108) | 47 (38) | 6h57 | 0,7 (0) | – | 3 | Dor ou desconforto |
 | dom 29/11 | 27 | 12 | 103 (108) | 40 (38) | 5h10 | 20,7 (230) | Outro 327′ Strain 20,4 | 8 | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Dor ou desconforto, Dormi tarde, Estresse alto, Dormi fora de casa, Quarto frio, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
 | sáb 28/11 | 74 | 59 | 109 (108) | 36 (38) | 7h49 | 3,6 (9) | Bike 19′ Strain 2,7 | 8 | Quarto frio |
@@ -43,7 +43,6 @@ Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 | sáb 21/11 | 28 | 15 | 96 (108) | 42 (38) | 6h10 | 9,5 (30) | Bike 61′ Strain 7,9 | 4 | Acordei várias vezes, Acordei antes da hora, Estresse alto, Acordei para fazer xixi |
 | sex 20/11 | 62 | 47 | 108 (108) | 39 (38) | 7h33 | 7,0 (27) | Bike 67′ Strain 6,5, Natação 30′ Strain 1,0 | 5 | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Dormi tarde, Quarto quente, Sol de manhã, Acordei para fazer xixi |
 | qui 19/11 | 85 | 83 | 111 (108) | 36 (38) | 8h55 | 4,6 (15) | Bike 50′ Strain 4,3 | 7 | Acordei várias vezes, Demorei para pegar no sono, Acordei para fazer xixi |
-| qua 18/11 | 40 | 39 | 109 (108) | 37 (38) | 6h14 | 2,0 (6) | Natação 26′ Strain 1,8 | 4 | – |
 
 ## Semana atual (2026-11-30 a 2026-12-06)
 
