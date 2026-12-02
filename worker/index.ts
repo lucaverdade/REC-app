@@ -462,12 +462,14 @@ async function icuSessions(env: Env, req: Request) {
   }
   return out.sort((a, b) => (a.date + a.idx).localeCompare(b.date + b.idx));
 }
+// assinatura curta de um evento: o app compara o que está no plano com o que foi enviado (02/12)
+const icuSig = (e: unknown) => { const t = JSON.stringify(e); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
 async function icuSync(env: Env, req: Request, force = false) {
   if (!icuOn(env)) return { ok: false, reason: 'sem_chave' };
   const ev = (await icuSessions(env, req)).map(sessionToIcu);
   const hash = JSON.stringify(ev);
-  const st = await getSetting<{ hash?: string }>(env, 'icu_state');
-  if (!force && st?.hash === hash) return { ok: true, unchanged: true, n: ev.length };
+  const st = await getSetting<{ hash?: string; sent?: Record<string, string> }>(env, 'icu_state');
+  if (!force && st?.hash === hash && st.sent) return { ok: true, unchanged: true, n: ev.length };
   try {
     if (ev.length) await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(ev) });
     // apaga do Intervals o que saiu do plano (só eventos do REC, de hoje em diante; testes ficam)
@@ -475,7 +477,9 @@ async function icuSync(env: Env, req: Request, force = false) {
     const cur = ((await icuFetch(env, `/events?oldest=${today}&newest=${addDays(today, 14)}&category=WORKOUT`)) ?? []) as { id: number; external_id?: string }[];
     let deleted = 0;
     for (const e of cur) if (e.external_id?.startsWith('rec-2') && !keep.has(e.external_id)) { await icuFetch(env, `/events/${e.id}`, { method: 'DELETE' }); deleted++; }
-    await setSetting(env, 'icu_state', { hash, at: new Date().toISOString(), n: ev.length, deleted, error: null });
+    const sent = Object.fromEntries(ev.map((e) => [e.external_id, icuSig(e)]));
+    await setSetting(env, 'icu_state', { hash, at: new Date().toISOString(), n: ev.length, deleted, error: null, sent });
+    await bumpData(env);
     return { ok: true, n: ev.length, deleted };
   } catch (e) {
     await setSetting(env, 'icu_state', { ...(st ?? {}), at: new Date().toISOString(), error: String((e as Error).message) });
@@ -1085,6 +1089,7 @@ async function weekPayload(env: Env, req: Request, offset: number) {
   const recBy = new Map(recs.map((r) => [r.date, r.rec == null ? null : Math.round(r.rec)]));
   const plan = await readPlan(env, req, monday);
   const rates = await strainRates(env, today);
+  const icuSent = icuOn(env) ? ((await getSetting<{ sent?: Record<string, string> }>(env, 'icu_state'))?.sent ?? {}) : null;
 
   let plannedMin = 0, doneMin = 0, strainTot = 0, plannedStrainTot = 0;
   const dist = { low: 0, mid: 0, high: 0 };
@@ -1104,15 +1109,21 @@ async function weekPayload(env: Env, req: Request, offset: number) {
         matched: false,
       };
     });
-    const planned = (plan?.dias?.[date] ?? []).map((p) => {
+    const planned = (plan?.dias?.[date] ?? []).map((p, idx) => {
       const sport = normSport(p.modalidade);
+      // relógio (02/12): só bike e corrida de hoje até 7 dias; "enviado" quando o que está no Intervals é igual ao plano atual
+      let watch: 'enviado' | 'pendente' | null = null;
+      if (icuSent && (sport === 'bike' || sport === 'corrida') && date >= today && date <= addDays(today, 7)) {
+        const e = sessionToIcu({ date, idx, sport, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, blocos: (p as any).blocos ?? null, detalhe: p.detalhe ?? null });
+        watch = icuSent[e.external_id] === icuSig(e) ? 'enviado' : 'pendente';
+      }
       plannedMin += p.minutos ?? 0;
       const est = plannedStrainEst(p, rates), ps = est.v; plannedStrainTot += ps ?? 0;
       const hit = ex.find((e) => !e.matched && e.sport === sport);
       let status: 'feito' | 'parcial' | 'nao_feito' | 'previsto';
       if (hit) { hit.matched = true; status = !p.minutos || (hit.min ?? 0) >= p.minutos * 0.8 ? 'feito' : 'parcial'; }
       else status = date < today ? 'nao_feito' : 'previsto';
-      return { ...p, sport, label: SPORT_LABEL[sport], status, activityId: hit?.id ?? null, plannedStrain: ps, plannedStrainSrc: est.src, doneStrain: hit?.strain ?? null, fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fuelUnits) };
+      return { ...p, sport, label: SPORT_LABEL[sport], status, activityId: hit?.id ?? null, plannedStrain: ps, plannedStrainSrc: est.src, doneStrain: hit?.strain ?? null, fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fuelUnits), watch };
     });
     const rec = recBy.get(date) ?? null, recNext = recBy.get(addDays(date, 1)) ?? null;
     days.push({ date, isToday: date === today, future: date > today, rec, recNext, planned, executed: ex });
@@ -1993,7 +2004,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-02b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-02c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();

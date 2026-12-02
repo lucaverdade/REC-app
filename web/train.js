@@ -3,7 +3,7 @@
 import { nf } from './charts.js';
 import { distBar, renderEvolution } from './trends.js';
 import { reviewHtml } from './review.js';
-import { cardHead, readyColor, heroRing, animateRings, countUp, fs21 } from './ui.js';
+import { ICON, cardHead, readyColor, heroRing, animateRings, countUp, fs21 } from './ui.js';
 import { renderSeason, seasonLine } from './season.js';
 
 let offset = 0;
@@ -29,7 +29,7 @@ function zoneBar(z) {
 // uma sessão: planejada (com ou sem o feito) ou só feita
 // estrutura técnica (01/12): "15' Z2 · 3×8' Z4 r2' · 10' Z1" ou uma linha por bloco vira lista; texto corrido fica como está
 const steps = (t) => { const xs = String(t).split(/\n|\s·\s|\s\|\s|;\s|\s\/\s|\s\+\s/).map((x) => x.trim()).filter(Boolean); return xs.length > 1 ? xs : null; };
-function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex }) {
+function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex, watch }) {
   const pct = planned && done != null ? Math.round((done / planned) * 100) : null;
   const cls = pct == null ? '' : pct >= 80 && pct <= 120 ? 'ok' : pct < 80 ? 'low' : 'high';
   const facts = ex ? [ex.km >= 0.5 ? `${nf(ex.km, 1)} km` : null, ex.avghr ? `FC média ${Math.round(ex.avghr)}` : null, ex.rpe != null ? `RPE ${nf(ex.rpe)}` : null].filter(Boolean) : [];
@@ -40,7 +40,7 @@ function sessionCard({ sport, title, sub, status, key, planned, done, detail, no
       <span><b>${fs21(done ?? planned)}</b><small>${done != null && planned ? `de ${fs21(planned)}` : done != null ? 'Strain' : 'previsto'}</small></span></span>`;
   return `<li class="ss s-${esc(sport)}-bar${done == null ? ' is-plan' : ''}" style="--c:var(--${esc(sport)}, var(--strain))">
     <div class="ss-top">
-      <div class="ss-name"><b>${esc(title)}</b>${key ? '<span class="key">chave</span>' : ''}<span class="ss-sub">${sub}</span>
+      <div class="ss-name"><b>${esc(title)}</b>${key ? '<span class="key">chave</span>' : ''}${watch && done == null ? `<span class="ss-watch${watch === 'pendente' ? ' is-pend' : ''}" title="${watch === 'enviado' ? 'Já está no relógio' : 'Plano mudou: vai para o relógio no próximo envio'}">${ICON.stopwatch ?? ''}${watch === 'enviado' ? 'no relógio' : 'indo para o relógio'}</span>` : ''}<span class="ss-sub">${sub}</span>
         ${ex?.name && ex.name !== title ? `<span class="ss-strava">${esc(ex.name)}</span>` : ''}${ex?.desc ? `<span class="ss-desc">${esc(ex.desc)}</span>` : ''}
         ${status ? `<span class="ss-st st-${status}">${STATUS[status]}${pct != null ? ` · ${pct}%` : ''}</span>` : ''}</div>
       ${ring}
@@ -64,7 +64,7 @@ function dayHtml(d) {
       return sessionCard({
         sport: p.sport, title: p.titulo || p.label, key: p.chave,
         sub: `${p.label}${p.minutos ? ` · ${hm(p.minutos)}` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}${e && e.min ? ` · feito ${hm(e.min)}` : ''}`,
-        status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: Array.isArray(p.blocos) ? p.blocos.join('\n') : (p.blocos ?? p.detalhe), note: p.nota, ex: e,
+        status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: Array.isArray(p.blocos) ? p.blocos.join('\n') : (p.blocos ?? p.detalhe), note: p.nota, ex: e, watch: p.watch,
       });
     }),
     ...extra.map((e) => sessionCard({ sport: e.sport, title: e.name || e.label, sub: `${esc(e.time)} · ${hm(e.min)}`, status: 'feito', planned: null, done: e.strain, ex: e })),
