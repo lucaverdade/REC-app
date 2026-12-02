@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-02
 
-Gerado 05:45 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
+Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
 
 ## Hoje (manhã)
 
@@ -16,12 +16,13 @@ Gerado 05:45 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
   - Respiração: 15,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 22 (base 26)
 - **Sono:** 7h25 (base 7h30); dívida 14 dias 0h04; regularidade 21/100
-- **Carga:** Fitness 35, Fadiga 31, Forma -1% (Equilibrado); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 8,0 (carga 26)
+- **Carga:** Fitness 35, Fadiga 31, Forma -1% (Equilibrado); Strain hoje até agora 0,2 de 21 (carga dos treinos 0, movimento fora de treino 18 kcal); meta do dia Strain 8,0 (carga 26)
 - **Status de treino:** Carga sem resposta — Treinando no ritmo de costume, mas o HRV e a recuperação da semana mostram fadiga: o corpo não está absorvendo bem a carga. (HRV 7 noites: Fadiga acumulada)
 - **Estresse acumulado 31 dias:** Moderado
-- **Dor (7 dias):** 01/12 muscular (outra), forte
+- **Como me sinto hoje:** 4/10
+- **Dor (7 dias):** 01/12 muscular (outra), forte; 02/12 muscular (outra), forte
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
-- **Durabilidade (treinos ≥ 90 min):** 14/11 corrida FC 153→148, eficiência −4,6%
+- **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
 - **Revisão de 3 dias:** última em 2026-12-01; próxima em 2026-12-04
 - **Nutrição:** objetivo deficit (-400 kcal/dia); saldo médio dos últimos dias registrados –; peso 65,5 kg (2026-11-30)
 
@@ -29,8 +30,8 @@ Gerado 05:45 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| qua 02/12 | 38 | 23 | 94 (109) | 40 (38) | 7h25 | 0 | – | – | – |
-| ter 01/12 | 46 | 35 | 99 (109) | 42 (38) | 8h42 | 0,1 (0) | – | 6 | Dor muscular |
+| qua 02/12 | 38 | 23 | 94 (109) | 40 (38) | 7h25 | 0,2 (0) | – | 4 | Calor, Dor muscular, Saí à noite, Celular até tarde |
+| ter 01/12 | 46 | 35 | 99 (109) | 42 (38) | 8h42 | 0,1 (0) | – | 6 | Acordei várias vezes, Acordei antes da hora, Dor muscular, Dor ou desconforto, Quarto quente, Acordei para fazer xixi |
 | seg 30/11 | 6 | 5 | 89 (108) | 47 (38) | 6h57 | 0,7 (0) | – | 3 | Dor ou desconforto |
 | dom 29/11 | 27 | 12 | 103 (108) | 40 (38) | 5h10 | 20,7 (230) | Outro 327′ Strain 20,4 | 8 | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Dor ou desconforto, Dormi tarde, Estresse alto, Dormi fora de casa, Quarto frio, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
 | sáb 28/11 | 74 | 59 | 109 (108) | 36 (38) | 7h49 | 3,6 (9) | Bike 19′ Strain 2,7 | 8 | Quarto frio |
