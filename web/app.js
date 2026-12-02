@@ -1237,6 +1237,7 @@ function renderSettings() {
     <nav class="card set-list">
       <a href="#tend/calib"><i class="set-ic" style="background:#d2764a">${ICON.smile}</i><span><b>O REC acerta?</b><small>Calibração × como me sinto</small></span><em>›</em></a>
       <a href="#treinador"><i class="set-ic" style="background:#6b6d75">${ICON.book}</i><span><b>Relatório do treinador</b><small id="set-coach">Publicado no GitHub para o chat de treino</small></span><em>›</em></a>
+      <a href="#relogio"><i class="set-ic" style="background:#3f6fd8">${ICON.stopwatch}</i><span><b>Treinos no relógio</b><small>Plano → Intervals.icu → Garmin (bike e corrida)</small></span><em>›</em></a>
     </nav>`;
   api('/api/diag').then((d) => {
     const miss = [d.dias.falta, d.horarios.falta, d.treinos.falta, d.zonas.states.pendente, d.zonas.states.erro, d.rec.falta].filter((x) => x > 0).length;
@@ -1262,6 +1263,42 @@ function renderCustomize() {
     screen.querySelector('#cz-reset').addEventListener('click', () => { try { localStorage.removeItem('rec.hoje'); } catch {} draw(); });
   };
   draw();
+}
+
+// --- treinos no relógio (02/12): Plano → Intervals.icu → Garmin ---
+async function renderWatch() {
+  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  const head = '<header class="top"><h1>Treinos no relógio</h1><a class="foot-link" href="#ajustes">Voltar</a></header>';
+  screen.innerHTML = `${head}<p class="empty">Carregando…</p>`;
+  let d; try { d = await api('/api/icu'); } catch (e) { screen.innerHTML = `${head}<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
+  const st = d.state ?? {};
+  const when = st.at ? new Date(st.at).toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+  screen.innerHTML = `${head}
+    <section class="card">${cardHead('stopwatch', d.on ? 'Ligado' : 'Desligado')}
+      ${d.on ? `<p class="note">O REC manda as sessões de bike e corrida de hoje até 7 dias à frente para o Intervals.icu sempre que o plano muda (confere a cada 15–30 min). O Intervals.icu passa para o Garmin Connect, e o relógio recebe na próxima sincronização.</p>
+        <p class="wt-st">${when ? `Último envio: ${esc(when)}${st.error ? ` · <b class="wt-err">erro: ${esc(st.error)}</b>` : ` · ${st.n ?? 0} treinos${st.deleted ? `, ${st.deleted} apagados` : ''}`}` : 'Ainda não enviou.'}</p>
+        <div class="cr-act"><button type="button" class="btn" data-w="sync">Enviar agora</button></div>`
+      : '<p class="note">Falta a chave: crie a conta no intervals.icu, ligue ao Garmin com "Upload planned workouts" e salve INTERVALS_API_KEY e INTERVALS_ATHLETE_ID como Secret no Cloudflare.</p>'}
+    </section>
+    ${d.on ? `<section class="card">${cardHead('route', 'Teste no relógio')}
+      <p class="note">Manda 3 treinos de amanhã, escritos de jeitos diferentes: A (corrida por zona de FC, com repetição), B (corrida por pace), C (bike por zona de FC, com nota). Sincronize o relógio e veja como cada um aparece: nome, passos, alvo e se a nota cabe na tela.</p>
+      <div class="cr-act"><button type="button" class="btn" data-w="test">Mandar testes</button><button type="button" class="btn ghost" data-w="clear">Apagar testes</button></div></section>` : ''}
+    <section class="card">${cardHead('route', 'Próximos 7 dias')}
+      ${d.sessions.length ? `<ul class="wt-list">${d.sessions.map((x) => `<li><b>${esc(fmtDate(x.date, { weekday: 'short', day: 'numeric' }))} · ${esc(x.icu.name)}</b><pre>${esc(x.icu.description)}</pre></li>`).join('')}</ul>`
+        : '<p class="empty">Nenhuma sessão de bike ou corrida no plano dos próximos 7 dias.</p>'}
+      <p class="note">É assim que cada sessão vai para o Intervals.icu: os blocos do plano viram passos com alvo de zona de FC ("Z2 HR"); o que não dá para converter vai como texto.</p>
+    </section>
+    <p class="saved" aria-live="polite"></p>`;
+  const msg = screen.querySelector('.saved');
+  screen.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true; msg.textContent = 'Enviando…';
+    try {
+      const k = b.dataset.w, r = k === 'sync' ? await api('/api/icu/sync', { method: 'POST', body: '{}' }) : await api('/api/icu/test', { method: 'POST', body: JSON.stringify({ clear: k === 'clear' }) });
+      msg.textContent = r.ok === false ? `Não enviou: ${r.reason}` : k === 'clear' ? 'Testes apagados.' : k === 'test' ? 'Testes enviados para amanhã. Sincronize o relógio.' : 'Enviado.';
+      if (k === 'sync') setTimeout(renderWatch, 800);
+    } catch (e) { msg.textContent = `Não enviou: ${e.message}`; }
+    b.disabled = false;
+  }));
 }
 
 // --- relatório do treinador: prévia, status e enviar agora ---
@@ -1356,7 +1393,7 @@ function renderTheme() {
 
 // transições (05/11): tela de detalhe entra da direita, voltar entra da esquerda, troca de aba com fade
 const TAB_H = new Set(['#hoje', '#treino', '#nutricao', '#tendencias']);
-const SET2 = new Set(['#garmin', '#tema', '#widget', '#treinador', '#tend/calib', '#personalizar']);
+const SET2 = new Set(['#garmin', '#tema', '#widget', '#treinador', '#relogio', '#tend/calib', '#personalizar']);
 const depthOf = (h) => (TAB_H.has(h) ? 0 : SET2.has(h) ? 2 : 1);
 let lastDepth = null;
 function navAnim(h) {
@@ -1382,7 +1419,7 @@ function route() {
   const h = location.hash || '#hoje';
   navAnim(h);
   document.querySelectorAll('.tab[href]').forEach((t) => {
-    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') || h === '#prova' ? '#hoje' : h.startsWith('#nutricao') ? '#nutricao' : h === '#experimentos' ? '#tendencias' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
+    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') || h === '#prova' ? '#hoje' : h.startsWith('#nutricao') ? '#nutricao' : h === '#experimentos' ? '#tendencias' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#relogio' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
     t.classList.toggle('is-active', on);
     if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
@@ -1398,6 +1435,7 @@ function route() {
   else if (h === '#ajustes') renderSettings();
   else if (h === '#widget') renderWidgetHelp();
   else if (h === '#treinador') renderCoach();
+  else if (h === '#relogio') renderWatch();
   else if (h === '#personalizar') renderCustomize();
   else if (h === '#tendencias') renderTrends(page(), api);
   else if (h === '#treino') renderTrain(page(), api);

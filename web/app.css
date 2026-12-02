@@ -2025,3 +2025,8 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .an-fuel summary, .fu-card > summary { cursor: pointer; list-style: none; }
 .an-fuel summary { font-size: 13px; color: var(--text-2); }
 .fu-card > summary::-webkit-details-marker, .an-fuel summary::-webkit-details-marker { display: none; }
+.wt-st { font-size: 13px; color: var(--text-2); margin: 8px 0 0; }
+.wt-err { color: #e2614f; font-weight: 500; }
+.wt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wt-list b { font-size: 14px; font-weight: 500; }
+.wt-list pre { margin: 4px 0 0; font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--text-2); white-space: pre-wrap; }

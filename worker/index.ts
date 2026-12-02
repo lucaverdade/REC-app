@@ -20,6 +20,7 @@ import { fs21, s21, dayLoad, fatigueF, MOVE_K } from '../src/strain21.ts';
 import { analyzeExperiment, type ExpDay } from '../src/experiment.ts';
 import { heatPct, heatAdjPace, dewPoint } from '../src/heat.ts';
 import { fuelPlan, FUEL_DEFAULT, type FuelUnits } from '../src/fuel.ts';
+import { sessionToIcu, type IcuSession } from '../src/icu.ts';
 import { readiness, scoreFromParts, setReadyWeights, READY_DEFAULT, READY_WEIGHTS, type ReadyWeights } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
 import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchCaloriesRange, fetchProfileVo2, fetchWeighIns, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
@@ -38,6 +39,9 @@ export interface Env {
   STRAVA_CLIENT_ID?: string;     // secret (30/11): app criado em strava.com/settings/api
   STRAVA_CLIENT_SECRET?: string; // secret
   STRAVA_API?: string;           // só para testes locais (padrão https://www.strava.com)
+  INTERVALS_API_KEY?: string;    // secret (02/12): Intervals.icu → Settings → Developer Settings
+  INTERVALS_ATHLETE_ID?: string; // secret: ex. i123456
+  INTERVALS_API?: string;        // só para testes locais (padrão https://intervals.icu)
 }
 
 const RACE = { name: 'Ironman 70.3 Aracaju', date: '2026-11-29' };
@@ -437,6 +441,53 @@ async function runAnalysis(env: Env) {
   const { n: pending } = (await env.DB.prepare(`SELECT COUNT(*) n FROM activities a LEFT JOIN act_metrics m ON m.id = a.id WHERE a.sport IN ('corrida','bike') AND a.date >= ?1 AND a.min >= 20 AND (m.fit_at IS NULL) AND a.id GLOB '[0-9]*'`).bind(from).first<{ n: number }>())!;
   return { bricks, heat: heatRuns, hrr, durability: dur, thresholds: th, pending };
 }
+
+// --- Plano → Intervals.icu → relógio (02/12): só bike e corrida, de hoje até 7 dias à frente ---
+const icuOn = (env: Env) => !!(env.INTERVALS_API_KEY && env.INTERVALS_ATHLETE_ID);
+async function icuFetch(env: Env, path: string, init: RequestInit = {}) {
+  const base = env.INTERVALS_API ?? 'https://intervals.icu';
+  const r = await fetch(`${base}/api/v1/athlete/${encodeURIComponent(env.INTERVALS_ATHLETE_ID ?? '0')}${path}`, { ...init,
+    headers: { Authorization: `Basic ${btoa(`API_KEY:${env.INTERVALS_API_KEY}`)}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
+  if (!r.ok) throw new Error(`Intervals.icu ${r.status}`);
+  return r.status === 204 ? null : r.json().catch(() => null);
+}
+async function icuSessions(env: Env, req: Request) {
+  const today = brtToday(), end = addDays(today, 7), out: IcuSession[] = [];
+  for (const mon of [...new Set([mondayOf(today), mondayOf(end)])]) {
+    const pl = await readPlan(env, req, mon);
+    for (const [date, list] of Object.entries(pl?.dias ?? {})) {
+      if (date < today || date > end) continue;
+      (list ?? []).forEach((p, idx) => { const sp = normSport(p.modalidade); if (sp === 'bike' || sp === 'corrida') out.push({ date, idx, sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, blocos: (p as any).blocos ?? null, detalhe: p.detalhe ?? null }); });
+    }
+  }
+  return out.sort((a, b) => (a.date + a.idx).localeCompare(b.date + b.idx));
+}
+async function icuSync(env: Env, req: Request, force = false) {
+  if (!icuOn(env)) return { ok: false, reason: 'sem_chave' };
+  const ev = (await icuSessions(env, req)).map(sessionToIcu);
+  const hash = JSON.stringify(ev);
+  const st = await getSetting<{ hash?: string }>(env, 'icu_state');
+  if (!force && st?.hash === hash) return { ok: true, unchanged: true, n: ev.length };
+  try {
+    if (ev.length) await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(ev) });
+    // apaga do Intervals o que saiu do plano (só eventos do REC, de hoje em diante; testes ficam)
+    const today = brtToday(), keep = new Set(ev.map((e) => e.external_id));
+    const cur = ((await icuFetch(env, `/events?oldest=${today}&newest=${addDays(today, 14)}&category=WORKOUT`)) ?? []) as { id: number; external_id?: string }[];
+    let deleted = 0;
+    for (const e of cur) if (e.external_id?.startsWith('rec-2') && !keep.has(e.external_id)) { await icuFetch(env, `/events/${e.id}`, { method: 'DELETE' }); deleted++; }
+    await setSetting(env, 'icu_state', { hash, at: new Date().toISOString(), n: ev.length, deleted, error: null });
+    return { ok: true, n: ev.length, deleted };
+  } catch (e) {
+    await setSetting(env, 'icu_state', { ...(st ?? {}), at: new Date().toISOString(), error: String((e as Error).message) });
+    return { ok: false, reason: String((e as Error).message) };
+  }
+}
+// treinos de teste (amanhã): três jeitos de escrever, para ver qual chega melhor no relógio
+const ICU_TESTS = (d: string) => [
+  { category: 'WORKOUT', start_date_local: `${d}T00:00:00`, type: 'Run', name: 'REC teste A', external_id: 'rec-test-A', description: '- 10m Z2 HR\n\n3x\n- 3m Z4 HR\n- 2m Z1 HR\n\n- 5m Z1 HR' },
+  { category: 'WORKOUT', start_date_local: `${d}T00:00:00`, type: 'Run', name: 'REC teste B', external_id: 'rec-test-B', description: 'Aquecimento\n- 10m 6:00-6:30/km Pace\n\nPrincipal 3x\n- 1km 4:40-4:50/km Pace\n- 2m Z1 HR\n\nSolto\n- 5m Z1 HR' },
+  { category: 'WORKOUT', start_date_local: `${d}T00:00:00`, type: 'Ride', name: 'REC teste C', external_id: 'rec-test-C', description: 'Cadência 90+ nos blocos fortes.\n\n- 15m Z2 HR\n\n2x\n- 10m Z3 HR\n- 5m Z1 HR\n\n- 10m Z1 HR' },
+];
 
 // --- experimentos (01/12) ---
 async function experimentsPayload(env: Env) {
@@ -1942,7 +1993,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-01i'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-02a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2011,7 +2062,7 @@ export default {
     return res;
   },
   async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil((async () => { await ensureSchema(env); const r = await morningRoutine(env, 'cron'); if (r.changed) { await bumpData(env); await warm(env); } await monthlyCalib(env).catch(() => {}); await coachCron(env).catch(() => {}); })());
+    ctx.waitUntil((async () => { await ensureSchema(env); const r = await morningRoutine(env, 'cron'); if (r.changed) { await bumpData(env); await warm(env); } await monthlyCalib(env).catch(() => {}); await coachCron(env).catch(() => {}); await icuSync(env, new Request('https://rec.internal/')).catch(() => {}); })());
   },
 } satisfies ExportedHandler<Env>;
 
@@ -2021,6 +2072,23 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/today' && req.method === 'GET') {
       const d = url.searchParams.get('date');
       return json(await todayPayload(env, isDate(d) ? d : brtToday(), req));
+    }
+    if (url.pathname === '/api/icu' && req.method === 'GET') {
+      const st = await getSetting<Record<string, unknown>>(env, 'icu_state');
+      const ss = await icuSessions(env, req);
+      return json({ on: icuOn(env), state: st, sessions: ss.map((x) => ({ ...x, icu: sessionToIcu(x) })) });
+    }
+    if (url.pathname === '/api/icu/sync' && req.method === 'POST') return json(await icuSync(env, req, true));
+    if (url.pathname === '/api/icu/test' && req.method === 'POST') {
+      if (!icuOn(env)) return json({ error: 'sem_chave' }, 400);
+      const b = await req.json<{ clear?: boolean }>().catch(() => ({} as { clear?: boolean }));
+      try {
+        if (b.clear) {
+          const t = brtToday(), cur = ((await icuFetch(env, `/events?oldest=${addDays(t, -3)}&newest=${addDays(t, 14)}&category=WORKOUT`)) ?? []) as { id: number; external_id?: string }[];
+          for (const e of cur) if (e.external_id?.startsWith('rec-test-')) await icuFetch(env, `/events/${e.id}`, { method: 'DELETE' });
+        } else await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(ICU_TESTS(addDays(brtToday(), 1))) });
+        return json({ ok: true });
+      } catch (e) { return json({ error: String((e as Error).message) }, 502); }
     }
     if (url.pathname === '/api/run-analysis' && req.method === 'GET') return json(await runAnalysis(env));
     if (url.pathname === '/api/act-metrics/pending' && req.method === 'GET') {

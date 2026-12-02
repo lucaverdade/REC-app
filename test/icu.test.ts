@@ -1,0 +1,15 @@
+import { blockToIcu, sessionToIcu } from '../src/icu.ts';
+let fail = 0; const ok = (c: boolean, m: string) => { if (!c) { fail++; console.log('FALHA', m); } };
+const eq = (a: unknown, b: unknown, m: string) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)}`);
+eq(blockToIcu("15' Z2", null), ['- 15m Z2 HR'], 'simples');
+eq(blockToIcu("3×8' Z4 r2' Z1", null), ['3x', '- 8m Z4 HR', '- 2m Z1 HR', ''], 'repetição');
+eq(blockToIcu('40min Z1–Z2', null), ['- 40m Z1-Z2 HR'], 'faixa');
+eq(blockToIcu("10' solto", 'Z2'), ['- 10m Z1 HR'], 'solto');
+eq(blockToIcu('6x30" Z5 r1\' Z1', null), ['6x', '- 30s Z5 HR', '- 1m Z1 HR', ''], 'tiros');
+eq(blockToIcu("20' 4:30-4:40/km", null), ['- 20m 4:30-4:40/km Pace'], 'pace');
+eq(blockToIcu('técnica de pernada', null), null, 'texto');
+const s = sessionToIcu({ date: '2026-12-08', idx: 1, sport: 'corrida', titulo: "Limiar 3×8'", minutos: 50, zona: 'Z4', blocos: ["15' Z2", "3×8' Z4 r2' Z1", "10' Z1"], detalhe: null });
+ok(s.type === 'Run' && s.external_id === 'rec-2026-12-08-1' && s.description.startsWith('- 15m Z2 HR\n3x\n- 8m Z4 HR'), JSON.stringify(s.description));
+const f = sessionToIcu({ date: '2026-12-09', idx: 0, sport: 'bike', titulo: null, minutos: 60, zona: 'Z1–Z2', blocos: null, detalhe: null });
+ok(f.description === '- 60m Z1-Z2 HR' && f.type === 'Ride', f.description);
+console.log(fail ? `icu: ${fail} falha(s)` : 'icu OK'); if (fail) process.exit(1);
