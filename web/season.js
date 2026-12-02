@@ -105,7 +105,7 @@ function fitnessCard(s, today) {
       ${races.map((r) => `<g><line x1="${r.x}" x2="${r.x}" y1="6" y2="${H - 12}" stroke="var(--text)" stroke-width="${r.prioridade === 'A' ? 1.6 : 1}" opacity="${r.prioridade === 'A' ? .9 : .5}"/><text x="${r.x + 3}" y="14" font-size="9" fill="var(--text-2)">${esc(r.prioridade)}</text></g>`).join('')}
     </svg>
     <p class="ss-cap">Linha cheia: Fitness real (média de 42 dias da carga). Tracejada e faixa: para onde ele vai se cada semana ficar na carga esperada da fase (meio e limites). ${last?.mid != null ? `No fim da temporada: ~${Math.round(last.mid)} (${Math.round(last.lo)}–${Math.round(last.hi)}).` : ''}</p>
-    ${races.length ? `<ul class="ss-races">${races.map((r) => `<li><b>${esc(r.prioridade)}</b><span>${esc(r.nome)}</span><em>${fmt(r.data)}${r.days > 0 ? ` · em ${r.days} dias` : ''}</em></li>`).join('')}</ul>` : ''}
+    ${races.length ? `<ul class="ss-races">${races.map((r) => `<li><b>${esc(r.prioridade)}</b><span>${esc(r.nome)}</span><em>${fmt(r.data)}${r.days > 0 && r.days <= 30 ? ` · em ${r.days} dias` : ''}</em></li>`).join('')}</ul>` : ''}
   </section>`;
 }
 function legendHtml() {

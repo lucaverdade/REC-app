@@ -2004,7 +2004,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-02c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-02d'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2658,11 +2658,14 @@ async function seasonPayload(env: Env, req: Request) {
   ].sort((a, b) => a.data.localeCompare(b.data)).map((r) => ({ ...r, days: daysBetween(today, r.data) }));
   const curIdx = phases.findIndex((p) => today >= p.inicio && today <= p.fim);
   const cur = curIdx >= 0 ? phases[curIdx] : null;
-  const raceDate = isDate(f.prova?.data ?? null) ? (f.prova!.data as string) : null;
+  // contagem (02/12, pedido do Luca): só a partir de 30 dias antes da prova A mais próxima (ou da "prova" do arquivo), até 7 dias depois
+  const nextA = races.find((r) => r.prioridade === 'A' && r.days >= -7);
+  const raceDate = nextA && nextA.days <= 30 ? nextA.data : null;
+  const raceName = nextA?.nome ?? 'Prova';
   return {
     today, updated: f.atualizado ?? null,
     season: {
-      race: raceDate ? { name: f.prova?.nome ?? 'Prova', date: raceDate, days: daysBetween(today, raceDate) } : null,
+      race: raceDate ? { name: raceName, date: raceDate, days: daysBetween(today, raceDate) } : null,
       start, end, phases: phases.map(({ fix, ...p }, i) => ({ ...p, fixed: !!fix, fit: phaseFit[i] })), weeks, normal: normal == null ? null : Math.round(normal),
       fitness: { now: Math.round(fitNow * 10) / 10, weeks: fitWeeks }, races,
       current: cur ? { index: curIdx, week: Math.floor(daysBetween(cur.inicio, today) / 7) + 1, of: cur.semanas, left: Math.ceil((daysBetween(today, cur.fim) + 1) / 7) } : null,

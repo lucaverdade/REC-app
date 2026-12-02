@@ -15,11 +15,12 @@
       "objetivo": "Subir a corrida de 16 para ~36 km por semana em 3 a 5 corridas fáceis, sem intensidade na corrida; força 2× por semana e Hyrox 1×, depois 2× a partir de 11/01. Viagem de 19 a 26/12 só com corrida e academia. Teste de 30 min na última semana."
     }
   ],
-  "prova": {
-    "nome": "Ironman 70.3 (julho, data a confirmar)",
-    "data": "2027-07-11"
-  },
   "provas": [
+    {
+      "nome": "Ironman 70.3 (julho, data a confirmar)",
+      "data": "2027-07-11",
+      "prioridade": "A"
+    },
     {
       "nome": "Hyrox (novembro, data a confirmar)",
       "data": "2027-11-14",
