@@ -1223,22 +1223,22 @@ function renderSettings() {
   screen.innerHTML = `
     <header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header>
     <h1 class="td-title">Ajustes</h1>
-    <p class="set-h">Dados</p>
+    <p class="set-h">Conexões</p>
     <nav class="card set-list">
       <a href="#garmin"><i class="set-ic" style="background:#e2614f">${ICON.heart}</i><span><b>Garmin</b><small id="set-garmin">Dados, conexão e o que falta completar</small></span><em>›</em></a>
+      <a href="#relogio"><i class="set-ic" style="background:#3f6fd8">${ICON.stopwatch}</i><span><b>Treinos no relógio</b><small>Plano → Intervals.icu → Garmin (bike e corrida)</small></span><em>›</em></a>
+      <a href="#treinador"><i class="set-ic" style="background:#6b6d75">${ICON.book}</i><span><b>Relatório do treinador</b><small id="set-coach">Publicado no GitHub para o chat de treino</small></span><em>›</em></a>
+    </nav>
+    <p class="set-h">Métricas</p>
+    <nav class="card set-list">
+      <a href="#tend/calib"><i class="set-ic" style="background:#d2764a">${ICON.smile}</i><span><b>O REC acerta?</b><small>Calibração × como me sinto</small></span><em>›</em></a>
+      <a href="#prova"><i class="set-ic" style="background:#ffd166">${ICON.flag}</i><span><b>Provas</b><small>Relatório de Aracaju, previsões e próxima prova</small></span><em>›</em></a>
     </nav>
     <p class="set-h">App</p>
     <nav class="card set-list">
-      <a href="#prova"><i class="set-ic" style="background:#ffd166">${ICON.flag}</i><span><b>Provas</b><small>Relatório de Aracaju, previsões e próxima prova</small></span><em>›</em></a>
       <a href="#personalizar"><i class="set-ic" style="background:#3f93d4">${ICON.check}</i><span><b>Personalizar o Hoje</b><small>Quais blocos aparecem e em que ordem</small></span><em>›</em></a>
       <a href="#tema"><i class="set-ic" style="background:#a86fd6">${ICON.sun}</i><span><b>Tema</b><small>Fundo e cartões</small></span><em>›</em></a>
       <a href="#widget"><i class="set-ic" style="background:#1f9e90">${ICON.bolt}</i><span><b>Widget do iPhone</b><small>O número do dia na tela inicial</small></span><em>›</em></a>
-    </nav>
-    <p class="set-h">Métricas e treinador</p>
-    <nav class="card set-list">
-      <a href="#tend/calib"><i class="set-ic" style="background:#d2764a">${ICON.smile}</i><span><b>O REC acerta?</b><small>Calibração × como me sinto</small></span><em>›</em></a>
-      <a href="#treinador"><i class="set-ic" style="background:#6b6d75">${ICON.book}</i><span><b>Relatório do treinador</b><small id="set-coach">Publicado no GitHub para o chat de treino</small></span><em>›</em></a>
-      <a href="#relogio"><i class="set-ic" style="background:#3f6fd8">${ICON.stopwatch}</i><span><b>Treinos no relógio</b><small>Plano → Intervals.icu → Garmin (bike e corrida)</small></span><em>›</em></a>
     </nav>`;
   api('/api/diag').then((d) => {
     const miss = [d.dias.falta, d.horarios.falta, d.treinos.falta, d.zonas.states.pendente, d.zonas.states.erro, d.rec.falta].filter((x) => x > 0).length;
