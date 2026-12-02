@@ -12,13 +12,56 @@
       "tipo": "base",
       "nome": "Base de corrida",
       "semanas": 12,
-      "objetivo": "Subir a corrida de 16 para ~36 km por semana em 3 a 5 corridas fáceis, sem intensidade na corrida; força 2× por semana e Hyrox 1×, depois 2× a partir de 11/01. Viagem de 19 a 26/12 só com corrida e academia. Teste de 30 min na última semana."
+      "objetivo": "Subir a corrida de 16 para ~36 km por semana em 3 a 5 corridas fáceis, sem intensidade até a semana 8 (só strides); força 2× por semana e Hyrox 1×, depois 2× a partir de 11/01. Viagem de 19 a 26/12 só com corrida e academia. Teste de 30 min na última semana."
+    },
+    {
+      "tipo": "base",
+      "nome": "Base de triathlon",
+      "inicio": "2027-03-08",
+      "semanas": 4,
+      "objetivo": "Mantém ~35–40 km de corrida com 1 limiar por semana e sobe o volume de bike (longões Z2 de até 3 h) e de natação (3×, com teste de CSS); força pesada 2×."
+    },
+    {
+      "tipo": "construcao",
+      "nome": "Construção 1: limiar",
+      "semanas": 5,
+      "objetivo": "Limiar nas três modalidades: 1 sessão de limiar na corrida, sweet spot/limiar na bike, CSS na natação; longo de corrida progressivo; força vira manutenção."
+    },
+    {
+      "tipo": "construcao",
+      "nome": "Construção 2: VO2 e limiar",
+      "semanas": 4,
+      "objetivo": "Alterna VO2máx e limiar na corrida (a cada ~14 dias), 4×8' ou 30/15 na bike, Red Mist na natação; T2 curtas depois das bikes longas."
+    },
+    {
+      "tipo": "especifico",
+      "nome": "Específico 70.3",
+      "semanas": 4,
+      "objetivo": "Ritmo de prova: bikes de 2h30 com blocos a FC 148–153 + corrida em ritmo de 70.3, longo com final em ritmo, natação contínua de 1900–2500 m, nutrição de prova e simulado a ~3 semanas da prova."
+    },
+    {
+      "tipo": "polimento",
+      "nome": "Polimento",
+      "semanas": 1,
+      "objetivo": "Volume −40 a −60%, intensidade curta mantida, natação sem parar."
+    },
+    {
+      "tipo": "prova",
+      "nome": "Semana da prova",
+      "semanas": 1,
+      "objetivo": "Ironman 70.3 Goiânia no domingo 18/07/2027."
+    },
+    {
+      "tipo": "recuperacao",
+      "nome": "Volta do 70.3 Goiânia",
+      "semanas": 2,
+      "objetivo": "Descanso e retorno leve depois da prova."
     }
   ],
   "provas": [
     {
-      "nome": "Ironman 70.3 (julho, data a confirmar)",
-      "data": "2027-07-11",
+      "nome": "Ironman 70.3 Goiânia",
+      "data": "2027-07-18",
       "prioridade": "A"
     },
     {
