@@ -2004,7 +2004,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-02e'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-02f'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2069,7 +2069,7 @@ export default {
     }
     if (req.method === 'GET' && CACHEABLE.has(url.pathname)) return cachedGet(env, url, () => handle(req, env));
     const res = await handle(req, env);
-    if (req.method === 'POST' && res.status < 400) { await bumpData(env); if (url.pathname === '/api/refresh') await warm(env); }
+    if (req.method === 'POST' && res.status < 400 && url.pathname !== '/api/act-metrics') { await bumpData(env); if (url.pathname === '/api/refresh') await warm(env); }
     return res;
   },
   async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
@@ -2117,6 +2117,8 @@ async function handle(req: Request, env: Env): Promise<Response> {
         ON CONFLICT(id) DO UPDATE SET hrr60 = excluded.hrr60, hrr_n = excluded.hrr_n, decoup = excluded.decoup, dur_hra = excluded.dur_hra, dur_hrb = excluded.dur_hrb, dur_min = excluded.dur_min,
         lat = COALESCE(excluded.lat, act_metrics.lat), lon = COALESCE(excluded.lon, act_metrics.lon), fit_at = excluded.fit_at${moved ? ', heat_at = NULL' : ''}`)
         .bind(String(b.id), n(b.hrr60), n(b.hrr_n) ?? 0, n(b.decoup), n(b.hrA), n(b.hrB), n(b.min), n(b.lat), n(b.lon)).run();
+      // 02/12: só a tela desse treino muda; não invalida o cache do app inteiro (deixava a Nutrição e o Hoje lentos)
+      await env.DB.prepare("DELETE FROM api_cache WHERE key LIKE ?1").bind(`/api/activity?%id=${encodeURIComponent(String(b.id))}%`).run();
       return json({ ok: true });
     }
     if (url.pathname === '/api/threshold' && req.method === 'POST') {

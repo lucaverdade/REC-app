@@ -111,7 +111,7 @@ function draw(screen, api, d, isToday) {
       </form>
       <p class="note">Pese de manhã, em jejum, a cada 2–4 dias. Pesagens da balança Garmin (ou do Garmin Connect) entram sozinhas; o peso digitado aqui vale sobre o da Garmin no mesmo dia. A linha é a média de 7 dias, que tira a variação de água.</p>
     </section>
-    ${fuelCard(n)}
+    ${fuelCard(d)}
     <section class="card" id="nu-dr">${cardHead('pulse', 'Déficit × REC do dia seguinte', { color: C_IN })}<p class="empty">Carregando…</p></section>`;
   animateRings(box); countUp(box);
   deficitRecSec(box.querySelector('#nu-dr'), api);
