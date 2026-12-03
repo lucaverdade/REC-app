@@ -1,25 +1,24 @@
-# REC · relatório para o treinador · 2026-12-02
+# REC · relatório para o treinador · 2026-12-03
 
-Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
+Gerado 07:30 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 0.
 
 ## Hoje (manhã)
 
-- **Prontidão:** 38% — Carga leve e descanso somam no máximo 15 pontos ao REC: o corpo manda.
-  - Corpo (REC): REC 23 (z -1)
+- **Prontidão:** 56%
+  - Corpo (REC): REC 44 (z 0)
   - Carga de 7 dias: 1,01× a sua média de 4 semanas: no seu normal (z 0)
   - Treino de ontem: descanso (z +1)
   - Sono acumulado: sem dívida de sono (z +1)
-- **REC:** 23 (REC caiu desde ontem)
-  - HRV da noite: 94 ms (base 109 ms); média de 7 noites 99 (Fadiga acumulada)
+- **REC:** 44 (REC subiu desde ontem)
+  - HRV da noite: 98 ms (base 109 ms); média de 7 noites 99 (Fadiga acumulada)
   - FC de repouso: 40 bpm (base 38 bpm)
-  - Sono: 7 h 25 (base 7 h 30)
-  - Respiração: 15,0 rpm (base 14,6 rpm)
-  - Estresse de ontem: 22 (base 26)
-- **Sono:** 7h25 (base 7h30); dívida 14 dias 0h04; regularidade 21/100
-- **Carga:** Fitness 35, Fadiga 31, Forma -1% (Equilibrado); Strain hoje até agora 0,2 de 21 (carga dos treinos 0, movimento fora de treino 18 kcal); meta do dia Strain 8,0 (carga 26)
+  - Sono: 8 h 13 (base 7 h 30)
+  - Respiração: 14,0 rpm (base 14,6 rpm)
+  - Estresse de ontem: 20 (base 26)
+- **Sono:** 8h13 (base 7h30); dívida 14 dias 0h00; regularidade 21/100
+- **Carga:** Fitness 34, Fadiga 27, Forma +11% (Descansado); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 8,1 (carga 32)
 - **Status de treino:** Carga sem resposta — Treinando no ritmo de costume, mas o HRV e a recuperação da semana mostram fadiga: o corpo não está absorvendo bem a carga. (HRV 7 noites: Fadiga acumulada)
 - **Estresse acumulado 31 dias:** Moderado
-- **Como me sinto hoje:** 4/10
 - **Dor (7 dias):** 01/12 muscular (outra), forte; 02/12 muscular (outra), forte
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
@@ -30,6 +29,7 @@ Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
+| qui 03/12 | 56 | 44 | 98 (109) | 40 (38) | 8h13 | 0 | – | – | – |
 | qua 02/12 | 38 | 23 | 94 (109) | 40 (38) | 7h25 | 0,2 (0) | – | 4 | Calor, Dor muscular, Saí à noite, Celular até tarde |
 | ter 01/12 | 46 | 35 | 99 (109) | 42 (38) | 8h42 | 0,1 (0) | – | 6 | Acordei várias vezes, Acordei antes da hora, Dor muscular, Dor ou desconforto, Quarto quente, Acordei para fazer xixi |
 | seg 30/11 | 6 | 5 | 89 (108) | 47 (38) | 6h57 | 0,7 (0) | – | 3 | Dor ou desconforto |
@@ -43,13 +43,12 @@ Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 | dom 22/11 | 63 | 48 | 99 (108) | 39 (38) | 8h05 | 7,0 (29) | Corrida 48′ Strain 7,6 | 7 | Dormi direto, Jantar tarde, Saí à noite, Acordei para fazer xixi |
 | sáb 21/11 | 28 | 15 | 96 (108) | 42 (38) | 6h10 | 9,5 (30) | Bike 61′ Strain 7,9 | 4 | Acordei várias vezes, Acordei antes da hora, Estresse alto, Acordei para fazer xixi |
 | sex 20/11 | 62 | 47 | 108 (108) | 39 (38) | 7h33 | 7,0 (27) | Bike 67′ Strain 6,5, Natação 30′ Strain 1,0 | 5 | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Dormi tarde, Quarto quente, Sol de manhã, Acordei para fazer xixi |
-| qui 19/11 | 85 | 83 | 111 (108) | 36 (38) | 8h55 | 4,6 (15) | Bike 50′ Strain 4,3 | 7 | Acordei várias vezes, Demorei para pegar no sono, Acordei para fazer xixi |
 
 ## Semana atual (2026-11-30 a 2026-12-06)
 
 Carga 0 de 21 prevista; 0 h de 2,2 h. Fase: Recuperação pós-Aracaju (R1)
 
-- 02/12: Natação solta 30′: previsto (Strain previsto 1,9)
+- 02/12: Natação solta 30′: não feito (Strain previsto 1,9)
 - 03/12: Bike indoor solta 40′: previsto (Strain previsto 1,9)
 - 04/12: Caminhada 30′: previsto (Strain previsto 1,6)
 - 06/12: Solto à noite (opcional) 30′: previsto (Strain previsto 1,3)
