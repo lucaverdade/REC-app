@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-14",
   "fase": "Base, semana 1 de 12 (16 km)",
-  "notas": "Sem intensidade na corrida: a intensidade da semana vem da bike e do Hyrox. Longo antecipado para sexta 18/12 (sábado é viagem). Viagem de 19 a 26/12: só corrida e academia. Corridas em grama, terra ou esteira a 1%, com rodízio de tênis. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. As corridas fáceis e o longo servem de termômetro: pace na mesma FC mostra a evolução do LT1; o teste de deriva do LT1 fica no longo da semana 3 (28/12). Bike (estimativa de 01/12, sem potência): LT1 ~150 bpm e LT2 ~165; Z2 até 147 fica abaixo do LT1; no 70.3 a FC de prova foi ~148–153 no calor.",
+  "notas": "Sem intensidade na corrida: a intensidade da semana vem do Hyrox. A bike é o volume aeróbico. Longo antecipado para sexta 18/12 (sábado é viagem). Corridas em grama, terra ou esteira a 1%, com rodízio de tênis. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. Academia livre: 2× na semana, em qualquer dia sem natação (pode ser no mesmo dia de outro treino). Uma delas com perna pesada: agachamento ou leg press 3×5 RPE 7, stiff 3×5, avanço ou step-up 3×6/perna, panturrilha unipodal 3×8 lenta (3 s sobe, 3 s desce), quadril lateral 2×12; nunca na véspera do longo. Superiores e o resto, livre. As fáceis e o longo servem de termômetro: pace na mesma FC mostra a evolução do LT1; o teste de deriva do LT1 fica no longo da semana 3 (28/12). Zonas (estimativa de 01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 bpm. Viagem de 19 a 26/12: só corrida e academia.",
   "dias": {
     "2026-12-14": [
       {
@@ -12,39 +12,8 @@
         "blocos": [
           "30' 6:20–6:50/km (FC ≤145)"
         ],
-        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
-        "chave": false
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Força pesada de perna",
-        "minutos": 40,
-        "zona": null,
-        "blocos": [
-          "8' aquec.",
-          "Agachamento ou leg press 3×5 RPE 7",
-          "Stiff 3×5",
-          "Avanço ou step-up 3×6/perna",
-          "Panturrilha unipodal em pé e sentada 3×8 (3 s sobe, 3 s desce)",
-          "Quadril lateral 2×12",
-          "5' solta"
-        ],
-        "nota": "À noite; carga a RPE 7, sem falha.",
-        "chave": false
-      }
-    ],
-    "2026-12-15": [
-      {
-        "modalidade": "bike",
-        "titulo": "Bike aeróbica Z2",
-        "minutos": 60,
-        "zona": "Z2",
-        "blocos": [
-          "10' Z1 (FC <131)",
-          "40' Z2 (FC 135–147, RPE 5)",
-          "10' Z1"
-        ],
-        "chave": true
+        "chave": false,
+        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio."
       },
       {
         "modalidade": "natacao",
@@ -54,23 +23,46 @@
         "blocos": [
           "30' Z1 contínuo"
         ],
-        "nota": "À noite.",
         "chave": false
+      }
+    ],
+    "2026-12-15": [
+      {
+        "modalidade": "bike",
+        "titulo": "Bike aeróbica Z2",
+        "minutos": 75,
+        "zona": "Z2",
+        "blocos": [
+          "10' Z1 (FC <131)",
+          "55' Z2 (FC 135–147, RPE 4–5)",
+          "10' Z1"
+        ],
+        "chave": true
       }
     ],
     "2026-12-16": [
       {
+        "modalidade": "bike",
+        "titulo": "Bike aeróbica Z2",
+        "minutos": 45,
+        "zona": "Z2",
+        "blocos": [
+          "10' Z1 (FC <131)",
+          "25' Z2 (FC 135–147, RPE 4–5)",
+          "10' Z1"
+        ],
+        "chave": false
+      },
+      {
         "modalidade": "hyrox",
-        "titulo": "Hyrox reduzido",
-        "minutos": 40,
+        "titulo": "Hyrox",
+        "minutos": 50,
         "zona": "Z3",
         "blocos": [
-          "40' Hyrox, RPE ≤6",
-          "Corridas do formato trocadas por remo ou ski",
-          "Sem sled pesado"
+          "Hyrox (sem corrida)"
         ],
-        "nota": "RPE ≤6 = moderado, entre o LT1 e o LT2; se a perna reclamar, corta pela metade.",
-        "chave": false
+        "chave": false,
+        "nota": "Dia duro da semana; RPE livre, sem falha técnica."
       }
     ],
     "2026-12-17": [
@@ -82,21 +74,17 @@
         "blocos": [
           "30' 6:20–6:50/km (FC ≤145)"
         ],
-        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
-        "chave": false
+        "chave": false,
+        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio."
       },
       {
-        "modalidade": "academia",
-        "titulo": "Força leve",
-        "minutos": 25,
-        "zona": null,
+        "modalidade": "natacao",
+        "titulo": "Natação solta",
+        "minutos": 30,
+        "zona": "Z1",
         "blocos": [
-          "Panturrilha unipodal 3×10 lenta",
-          "Quadril lateral 2×12",
-          "Core 2×30\"",
-          "Equilíbrio unipodal 2×30\"/perna"
+          "30' Z1 contínuo"
         ],
-        "nota": "À noite.",
         "chave": false
       }
     ],

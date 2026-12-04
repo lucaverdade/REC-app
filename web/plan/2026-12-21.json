@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-21",
   "fase": "Base, semana 2 de 12 (18 km), viagem",
-  "notas": "Viagem: só corrida e academia, sem natação e sem bike; a corrida não sobe para compensar. O circuito de terça e as forças dependem da academia: o Luca confirma na chegada (19/12) e o chat ajusta os dias. Volta sábado 26/12. Mesmas regras de FC de repouso, HRV e dor da semana anterior. No calor, corra cedo ou à noite e hidrate.",
+  "notas": "Viagem: só corrida e academia, sem natação e sem bike; a corrida não sobe para compensar. O circuito de terça depende da academia: o Luca confirma na chegada (19/12) e o chat ajusta. Volta sábado 26/12. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. Academia livre: 2× na semana, em qualquer dia (pode ser no mesmo dia de outro treino). Uma delas com perna pesada: agachamento ou leg press 3×5 RPE 7, stiff 3×5, avanço ou step-up 3×6/perna, panturrilha unipodal 3×8 lenta (3 s sobe, 3 s desce), quadril lateral 2×12; nunca na véspera do longo. Superiores e o resto, livre. Sem barra ou leg press: agachamento com halteres, avanço e panturrilha unipodal. No calor, corra cedo ou à noite e hidrate.",
   "dias": {
     "2026-12-21": [
       {
@@ -13,23 +13,6 @@
           "25' 6:20–6:50/km (FC ≤145)"
         ],
         "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
-        "chave": false
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Força pesada de perna",
-        "minutos": 40,
-        "zona": null,
-        "blocos": [
-          "8' aquec.",
-          "Agachamento ou leg press 3×5 RPE 7",
-          "Stiff 3×5",
-          "Avanço ou step-up 3×6/perna",
-          "Panturrilha unipodal em pé e sentada 3×8 (3 s sobe, 3 s desce)",
-          "Quadril lateral 2×12",
-          "5' solta"
-        ],
-        "nota": "À noite; sem barra ou leg press, agachamento com halteres, avanço e panturrilha unipodal.",
         "chave": false
       }
     ],
@@ -58,21 +41,6 @@
           "25' 6:20–6:50/km (FC ≤145)"
         ],
         "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
-        "chave": false
-      }
-    ],
-    "2026-12-24": [
-      {
-        "modalidade": "academia",
-        "titulo": "Força leve",
-        "minutos": 25,
-        "zona": null,
-        "blocos": [
-          "Panturrilha unipodal 3×10 lenta",
-          "Quadril lateral 2×12",
-          "Core 2×30\"",
-          "Equilíbrio unipodal 2×30\"/perna"
-        ],
         "chave": false
       }
     ],
