@@ -69,7 +69,7 @@
           "Corridas do formato trocadas por remo ou ski",
           "Sem sled pesado"
         ],
-        "nota": "Primeiro Hyrox pós-prova: se a perna reclamar, corta pela metade. RPE ≤6 = moderado, entre o LT1 e o LT2, sem estresse de limiar.",
+        "nota": "RPE ≤6 = moderado, entre o LT1 e o LT2; se a perna reclamar, corta pela metade.",
         "chave": false
       }
     ],
