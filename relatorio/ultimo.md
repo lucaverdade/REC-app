@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-04
 
-Gerado 07:15 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 8.
+Gerado 20:00 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 8.
 
 ## Hoje (manhã)
 
@@ -16,21 +16,22 @@ Gerado 07:15 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
   - Respiração: 14,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 22 (base 26)
 - **Sono:** 9h02 (base 7h30); dívida 14 dias 0h00; regularidade 20/100
-- **Carga:** Fitness 33, Fadiga 24, Forma +19% (Descansado); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 9,9 (carga 50)
+- **Carga:** Fitness 33, Fadiga 24, Forma +19% (Descansado); Strain hoje até agora 0,4 de 21 (carga dos treinos 0, movimento fora de treino 63 kcal); meta do dia Strain 9,9 (carga 50)
 - **Status de treino:** Carga sem resposta — Treinando no ritmo de costume, mas o HRV e a recuperação da semana mostram fadiga: o corpo não está absorvendo bem a carga. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Moderado
-- **Dor (7 dias):** 01/12 muscular (outra), forte; 02/12 muscular (outra), forte; 03/12 muscular, leve
+- **Como me sinto hoje:** 6/10
+- **Dor (7 dias):** 01/12 muscular (outra), forte; 02/12 muscular (outra), forte; 03/12 muscular, leve; 04/12 muscular, leve
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
-- **Revisão de 3 dias:** última em 2026-12-01 — está na hora de revisar
-- **Nutrição:** objetivo deficit (-400 kcal/dia); saldo médio dos últimos dias registrados –; peso 65,5 kg (2026-11-30)
+- **Revisão de 3 dias:** última em 2026-12-04; próxima em 2026-12-07
+- **Nutrição:** objetivo manter; saldo médio dos últimos dias registrados –; peso 65,5 kg (2026-11-30)
 
 ## Últimos 14 dias
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| sex 04/12 | 74 | 68 | 106 (109) | 38 (38) | 9h02 | 0 | – | – | – |
-| qui 03/12 | 60 | 50 | 98 (109) | 38 (38) | 8h13 | 2,2 (8) | Natação 39′ Strain 2,4 | – | Calor, Treino à noite |
+| sex 04/12 | 74 | 68 | 106 (109) | 38 (38) | 9h02 | 0,5 (0) | Academia 20′ Strain 0,1 | 6 | – |
+| qui 03/12 | 60 | 50 | 98 (109) | 38 (38) | 8h13 | 2,2 (8) | Natação 39′ Strain 2,4 | – | Calor, Dormi tarde, Quarto quente, Treino à noite, Acordei para fazer xixi |
 | qua 02/12 | 38 | 23 | 94 (109) | 40 (38) | 7h25 | 0,2 (0) | – | 4 | Acordei várias vezes, Acordei antes da hora, Calor, Dor muscular, Dor ou desconforto, Dormi tarde, Quarto quente, Saí à noite, Sono agitado ou sonhos, Celular até tarde, Acordei para fazer xixi |
 | ter 01/12 | 46 | 35 | 99 (109) | 42 (38) | 8h42 | 0,1 (0) | – | 6 | Acordei várias vezes, Acordei antes da hora, Dor muscular, Dor ou desconforto, Quarto quente, Acordei para fazer xixi |
 | seg 30/11 | 6 | 5 | 89 (108) | 47 (38) | 6h57 | 0,7 (0) | – | 3 | Dor ou desconforto |
@@ -46,11 +47,10 @@ Gerado 07:15 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 
 ## Semana atual (2026-11-30 a 2026-12-06)
 
-Carga 8 de 21 prevista; 0,7 h de 2,2 h; intensidade leve 96% · média 4% · alta 0%. Fase: Recuperação pós-Aracaju (R1)
+Carga 8 de 11 prevista; 1 h de 1,5 h; intensidade leve 96% · média 4% · alta 0%. Fase: Recuperação pós-Aracaju (R1)
 
-- 02/12: Natação solta 30′: não feito (Strain previsto 1,9)
-- 03/12: Bike indoor solta 40′: não feito (Strain previsto 1,9); Natação 39′ fora do plano (Strain 2,4)
-- 04/12: Caminhada 30′: previsto (Strain previsto 1,6)
+- 03/12: Natação solta 30′: feito (Strain 2,4 de 1,9 previsto)
+- 04/12: Superior leve 30′: parcial (Strain 0,0 de 0,3 previsto)
 - 06/12: Solto à noite (opcional) 30′: previsto (Strain previsto 1,3)
 
 ---
