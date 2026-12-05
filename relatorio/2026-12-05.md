@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-05
 
-Gerado 07:15 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 8.
+Gerado 20:01 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; carga esperada por semana 71–156, feita nesta semana 8.
 
 ## Hoje (manhã)
 
@@ -16,10 +16,11 @@ Gerado 07:15 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
   - Respiração: 14,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 35 (base 26)
 - **Sono:** 4h21 (base 7h30); dívida 14 dias 1h12; regularidade 8/100
-- **Carga:** Fitness 33, Fadiga 20, Forma +29% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 4 kcal); meta do dia Strain 6,4 (carga 15)
+- **Carga:** Fitness 33, Fadiga 20, Forma +29% (Perdendo forma); Strain hoje até agora 0,3 de 21 (carga dos treinos 0, movimento fora de treino 26 kcal); meta do dia Strain 6,4 (carga 15)
 - **Status de treino:** Carga sem resposta — Treinando no ritmo de costume, mas o HRV e a recuperação da semana mostram fadiga: o corpo não está absorvendo bem a carga. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Moderado
 - **Alerta:** HRV muito abaixo e FC de repouso alta na mesma manhã.
+- **Como me sinto hoje:** 3/10
 - **Dor (7 dias):** 01/12 muscular (outra), forte; 02/12 muscular (outra), forte; 03/12 muscular, leve; 04/12 muscular, leve
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
@@ -30,8 +31,8 @@ Gerado 07:15 (Brasília). Fase: Volta da prova (recuperação), semana 1 de 2; c
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| sáb 05/12 | 6 | 1 | 69 (109) | 45 (38) | 4h21 | 0,0 (0) | – | – | – |
-| sex 04/12 | 74 | 68 | 106 (109) | 38 (38) | 9h02 | 0,7 (0) | Academia 20′ Strain 0,1 | 6 | – |
+| sáb 05/12 | 6 | 1 | 69 (109) | 45 (38) | 4h21 | 0,3 (0) | – | 3 | Álcool, Viagem |
+| sex 04/12 | 74 | 68 | 106 (109) | 38 (38) | 9h02 | 0,7 (0) | Academia 20′ Strain 0,1 | 6 | Acordei várias vezes, Acordei antes da hora, Álcool, Dormi tarde, Acordei com sede |
 | qui 03/12 | 60 | 50 | 98 (109) | 38 (38) | 8h13 | 2,2 (8) | Natação 39′ Strain 2,4 | – | Calor, Dormi tarde, Quarto quente, Treino à noite, Acordei para fazer xixi |
 | qua 02/12 | 38 | 23 | 94 (109) | 40 (38) | 7h25 | 0,2 (0) | – | 4 | Acordei várias vezes, Acordei antes da hora, Calor, Dor muscular, Dor ou desconforto, Dormi tarde, Quarto quente, Saí à noite, Sono agitado ou sonhos, Celular até tarde, Acordei para fazer xixi |
 | ter 01/12 | 46 | 35 | 99 (109) | 42 (38) | 8h42 | 0,1 (0) | – | 6 | Acordei várias vezes, Acordei antes da hora, Dor muscular, Dor ou desconforto, Quarto quente, Acordei para fazer xixi |
