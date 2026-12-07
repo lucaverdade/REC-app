@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-07
 
-Gerado 08:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 0.
+Gerado 20:01 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 2.
 
 ## Hoje (manhã)
 
@@ -16,7 +16,7 @@ Gerado 08:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
   - Respiração: 14,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 23 (base 26)
 - **Sono:** 10h01 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
-- **Carga:** Fitness 31, Fadiga 15, Forma +45% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 7,9 (carga 32)
+- **Carga:** Fitness 31, Fadiga 15, Forma +45% (Perdendo forma); Strain hoje até agora 0,6 de 21 (carga dos treinos 2, movimento fora de treino 0 kcal); meta do dia Strain 7,9 (carga 32)
 - **Status de treino:** Recuperando — Semana mais leve que o costume: o cansaço está saindo. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Moderado
 - **Alerta:** HRV abaixo de 98 em duas noites: pela regra do plano, a sessão de calor de hoje cai para 30 min.
@@ -24,15 +24,15 @@ Gerado 08:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
 - **Dor (7 dias):** 01/12 muscular (outra), forte; 02/12 muscular (outra), forte; 03/12 muscular, leve; 04/12 muscular, leve
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
-- **Revisão de 3 dias:** última em 2026-12-04 — está na hora de revisar
+- **Revisão de 3 dias:** última em 2026-12-07; próxima em 2026-12-10
 - **Nutrição:** objetivo manter; saldo médio dos últimos dias registrados –; peso 65,5 kg (2026-11-30)
 
 ## Últimos 14 dias
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| seg 07/12 | 58 | 43 | 92 (108) | 41 (38) | 10h01 | 0 | – | – | – |
-| dom 06/12 | 28 | 15 | 86 (108) | 42 (38) | 8h33 | 0,3 (0) | – | 5 | Viagem |
+| seg 07/12 | 58 | 43 | 92 (108) | 41 (38) | 10h01 | 0,7 (2) | Academia 48′ Strain 0,7 | – | – |
+| dom 06/12 | 28 | 15 | 86 (108) | 42 (38) | 8h33 | 0,3 (0) | – | 5 | Acordei várias vezes, Acordei antes da hora, Quarto quente, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
 | sáb 05/12 | 7 | 1 | 69 (109) | 49 (38) | 4h21 | 0,4 (0) | – | 3 | Álcool, Barulho ou luz, Dormi tarde, Dormi fora de casa, Viagem |
 | sex 04/12 | 74 | 68 | 106 (109) | 38 (38) | 9h02 | 0,7 (0) | Academia 20′ Strain 0,1 | 6 | Acordei várias vezes, Acordei antes da hora, Álcool, Dormi tarde, Acordei com sede |
 | qui 03/12 | 60 | 50 | 98 (109) | 38 (38) | 8h13 | 2,2 (8) | Natação 39′ Strain 2,4 | – | Calor, Dormi tarde, Quarto quente, Treino à noite, Acordei para fazer xixi |
@@ -48,15 +48,15 @@ Gerado 08:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
 
 ## Semana atual (2026-12-07 a 2026-12-13)
 
-Carga 0 de 143 prevista; 0 h de 5,6 h. Fase: Retorno à corrida (R2)
+Carga 2 de 94 prevista; 0,8 h de 3,6 h. Fase: Retorno à corrida (R2), adiado 3 dias
 
-- 07/12: Bike aeróbica Z2 45′: previsto (Strain previsto 3,8)
-- 08/12: Corrida fácil 20′: previsto (Strain previsto 4,4); Natação solta 30′: previsto (Strain previsto 1,9)
-- 09/12: Bike aeróbica Z2 45′: previsto (Strain previsto 3,8); Hyrox reduzido 40′: previsto (Strain previsto 8,0)
-- 10/12: Corrida fácil 25′: previsto (Strain previsto 5,4)
-- 11/12: Natação solta 30′: previsto (Strain previsto 1,9)
-- 12/12: Corrida fácil 25′: previsto (Strain previsto 5,4)
-- 13/12: Bike aeróbica Z2 75′: previsto (Strain previsto 5,8)
+- 07/12: Academia 48′ fora do plano (Strain 0,6)
+- 08/12: Bike solta 40′: previsto (Strain previsto 1,9)
+- 09/12: Hyrox reduzido 40′: previsto (Strain previsto 8,0)
+- 10/12: Natação solta 30′: previsto (Strain previsto 1,9)
+- 11/12: Corrida fácil 20′: previsto (Strain previsto 4,4)
+- 12/12: Bike aeróbica Z2 60′: previsto (Strain previsto 4,9)
+- 13/12: Corrida fácil 25′: previsto (Strain previsto 5,4)
 
 ---
 Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). O Strain do DIA soma o movimento fora de treino (0,025 de carga por kcal ativa) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão)/50), entre 0,8 e 1,5; o de cada treino é só o treino. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.
