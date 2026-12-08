@@ -2041,7 +2041,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-08e'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-08f'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2280,12 +2280,21 @@ async function handle(req: Request, env: Env): Promise<Response> {
       // widget do iPhone (Scriptable): só o essencial do Hoje
       const d = await todayPayload(env, brtToday(), req);
       const r = d.ready?.score == null ? null : Math.round(d.ready.score);
+      // 08/12: + sinais contra a base, sono, frase do dia, treino de amanhã e o de hoje marcado como feito
+      const C = Object.fromEntries((d.contributors ?? []).map((c) => [c.key, c]));
+      const sig = (k: string) => (C[k] ? { v: C[k].value, base: C[k].base, z: C[k].z == null ? null : Math.round(C[k].z * 10) / 10 } : null);
+      const acts = d.activities ?? [];
+      const done = (sp: string) => acts.some((a: { sport?: string }) => a.sport === sp);
+      const ses = (p: { sport: string; titulo?: string | null; label?: string; minutos?: number | null; zona?: string | null }) => ({ sport: p.sport, label: p.titulo || p.label, min: p.minutos ?? null, zona: p.zona ?? null });
       return json({
         date: d.date, ready: r, readyPrev: d.readyPrev == null ? null : Math.round(d.readyPrev), rec: d.rec,
+        title: d.read?.tone && d.read.tone !== 'ok' ? d.read.title ?? null : null,
+        hrv: sig('hrv'), rhr: sig('rhr'), sleep: d.sleep?.night?.hours == null ? null : Math.round(d.sleep.night.hours * 60),
         form: d.load?.formPct ?? null, formLabel: d.load?.zone?.label ?? null,
         strain: fs21(d.load?.strainDay ?? d.load?.strain ?? 0), target: d.day?.target?.target != null ? fs21(d.day.target.targetDay ?? d.day.target.target) : null, // 0–21 (01/12)
-        planned: (d.planned ?? []).map((p) => ({ sport: p.sport, label: p.titulo || p.label, min: p.minutos })),
-        bedtime: d.sleep?.bedtime?.bedtime ?? null, race: d.race?.days ?? null,
+        planned: (d.planned ?? []).map((p) => ({ ...ses(p), done: done(p.sport) })),
+        tomorrow: (d.tomorrow?.sessions ?? []).map(ses),
+        sick: !!d.illness, bedtime: d.sleep?.bedtime?.bedtime ?? null, race: d.race?.days ?? null,
       });
     }
     if (url.pathname === '/api/backtest') {

@@ -55,39 +55,71 @@ const draw = async (APP, family) => {
   const v = d.ready ?? d.readyPrev, c = rgb(v);
   // fundo: preto com um brilho da cor da Prontidão vindo de cima
   const g = new LinearGradient(); g.colors = [col(c, wait ? 0.14 : 0.32), new Color('#0b0b0d')]; g.locations = [0, 0.75]; w.backgroundGradient = g;
-  const grey = new Color('#ffffff', 0.55), white = Color.white();
+  const grey = new Color('#ffffff', 0.55), white = Color.white(), red = new Color('#e2614f'), green = new Color('#74e6ff');
+
+  // 08/12: sinais contra a base (HRV em %, FC de repouso em bpm), sono, treino de hoje (se falta) e de amanhã
+  const num = (x) => { const m = String(x ?? '').match(/-?[\d.,]+/); return m ? Number(m[0].replace(',', '.')) : null; };
+  const sigTxt = (o, kind) => {
+    if (!o) return { val: '–', d: '', bad: false };
+    const v1 = num(o.v), b = num(o.base); let dd = '';
+    if (v1 != null && b) { const x = kind === 'pct' ? Math.round(((v1 - b) / b) * 100) : Math.round(v1 - b); if (Math.abs(x) >= (kind === 'pct' ? 3 : 1)) dd = `${x > 0 ? '+' : '−'}${Math.abs(x)}${kind === 'pct' ? '%' : ''}`; }
+    return { val: v1 == null ? '–' : String(v1), d: dd, bad: (o.z ?? 0) <= -1, good: (o.z ?? 0) >= 1 };
+  };
+  const hm = (m) => (m == null ? '–' : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`);
+  const sesTxt = (p) => [p.label, p.min ? `${p.min} min` : null, p.zona].filter(Boolean).join(' · ');
+  const pending = (d.planned ?? []).filter((p) => !p.done), tom = d.tomorrow ?? [];
+  const cell = (parent, k, val, dl, bad, good, size = 20) => {
+    const s = parent.addStack(); s.layoutVertically();
+    label(s, k, 10, grey, 'regular');
+    const r = s.addStack(); r.bottomAlignContent(); label(r, val, size, white, 'bold');
+    if (dl) { r.addSpacer(2); label(r, dl, 10, bad ? red : good ? green : grey, 'semibold'); }
+  };
+  const sessions = (parent, max) => {
+    let n = 0;
+    if (pending.length && new Date().getHours() < 20) {
+      label(parent, 'Hoje', 10, grey, 'regular');
+      for (const p of pending.slice(0, 1)) { label(parent, sesTxt(p), 13, white); n++; }
+      parent.addSpacer(4);
+    }
+    label(parent, 'Amanhã', 10, grey, 'regular');
+    if (!tom.length) label(parent, 'Descanso', 13, white);
+    for (const p of tom.slice(0, Math.max(1, max - n))) label(parent, sesTxt(p), 13, white);
+  };
+  const H = sigTxt(d.hrv, 'pct'), R = sigTxt(d.rhr, 'abs');
 
   if (family === 'small') {
     w.setPadding(12, 12, 12, 12);
     w.addSpacer();
-    centered(w, (s) => { const im = s.addImage(ring(v, c, wait, 200)); im.imageSize = new Size(104, 104); });
-    w.addSpacer(4);
-    centered(w, (s) => label(s, wait ? 'ontem · esperando a noite' : `REC ${d.rec ?? '–'}`, 12, grey));
+    centered(w, (s) => { const im = s.addImage(ring(v, c, wait, 200)); im.imageSize = new Size(96, 96); });
+    w.addSpacer(6);
+    centered(w, (s) => label(s, wait ? 'ontem · esperando a noite' : `REC ${d.rec ?? '–'} · HRV ${H.val}`, 12, grey));
+    if (tom[0]) { w.addSpacer(2); centered(w, (s) => label(s, `Amanhã: ${tom[0].label}`, 11, white)); }
     w.addSpacer();
     return w;
   }
 
-  // médio: anel à esquerda; à direita, três números e o treino do dia
-  w.setPadding(14, 16, 14, 16);
+  // médio: anel à esquerda; à direita, alerta (se houver), REC · HRV · FC de repouso e o treino
+  w.setPadding(14, 14, 14, 14);
   const row = w.addStack(); row.centerAlignContent();
   const left = row.addStack(); left.layoutVertically(); left.centerAlignContent();
-  const im = left.addImage(ring(v, c, wait, 240)); im.imageSize = new Size(118, 118);
-  if (wait) { left.addSpacer(2); const lb = left.addStack(); lb.size = new Size(118, 0); lb.addSpacer(); label(lb, 'ontem', 11, grey, 'regular'); lb.addSpacer(); }
-
-  row.addSpacer(16);
+  const im = left.addImage(ring(v, c, wait, 240)); im.imageSize = new Size(family === 'large' ? 130 : 108, family === 'large' ? 130 : 108);
+  if (wait) { left.addSpacer(2); const lb = left.addStack(); lb.size = new Size(108, 0); lb.addSpacer(); label(lb, 'ontem', 11, grey, 'regular'); lb.addSpacer(); }
+  row.addSpacer(14);
   const right = row.addStack(); right.layoutVertically();
-  const nums = right.addStack(); nums.spacing = 14;
-  const cell = (k, val, sub) => { const s = nums.addStack(); s.layoutVertically(); label(s, k, 11, grey, 'regular'); label(s, val, 22, white, 'bold'); if (sub) label(s, sub, 10, grey, 'regular'); };
-  cell('REC', d.rec == null ? '–' : String(d.rec), null);
-  cell('Forma', d.form == null ? '–' : `${d.form > 0 ? '+' : d.form < 0 ? '−' : ''}${Math.abs(d.form)}%`, null);
-  cell('Strain', String(d.strain ?? 0), d.target ? `meta ${d.target}` : null);
-  right.addSpacer(12);
-  // treino do dia: uma linha por sessão (até 2), com espaço
-  const pl = d.planned ?? [];
-  label(right, 'Treino de hoje', 11, grey, 'regular');
-  right.addSpacer(2);
-  if (!pl.length) label(right, 'Sem treino planejado', 13, white);
-  for (const p of pl.slice(0, 2)) { const s = right.addStack(); label(s, `${p.label}${p.min ? ` · ${p.min} min` : ''}`, 13, white); right.addSpacer(1); }
+  if (d.title) { label(right, d.title.replace(/\.$/, ''), 12, red); right.addSpacer(4); }
+  const nums = right.addStack(); nums.spacing = 12;
+  cell(nums, 'REC', d.rec == null ? '–' : String(d.rec), '', false, false);
+  cell(nums, 'HRV', H.val, H.d, H.bad, H.good);
+  cell(nums, 'FC rep.', R.val, R.d, R.bad, R.good);
+  if (family === 'large') {
+    right.addSpacer(8);
+    const n2 = right.addStack(); n2.spacing = 12;
+    cell(n2, 'Sono', hm(d.sleep), '', false, false, 18);
+    cell(n2, 'Strain', String(d.strain ?? 0), d.target ? `/${d.target}` : '', false, false, 18);
+    cell(n2, 'Forma', d.form == null ? '–' : `${d.form > 0 ? '+' : d.form < 0 ? '−' : ''}${Math.abs(d.form)}%`, '', false, false, 18);
+  }
+  right.addSpacer(8);
+  sessions(right, family === 'large' ? 3 : 1);
   return w;
 };
 if (typeof module !== 'undefined') module.exports = draw; // modo carregador (importModule)
