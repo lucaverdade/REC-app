@@ -31,10 +31,11 @@ function ring(v, c, dim, S) {
   arc(1, () => col(c, 0.16));
   // arco em degradê pela escala de cores, do 0 até o valor do dia (igual ao app)
   if (v != null) arc(Math.max(0.02, v / 100), (k) => col(rgb(v * k), dim ? 0.45 : 1));
-  const txt = v == null ? '–' : String(v), fs = S * 0.34, w = txt.length * fs * 0.56;
+  // 08/12: número centrado de verdade (caixa com alinhamento central), sem o % grudado — o anel já diz que é porcentagem
+  const txt = v == null ? '–' : String(v), fs = S * 0.36;
   dc.setFont(Font.semiboldRoundedSystemFont(fs)); dc.setTextColor(dim ? new Color('#ffffff', 0.5) : Color.white());
-  dc.drawText(txt, new Point(cx - (w + fs * 0.32) / 2, cy - fs * 0.62));
-  if (v != null) { dc.setFont(Font.mediumRoundedSystemFont(fs * 0.36)); dc.setTextColor(col(c, dim ? 0.5 : 0.9)); dc.drawText('%', new Point(cx - (w + fs * 0.32) / 2 + w + 2, cy - fs * 0.05)); }
+  dc.setTextAlignedCenter();
+  dc.drawTextInRect(txt, new Rect(0, cy - fs * 0.62, S, fs * 1.3));
   return dc.getImage();
 }
 
