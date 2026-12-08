@@ -31,7 +31,7 @@ Lista viva do que o Luca pediu para depois.
 - [x] **Doença como episódio (08/12)**: "Estou doente" no Registro do dia abre o episódio; cada dia ganha "Doente" até "Melhorei". Aparece no relatório do treinador (linha **Doença** no topo), na leitura do corpo, fica fora dos Experimentos e aparece como faixa clara nos gráficos de Corpo → Recuperação, com a lista dos episódios do período.
 
 - [x] **Prontidão com doença (08/12)**: "Doente" marcado **ou** padrão de doença nos sinais (o mesmo alerta da leitura do corpo, hoje e ontem) → Prontidão no máximo min(REC, 33), com aviso. Sem desconto por marcação da noite (pedido do Luca: a qualidade do sono tem que vir do cálculo, não de marcar). O REC não mudou.
-- [ ] **Prontidão acima do REC (em conversa, 08/12)**: hoje ela fica acima do REC em 64% dos dias (média +9). Proposta em discussão: abaixo de 67 nunca acima do REC; com corpo verde até +10. Não publicar sem o OK.
+- [x] **Prontidão nunca acima do REC (08/12, aprovado)**: carga, ontem e dívida de sono só descem; testes com 362 dias no Guia (8g).
 - [x] **Topo do Hoje (08/12)**: anéis menores de REC, Strain e Sono abaixo da Prontidão + FC de repouso, HRV e respiração contra a base (substitui os três quadrados).
 
 ## Abas e telas

@@ -7,7 +7,7 @@
 //   - treino de ontem: Strain de ontem contra os seus dias de treino dos últimos 120 dias;
 //   - sono acumulado: dívida de sono de 14 dias (já é relativa à sua necessidade).
 // Cada parte vira um z (positivo = ajuda, negativo = pesa), média ponderada, 100 × Φ(z) — mesma conta do REC.
-// Tetos: Prontidão ≤ REC + 15 (o corpo manda); ontem muito acima do seu treino típico (z ≥ 2) limita a Prontidão a 60 (como o "tempo de recuperação" da Garmin).
+// Tetos: Prontidão ≤ REC (08/12; antes REC + 15); ontem muito acima do seu treino típico (z ≥ 2) limita a Prontidão a 60 (como o "tempo de recuperação" da Garmin).
 // Tudo usa dados até ONTEM (o treino de hoje só conta amanhã), então o número não muda ao longo do dia.
 import { phi } from './rec.ts';
 
@@ -111,8 +111,8 @@ export function scoreFromParts(parts: { key: keyof typeof READY_DEFAULT; z: numb
   let cap: string | null = null;
   const zY = parts.find((p) => p.key === 'ontem')?.z ?? null;
   if (zY != null && zY <= -CAP_Z && score > 60) { score = 60; cap = 'Ontem foi bem acima do seu treino típico: a Prontidão fica no máximo em 60.'; }
-  // o corpo manda: carga leve e descanso podem somar no máximo 15 pontos ao REC (um REC baixo com semana leve
-  // costuma ser doença ou estresse, não prontidão). Para baixo não há limite.
-  if (rec != null && score > rec + 15) { score = rec + 15; cap = cap ?? 'Carga leve e descanso somam no máximo 15 pontos ao REC: o corpo manda.'; }
+  // 08/12: o corpo manda — a Prontidão nunca passa do REC; carga, treino de ontem e dívida de sono só puxam para baixo.
+  // Backtest out/25–nov/26: o bônus de semana leve piorava a previsão do REC do dia seguinte (0,35 × 0,41 do REC sozinho).
+  if (rec != null && score > rec) score = rec;
   return { score: Math.round(score * 10) / 10, cap };
 }
