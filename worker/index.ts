@@ -106,6 +106,7 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, time TEXT, name TEXT, kcal REAL, p REAL, c REAL, g REAL, created_at TEXT)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS meals_date ON meals(date)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS illness (id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL, end TEXT, note TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS act_metrics (id TEXT PRIMARY KEY, hrr60 REAL, hrr_n INTEGER, decoup REAL, dur_hra REAL, dur_hrb REAL, dur_min INTEGER, lat REAL, lon REAL, temp REAL, dew REAL, heat_pct REAL, fit_at TEXT, heat_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS thresholds (date TEXT NOT NULL, sport TEXT NOT NULL, lthr INTEGER, pace REAL, kmh REAL, act_id TEXT, PRIMARY KEY (date, sport))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS fuel_log (date TEXT NOT NULL, idx INTEGER NOT NULL, planned_g INTEGER, done TEXT, PRIMARY KEY (date, idx))'),
@@ -786,6 +787,8 @@ async function coachReport(env: Env, req: Request) {
   const ph = season?.current ? season.phases[season.current.index] : null, phWk = season?.weeks.find((w) => w.monday === mondayOf(today));
   L.push(`# REC · relatório para o treinador · ${today}`, '');
   L.push(`Gerado ${new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 16)} (Brasília).${ph ? ` Fase: ${ph.nome !== ph.tipo ? ph.nome : PHASE_NAME[ph.tipo]} (${PHASE_NAME[ph.tipo]}), semana ${season!.current!.week} de ${season!.current!.of}${ph.band ? `; carga esperada por semana ${ph.band[0]}–${ph.band[1]}, feita nesta semana ${phWk?.strain ?? 0}` : ''}.` : ''}${season?.race && season.race.days >= 0 ? ` Prova-alvo: ${season.race.name} em ${season.race.days} dias.` : ''}`, '');
+  const ills = await illList(env, addDays(today, -365)).catch(() => []);
+  if (ills.length) L.push(`**Doença:** ${ills.map((x) => `${x.end ? '' : 'DOENTE AGORA, '}${x.start.slice(8)}/${x.start.slice(5, 7)}${x.end ? `–${x.end.slice(8)}/${x.end.slice(5, 7)}` : ' até hoje'} (${x.days} ${x.days === 1 ? 'dia' : 'dias'})${x.note ? `: ${x.note}` : ''}`).join(' · ')}. Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.`, '');
   L.push('## Hoje (manhã)', '');
   L.push(`- **Prontidão:** ${r?.score == null ? '– (noite ainda não chegou' + (d.readyPrev != null ? `; ontem ${Math.round(d.readyPrev)}%` : '') + ')' : `${Math.round(r.score)}%`}${r?.cap ? ` — ${r.cap}` : ''}`);
   if (r?.parts) for (const p of r.parts) L.push(`  - ${p.label}: ${p.detail}${p.z != null ? ` (z ${sgn(Math.round(p.z * 10) / 10)})` : ''}`);
@@ -1348,8 +1351,23 @@ const toRow = (d: RecDb): RecRow => ({
   base: Object.fromEntries(K.map((k) => [k, d['b_' + k]])) as RecRow['base'],
 });
 
+// Doença (08/12): episódio com início e fim. Enquanto aberto, cada dia ganha a marcação "Doente" (vale para leitura do corpo, experimentos, relatório e histórico).
+async function illSync(env: Env, today = brtToday()) {
+  const open = await env.DB.prepare('SELECT id, start FROM illness WHERE end IS NULL ORDER BY start DESC LIMIT 1').first<{ id: number; start: string }>();
+  if (!open) return null;
+  const from = open.start < addDays(today, -60) ? addDays(today, -60) : open.start, st = [];
+  for (let d = from; d <= today; d = addDays(d, 1)) st.push(env.DB.prepare("INSERT OR IGNORE INTO habit_tags (date, tag) VALUES (?1, 'doente')").bind(d));
+  if (st.length) await env.DB.batch(st);
+  return open;
+}
+async function illList(env: Env, from: string) {
+  const { results } = await env.DB.prepare('SELECT start, end, note FROM illness WHERE COALESCE(end, ?2) >= ?1 ORDER BY start DESC').bind(from, brtToday()).all<{ start: string; end: string | null; note: string | null }>();
+  return results.map((r) => ({ ...r, days: daysBetween(r.start, r.end ?? brtToday()) + 1 }));
+}
+
 async function todayPayload(env: Env, date: string, req?: Request) {
   await ensureSchema(env);
+  const ill = date === brtToday() ? await illSync(env, date) : null;
   const { results } = await env.DB.prepare('SELECT * FROM rec_daily WHERE date BETWEEN ?1 AND ?2 ORDER BY date')
     .bind(addDays(date, -7), date).all<RecDb>();
   const rows = results.map(toRow);
@@ -1443,7 +1461,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     const acwr = w28 > 0 ? w7 / (w28 / 4) : null;
     const rows = [...hist, t];
     let off = 0; for (let k = rows.length - 1; k >= 0; k--) { const z = rows[k].z; if ((z.hrv ?? 0) <= -1 || (z.rhr ?? 0) <= -1) off++; else break; }
-    const { results: ty } = await env.DB.prepare('SELECT tag FROM habit_tags WHERE date = ?1').bind(addDays(date, -1)).all<{ tag: string }>();
+    const { results: ty } = await env.DB.prepare("SELECT tag FROM habit_tags WHERE date = ?1 OR (date = ?2 AND tag = 'doente')").bind(addDays(date, -1), date).all<{ tag: string }>();
     const ht = await hrvTrendOn(env, date);
     const v = t.value, b = t.base;
     return bodyRead({ date, z: { hrv: t.z.hrv, rhr: t.z.rhr, resp: t.z.resp, sleep: t.z.sleep, stress: t.z.stress },
@@ -1481,6 +1499,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       return { today: results.find((r) => r.date === date) ?? null, recent: results };
     })(),
     habits: { defs: HABITS, on: tagRows.map((t) => t.tag) },
+    illness: ill ? { start: ill.start, days: daysBetween(ill.start, date) + 1 } : null,
     load: { ...ln, ...dayExtra },
     ready,
     // manhã sem a noite: Prontidão de ontem, apagada na tela
@@ -1970,6 +1989,7 @@ async function habitsPayload(env: Env) {
   const auto = impact('irregular', 'Horário de sono irregular (± 1 h do seu normal)', irr.map((x) => ({ flag: x.irregular, rec: recBy.get(x.date) ?? null })), true);
   const marked = rows.filter((r) => r.with.n > 0);
   return {
+    illness: await illList(env, addDays(today, -730)),
     since: first, minDays: 5,
     rows: [...marked.sort((a, b) => (b.ready ? 1 : 0) - (a.ready ? 1 : 0) || Math.abs(b.diff ?? 0) - Math.abs(a.diff ?? 0)), auto],
     unmarked: rows.filter((r) => r.with.n === 0).map((r) => r.label),
@@ -2004,7 +2024,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-02f'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-08a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2073,7 +2093,7 @@ export default {
     return res;
   },
   async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil((async () => { await ensureSchema(env); const r = await morningRoutine(env, 'cron'); if (r.changed) { await bumpData(env); await warm(env); } await monthlyCalib(env).catch(() => {}); await coachCron(env).catch(() => {}); await icuSync(env, new Request('https://rec.internal/')).catch(() => {}); })());
+    ctx.waitUntil((async () => { await ensureSchema(env); await illSync(env).catch(() => {}); const r = await morningRoutine(env, 'cron'); if (r.changed) { await bumpData(env); await warm(env); } await monthlyCalib(env).catch(() => {}); await coachCron(env).catch(() => {}); await icuSync(env, new Request('https://rec.internal/')).catch(() => {}); })());
   },
 } satisfies ExportedHandler<Env>;
 
@@ -2162,6 +2182,23 @@ async function handle(req: Request, env: Env): Promise<Response> {
       await env.DB.prepare(`INSERT INTO feel_notes (date, value) VALUES (?1, ?2)
         ON CONFLICT(date) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`).bind(date, v).run();
       return json({ ok: true });
+    }
+    if (url.pathname === '/api/illness' && req.method === 'POST') {
+      const b = await req.json<{ action?: string; note?: string }>().catch(() => ({}) as { action?: string; note?: string });
+      const today = brtToday();
+      const open = await env.DB.prepare('SELECT id, start FROM illness WHERE end IS NULL').first<{ id: number; start: string }>();
+      if (b.action === 'start') {
+        if (!open) await env.DB.prepare('INSERT INTO illness (start, note) VALUES (?1, ?2)').bind(today, (b.note ?? '').slice(0, 120) || null).run();
+        await illSync(env, today);
+      } else if (b.action === 'end' && open) {
+        // "Melhorei" hoje: o último dia doente foi ontem (ou hoje, se começou hoje)
+        const end = open.start < today ? addDays(today, -1) : today;
+        await env.DB.prepare('UPDATE illness SET end = ?1 WHERE id = ?2').bind(end, open.id).run();
+        if (end < today) await env.DB.prepare("DELETE FROM habit_tags WHERE date = ?1 AND tag = 'doente'").bind(today).run();
+      } else if (b.action === 'note' && open) {
+        await env.DB.prepare('UPDATE illness SET note = ?1 WHERE id = ?2').bind((b.note ?? '').slice(0, 120) || null, open.id).run();
+      }
+      return json({ ok: true, list: await illList(env, addDays(today, -365)) });
     }
     if (url.pathname === '/api/tags' && req.method === 'POST') {
       const body = await req.json<{ date?: string; tag?: string; on?: boolean }>().catch(() => ({}) as { date?: string; tag?: string; on?: boolean });
@@ -2378,7 +2415,8 @@ async function handle(req: Request, env: Env): Promise<Response> {
         .bind(addDays(from, -130), e).all<{ date: string; hrv: number | null; rhr: number | null; sleep_h: number | null; nap_h: number | null }>();
       const { results: rc } = await env.DB.prepare('SELECT date, rec, z_hrv, z_rhr, z_sleep, z_resp, z_stress FROM rec_daily WHERE date BETWEEN ?1 AND ?2')
         .bind(addDays(from, -14), e).all<{ date: string; rec: number | null; z_hrv: number | null; z_rhr: number | null; z_sleep: number | null; z_resp: number | null; z_stress: number | null }>();
-      return json(longTrend({ from, to: e, loads, metrics: dm, recs: rc, sleepNeed: (await sleepBase(env, e)).hours }));
+      const { results: sk } = await env.DB.prepare("SELECT date FROM habit_tags WHERE tag = 'doente' AND date BETWEEN ?1 AND ?2").bind(from, e).all<{ date: string }>();
+      return json({ ...longTrend({ from, to: e, loads, metrics: dm, recs: rc, sleepNeed: (await sleepBase(env, e)).hours }), sick: sk.map((x) => x.date), illness: await illList(env, from) });
     }
     if (url.pathname === '/api/strava' && req.method === 'GET') return json(await stravaStatus(env));
     if (url.pathname === '/api/strava/start' && req.method === 'POST') {

@@ -118,7 +118,7 @@ async function bodyCharts(screen, api) {
   let t, rs, h;
   try { [t, rs, h] = await Promise.all([longtrend(api, Math.max(28, n)), api(`/api/ready-series?days=${n}`), api('/api/hrvtrend').catch(() => null)]); }
   catch (e) { screen.querySelector('#b-sum').innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
-  const days = t.days.slice(-n), dates = days.map((x) => x.date), sm = t.summary, need = t.sleepNeed;
+  const days = t.days.slice(-n), dates = days.map((x) => x.date), sm = t.summary, need = t.sleepNeed, sick = new Set(t.sick ?? []);
   const avg = (v) => { const x = v.filter((y) => y != null); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null; };
   const rd = rs.days, rDates = rd.map((x) => x.date);
   const aR = avg(rd.map((x) => x.ready)), aRec = avg(rd.map((x) => x.rec));
@@ -146,26 +146,28 @@ async function bodyCharts(screen, api) {
   screen.querySelectorAll('[data-jump]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); screen.querySelector(`#${a.dataset.jump}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
 
   const head = (sel, icon, title, color, big, sub) => `${cardHead(icon, title, { color })}<div class="b-big"><b>${big}</b><small>${sub}</small></div><div class="b-chart"></div>`;
+  // episódios de doença no período (08/12): explica as quedas sem precisar lembrar
+  if (t.illness?.length) screen.querySelector('#b-sum').insertAdjacentHTML('beforeend', `<p class="b-ill"><span class="ill-dot"></span>Doente ${t.illness.map((x) => `${new Date(x.start + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}${x.end ? (x.end !== x.start ? `–${new Date(x.end + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}` : '') : ' até hoje'} (${x.days} ${x.days === 1 ? 'dia' : 'dias'})`).join(' · ')}; faixa clara nos gráficos.</p>`);
   const box = (id) => screen.querySelector(id);
   box('#b-ready').innerHTML = `${cardHead('ring', 'Nota do dia e REC', { color: aR == null ? 'var(--text-2)' : readyColor(aR) })}<div class="b-chart"></div>`;
-  bandLine(box('#b-ready .b-chart'), { dates: rDates, values: rd.map((x) => x.ready), color: 'rgba(179,167,230,.9)', min: 0, max: 100, height: 120, axes: 'x',
+  bandLine(box('#b-ready .b-chart'), { dates: rDates, sick, values: rd.map((x) => x.ready), color: 'rgba(179,167,230,.9)', min: 0, max: 100, height: 120, axes: 'x',
     dots: (val, i) => (i === rd.length - 1 ? readyColor(val) : null), extra: [{ values: rd.map((x) => x.rec), color: 'rgba(255,255,255,.28)', width: 1 }], label: 'Nota do dia',
     tip: (i) => row('Nota do dia', rd[i].ready == null ? '–' : `${rd[i].ready}%`) + row('REC', rd[i].rec ?? '–') + row('Strain', fs21(rd[i].strainDay ?? rd[i].strain)) });
   box('#b-ready').insertAdjacentHTML('beforeend', '<p class="b-leg"><span><i style="background:#b3a7e6"></i>Nota do dia</span><span><i style="background:rgba(255,255,255,.35)"></i>REC</span></p>');
 
   const hv = avg(days.map((x) => x.hrv)), hb = avg(days.map((x) => x.hrvBase));
   box('#b-hrv').innerHTML = head('#b-hrv', 'pulse', 'HRV', 'var(--hrv)', hv == null ? '–' : `${Math.round(hv)}<i> ms</i>`, `média · ${per}${hb ? ` · base ${Math.round(hb)} ms` : ''}${h?.label ? ` · ${h.label.toLowerCase()}` : ''}`);
-  bandLine(box('#b-hrv .b-chart'), { dates, values: days.map((x) => x.hrv), base: days.map((x) => x.hrvBase), color: 'var(--hrv)', height: 120, axes: 'x', label: 'HRV',
+  bandLine(box('#b-hrv .b-chart'), { dates, sick, values: days.map((x) => x.hrv), base: days.map((x) => x.hrvBase), color: 'var(--hrv)', height: 120, axes: 'x', label: 'HRV',
     tip: (i) => row('HRV', `${nf(days[i].hrv)} ms`) + row('Faixa normal', `${nf(days[i].hrvLo)}–${nf(days[i].hrvHi)}`) });
 
   const rv = avg(days.map((x) => x.rhr)), rb = avg(days.map((x) => x.rhrBase));
   box('#b-rhr').innerHTML = head('#b-rhr', 'heart', 'FC de repouso', 'var(--rhr)', rv == null ? '–' : `${nf(rv, 1)}<i> bpm</i>`, `média · ${per}${rb ? ` · base ${nf(rb, 1)} bpm` : ''}`);
-  bandLine(box('#b-rhr .b-chart'), { dates, values: days.map((x) => x.rhr), base: days.map((x) => x.rhrBase), color: 'var(--rhr)', height: 110, axes: 'x', label: 'FC de repouso',
+  bandLine(box('#b-rhr .b-chart'), { dates, sick, values: days.map((x) => x.rhr), base: days.map((x) => x.rhrBase), color: 'var(--rhr)', height: 110, axes: 'x', label: 'FC de repouso',
     tip: (i) => row('FC', `${nf(days[i].rhr)} bpm`) + row('Faixa normal', `${nf(days[i].rhrLo)}–${nf(days[i].rhrHi)}`) });
 
   const sv = avg(days.map((x) => x.sleep)), short = days.filter((x) => x.sleep != null && x.sleep < need - 0.5).length, nights = days.filter((x) => x.sleep != null).length;
   box('#b-sleep').innerHTML = head('#b-sleep', 'moon', 'Sono', 'var(--sleep)', hm(sv), `média · ${per} · base ${hm(need)} · ${short} de ${nights} noites com mais de 30 min a menos`);
-  bandLine(box('#b-sleep .b-chart'), { dates, values: days.map((x) => x.sleep), bars: true, color: 'var(--sleep)', min: 0, ref: need, refLabel: hm(need), height: 110, axes: 'x', label: 'Sono',
+  bandLine(box('#b-sleep .b-chart'), { dates, sick, values: days.map((x) => x.sleep), bars: true, color: 'var(--sleep)', min: 0, ref: need, refLabel: hm(need), height: 110, axes: 'x', label: 'Sono',
     barColor: (val) => (val < need - 0.5 ? 'color-mix(in srgb, var(--sleep) 45%, #000)' : 'var(--sleep)'), tip: (i) => row('Sono', hm(days[i].sleep)) });
   box('#b-sleep').insertAdjacentHTML('beforeend', `<a class="b-link" href="#sono/${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)}">Ver a última noite em detalhe ›</a>`);
   animateRings(screen); countUp(screen);
@@ -607,6 +609,8 @@ function bandLine(wrap, o) {
   const y = (v) => H - ((v - lo) / (hi - lo)) * H;
   const path = (vals) => { let d = '', pen = false; vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; }); return d; };
   let svg = '';
+  // dias doentes (08/12): faixa vertical clara atrás da linha
+  if (o.sick?.size) { const bw = n > 1 ? (W - 30) / (n - 1) : 8; o.dates.forEach((dt, i) => { if (o.sick.has(dt)) svg += `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" class="bl-sick"/>`; }); }
   // faixa normal
   if (o.lo && o.hi) {
     const seg = []; let run = [];

@@ -718,6 +718,14 @@ async function renderRecDetail(date) {
 
 // dor no Registro (01/12): sem local; só se é dor normal de treino ou "estranha", em que modalidade e quanto
 const PAIN_SPORT = [['corrida', 'Corrida'], ['bike', 'Bike'], ['natacao', 'Natação'], ['outra', 'Geral']];
+// doença (08/12): um toque abre o episódio; "Melhorei" fecha. Enquanto aberto, cada dia fica marcado "Doente".
+function illHtml(d) {
+  if (!d.isToday && !d.illness) return '';
+  const il = d.illness;
+  return il ? `<div class="ill is-on"><span class="ill-dot"></span><span class="ill-t">Doente desde ${esc(fmtDate(il.start, { day: 'numeric', month: 'short' }))}<small>${il.days}º dia · o app marca "Doente" todo dia até você tocar em Melhorei</small></span><button type="button" class="chip" data-ill="end">Melhorei</button></div>`
+    : `<div class="ill"><button type="button" class="chip ill-start" data-ill="start">Estou doente</button></div>`;
+}
+
 function painHtml(d) {
   const p = d.pain?.today ?? null, k = p?.kind ?? '';
   const prev = (d.pain?.recent ?? []).filter((x) => x.date < d.date && x.kind === 'estranha');
@@ -824,6 +832,7 @@ function render(d) {
       ${cardHead('smile', d.isToday ? 'Registro do dia' : 'Registro', { color: 'var(--accent)', info: 'Como me sinto (1 a 10) e o diário do dia. Noite passada: marque de manhã como foi a noite. Hoje: marque à noite o que aconteceu no dia, conta para o REC de amanhã; o app usa as marcações para explicar os sinais da manhã seguinte e nos Experimentos.' })}
       <div class="feel-dots" role="radiogroup" aria-label="Como me sinto, de 1 a 10">${Array.from({ length: 10 }, (_, i) => i + 1).map((v) => `<button type="button" role="radio" data-feel="${v}" aria-checked="${d.feel === v}">${v}</button>`).join('')}</div>
       ${painHtml(d)}
+      ${illHtml(d)}
       <span class="saved" aria-live="polite"></span>
       ${d.habits ? (() => {
         // 17/11: de manhã abre "Noite passada", à tarde/noite abre "Hoje"; as opções mais usadas vêm primeiro
@@ -897,6 +906,12 @@ function render(d) {
     savePain(st);
   });
   bindPain(screen.querySelector('.pain'));
+  screen.querySelector('.ill')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ill]'); if (!b) return;
+    b.disabled = true; b.textContent = b.dataset.ill === 'start' ? 'Marcando…' : 'Fechando…';
+    try { await api('/api/illness', { method: 'POST', body: JSON.stringify({ action: b.dataset.ill }) }); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} load(); }
+    catch (err) { b.disabled = false; b.textContent = errText(err); }
+  });
 
   // relatório da manhã: fechar até amanhã
   // fechar com uma saída suave (encolhe e some)
