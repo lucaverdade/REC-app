@@ -2060,3 +2060,4 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .ill-start { color: var(--text-2); }
 .bl-sick { fill: rgba(229, 115, 107, .10); }
 .b-ill { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); margin-top: 10px; }
+.ill-since { background: transparent; border: 0; color: var(--text-2); font: inherit; font-size: 11px; padding: 0; color-scheme: dark; }

@@ -722,7 +722,7 @@ const PAIN_SPORT = [['corrida', 'Corrida'], ['bike', 'Bike'], ['natacao', 'Nata�
 function illHtml(d) {
   if (!d.isToday && !d.illness) return '';
   const il = d.illness;
-  return il ? `<div class="ill is-on"><span class="ill-dot"></span><span class="ill-t">Doente desde ${esc(fmtDate(il.start, { day: 'numeric', month: 'short' }))}<small>${il.days}º dia · o app marca "Doente" todo dia até você tocar em Melhorei</small></span><button type="button" class="chip" data-ill="end">Melhorei</button></div>`
+  return il ? `<div class="ill is-on"><span class="ill-dot"></span><span class="ill-t">Doente desde ${esc(fmtDate(il.start, { day: 'numeric', month: 'short' }))}<small>${il.days}º dia · começou em <input type="date" class="ill-since" value="${il.start}" max="${d.date}" aria-label="Dia em que começou"></small></span><button type="button" class="chip" data-ill="end">Melhorei</button></div>`
     : `<div class="ill"><button type="button" class="chip ill-start" data-ill="start">Estou doente</button></div>`;
 }
 
@@ -911,6 +911,10 @@ function render(d) {
     b.disabled = true; b.textContent = b.dataset.ill === 'start' ? 'Marcando…' : 'Fechando…';
     try { await api('/api/illness', { method: 'POST', body: JSON.stringify({ action: b.dataset.ill }) }); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} load(); }
     catch (err) { b.disabled = false; b.textContent = errText(err); }
+  });
+  screen.querySelector('.ill-since')?.addEventListener('change', async (e) => {
+    const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    try { await api('/api/illness', { method: 'POST', body: JSON.stringify({ action: 'since', start: v }) }); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} load(); } catch {}
   });
 
   // relatório da manhã: fechar até amanhã

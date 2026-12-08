@@ -2024,7 +2024,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-08a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-08b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2184,7 +2184,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       return json({ ok: true });
     }
     if (url.pathname === '/api/illness' && req.method === 'POST') {
-      const b = await req.json<{ action?: string; note?: string }>().catch(() => ({}) as { action?: string; note?: string });
+      const b = await req.json<{ action?: string; note?: string; start?: string }>().catch(() => ({}) as { action?: string; note?: string; start?: string });
       const today = brtToday();
       const open = await env.DB.prepare('SELECT id, start FROM illness WHERE end IS NULL').first<{ id: number; start: string }>();
       if (b.action === 'start') {
@@ -2195,6 +2195,11 @@ async function handle(req: Request, env: Env): Promise<Response> {
         const end = open.start < today ? addDays(today, -1) : today;
         await env.DB.prepare('UPDATE illness SET end = ?1 WHERE id = ?2').bind(end, open.id).run();
         if (end < today) await env.DB.prepare("DELETE FROM habit_tags WHERE date = ?1 AND tag = 'doente'").bind(today).run();
+      } else if (b.action === 'since' && open && isDate(b.start ?? null) && b.start! <= today && b.start! >= addDays(today, -30)) {
+        // mudar o início (08/12): tira "Doente" dos dias antes do novo início e marca do novo início em diante
+        if (b.start! > open.start) await env.DB.prepare("DELETE FROM habit_tags WHERE tag = 'doente' AND date >= ?1 AND date < ?2").bind(open.start, b.start).run();
+        await env.DB.prepare('UPDATE illness SET start = ?1 WHERE id = ?2').bind(b.start, open.id).run();
+        await illSync(env, today);
       } else if (b.action === 'note' && open) {
         await env.DB.prepare('UPDATE illness SET note = ?1 WHERE id = ?2').bind((b.note ?? '').slice(0, 120) || null, open.id).run();
       }
