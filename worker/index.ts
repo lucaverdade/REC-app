@@ -6,6 +6,7 @@ import { acwr, formZone, pmc, strainHR, ZONE_FALLBACK } from '../src/load.ts';
 import { DISTANCES, predictAll, vdotFromRun, vdotOn, type DistKey } from '../src/predict.ts';
 import { bedtimeTarget, debtLevel, irregularNights, regularity, regularityScore, responseNeed, sleepDebt, sleepNeedTonight, type SleepNight } from '../src/sleep.ts';
 import { HABITS, HABIT_KEYS, NIGHT_KEYS, impact } from '../src/habits.ts';
+import { nightMinutes, type ReadyFlags } from '../src/readiness.ts';
 import { hrvTrendNow } from '../src/hrvtrend.ts';
 import { illnessAlert } from '../src/illness.ts';
 import { bodyRead } from '../src/bodyread.ts';
@@ -279,6 +280,18 @@ async function dailyLoads(env: Env, from: string, to: string) {
   return out;
 }
 
+// marcações que mexem na Prontidão (08/12): "Doente" no dia; noite (gravada na véspera) com despertares
+async function readyFlags(env: Env, from: string, to: string) {
+  const { results } = await env.DB.prepare('SELECT date, tag FROM habit_tags WHERE date BETWEEN ?1 AND ?2').bind(addDays(from, -1), to).all<{ date: string; tag: string }>();
+  const by = new Map<string, string[]>(); for (const r of results) { const a = by.get(r.date) ?? []; a.push(r.tag); by.set(r.date, a); }
+  const out = new Map<string, ReadyFlags>();
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const sick = (by.get(d) ?? []).includes('doente'), nightMin = nightMinutes((by.get(addDays(d, -1)) ?? []).filter((t) => NIGHT_KEYS.has(t)));
+    if (sick || nightMin) out.set(d, { sick, nightMin });
+  }
+  return out;
+}
+
 // Prontidão de um dia qualquer (mesma conta da aba Hoje): REC do dia + carga, véspera e sono até a véspera
 async function readyOn(env: Env, date: string, rec?: number | null) {
   if (rec === undefined) rec = (await env.DB.prepare('SELECT rec FROM rec_daily WHERE date = ?1').bind(date).first<{ rec: number | null }>())?.rec ?? null;
@@ -287,7 +300,7 @@ async function readyOn(env: Env, date: string, rec?: number | null) {
   const need = (await sleepBase(env, brtToday())).hours;
   const dh: number[] = [];
   for (let x = addDays(date, -120); x < date; x = addDays(x, 1)) { const v = sleepDebt(nights, need, x); if (v != null) dh.push(v); }
-  return readiness(rec, ls, sleepDebt(nights, need, date), dh);
+  return readiness(rec, ls, sleepDebt(nights, need, date), dh, undefined, undefined, (await readyFlags(env, date, date)).get(date));
 }
 
 // --- calibração contínua (04/11): backtest de 12 meses de REC e Prontidão + concordância com "como me sinto" ---
@@ -710,12 +723,13 @@ async function readinessSeries(env: Env, from: string, to: string) {
   const out: { date: string; rec: number | null; ready: number | null; strain: number; strainDay: number; sleep: number | null }[] = [];
   const sleepBy = new Map(nights.map((n) => [n.date, n.sleep_h]));
   const move = await moveKcalBy(env, from, to);
+  const rf = await readyFlags(env, from, to);
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const i = li.get(d) ?? -1, rec = recBy.get(d) ?? null;
     let ready: number | null = null;
     if (rec != null && i >= 0) {
       const dh: number[] = []; for (let x = addDays(d, -120); x < d; x = addDays(x, 1)) { const v = debt.get(x); if (v != null) dh.push(v); }
-      ready = readiness(rec, L, debt.get(d) ?? null, dh, undefined, i - 1).score;
+      ready = readiness(rec, L, debt.get(d) ?? null, dh, undefined, i - 1, rf.get(d)).score;
     }
     const tr = i >= 0 ? loads[i].load : 0;
     out.push({ date: d, rec: rec == null ? null : Math.round(rec), ready: ready == null ? null : Math.round(ready), strain: Math.round(tr), strainDay: Math.round(dayLoad(tr, move.get(d), ready) * 10) / 10, sleep: sleepBy.get(d) ?? null });
@@ -2024,7 +2038,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-08b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-08c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
