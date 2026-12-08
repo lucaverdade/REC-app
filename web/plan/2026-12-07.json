@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-07",
   "fase": "Retorno à corrida (R2), adiado 3 dias",
-  "notas": "Revisão de 07/12: garganta pegando, HRV 69→86→92 (base 108) e FC de repouso 49→42→41 depois de álcool e sono curto no fim de semana. Segunda descanso; até quinta só leve. A corrida volta na sexta se ter, qua e qui amanhecerem com FC de repouso ≤42 e HRV ≥95 e a garganta estiver boa; senão desliza de novo. Febre, dor no corpo, tosse ou peito pesado: descanso total até passar. Corridas em grama, terra ou esteira a 1%; dor ≥3/10 vira corrida-caminhada. Academia livre (sem natação no mesmo dia): só superiores leves nesta semana, perna leve a partir de sábado. Zonas (estimativa de 01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 bpm.",
+  "notas": "Revisões de 07 e 08/12: garganta inflamada e catarro, sem febre; FC de repouso 41→44 (base 38) e HRV 92→93 (base 108), com noites picadas. Quarta off; até sexta só leve. A corrida volta no sábado se qua, qui e sex amanhecerem com FC de repouso ≤42 e HRV ≥95; senão desliza de novo. Febre, dor no corpo, tosse ou peito pesado: descanso total até passar. A semana de 14/12 é decidida no domingo. Academia livre (sem natação no mesmo dia): só superiores leves nesta semana. Zonas (estimativa de 01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 bpm.",
   "dias": {
     "2026-12-08": [
       {
@@ -16,22 +16,6 @@
         "nota": "Só se a garganta não piorou e sem febre; senão, descanso."
       }
     ],
-    "2026-12-09": [
-      {
-        "modalidade": "hyrox",
-        "titulo": "Hyrox reduzido",
-        "minutos": 40,
-        "zona": "Z3",
-        "blocos": [
-          "10' aquecimento leve",
-          "Estações em RPE ≤6",
-          "Sled leve; sem wall ball e sem burpee broad jump",
-          "5' solto"
-        ],
-        "chave": false,
-        "nota": "Só com garganta boa e HRV ≥95 na manhã; senão troque por 30' de bike Z1. Moderado, entre o LT1 e o LT2: sled leve, sem wall ball e sem burpee broad jump."
-      }
-    ],
     "2026-12-10": [
       {
         "modalidade": "natacao",
@@ -41,10 +25,24 @@
         "blocos": [
           "30' Z1 contínuo"
         ],
-        "chave": false
+        "chave": false,
+        "nota": "Só com a garganta melhorando e FC de repouso ≤43; senão, off."
       }
     ],
     "2026-12-11": [
+      {
+        "modalidade": "bike",
+        "titulo": "Bike solta",
+        "minutos": 40,
+        "zona": "Z1",
+        "blocos": [
+          "40' Z1 (FC <131; indoor <122)"
+        ],
+        "chave": false,
+        "nota": "Só sem febre e com a garganta igual ou melhor."
+      }
+    ],
+    "2026-12-12": [
       {
         "modalidade": "corrida",
         "titulo": "Corrida fácil",
@@ -54,10 +52,10 @@
           "20' 6:20–6:50/km (FC ≤145)"
         ],
         "chave": false,
-        "nota": "Primeira corrida pós-prova; só com FC de repouso ≤42 e HRV ≥95 nas manhãs de ter, qua e qui. Abaixo do LT1 (~5:35/km, FC ~150): base aeróbica e tendões sem estresse; frases completas."
+        "nota": "Primeira corrida pós-prova: só com FC de repouso ≤42 e HRV ≥95 nas manhãs de qua, qui e sex; senão vira bike Z2 60'. Abaixo do LT1 (~5:35/km, FC ~150): base aeróbica e tendões sem estresse; frases completas."
       }
     ],
-    "2026-12-12": [
+    "2026-12-13": [
       {
         "modalidade": "bike",
         "titulo": "Bike aeróbica Z2",
@@ -70,19 +68,6 @@
         ],
         "chave": false,
         "nota": "Z2 = abaixo do 1º limiar: base aeróbica e durabilidade para a bike do 70.3; respiração calma."
-      }
-    ],
-    "2026-12-13": [
-      {
-        "modalidade": "corrida",
-        "titulo": "Corrida fácil",
-        "minutos": 25,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "25' 6:20–6:50/km (FC ≤145)"
-        ],
-        "chave": false,
-        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio."
       }
     ]
   }
