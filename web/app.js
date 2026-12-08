@@ -635,7 +635,7 @@ function formCard(d) {
 
 
 // ordem e visibilidade dos blocos do Hoje (Ajustes → Personalizar o Hoje; guardado neste aparelho)
-const HOJE_BLOCKS = [['frase', 'Frase do dia'], ['portas', 'Sono · Strain · Recuperação'], ['carga', 'Fitness · Fadiga · Forma'], ['treinos', 'Treinos de hoje'], ['nutricao', 'Nutrição'], ['registro', 'Registro do dia']];
+const HOJE_BLOCKS = [['frase', 'Frase do dia'], ['carga', 'Fitness · Fadiga · Forma'], ['treinos', 'Treinos de hoje'], ['nutricao', 'Nutrição'], ['registro', 'Registro do dia']];
 function hojePrefs() {
   let p = null; try { p = JSON.parse(localStorage.getItem('rec.hoje') || 'null'); } catch {}
   const known = HOJE_BLOCKS.map((x) => x[0]);
@@ -654,6 +654,32 @@ function oneThingHtml(d) {
   return `<section class="one-thing"><b>${esc(d.day?.summary ?? 'Dia sem resumo ainda.')}</b>${lines.map((l) => `<span>${esc(l)}</span>`).join('')}</section>`;
 }
 const hcomp = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
+// 08/12: REC, Strain e Sono em anéis menores logo abaixo da Prontidão, e os sinais do corpo contra a base sem precisar tocar
+function vitalsHtml(d) {
+  const s = d.sleep, n = s?.night, l = d.load, t = d.day?.target?.targetDay ?? d.day?.target?.target, st = l?.strainDay ?? l?.strain ?? 0;
+  const need = s?.personalNeed ?? 7.5, rec = d.rec ?? null;
+  const ring = (href, o, lab) => `<a class="vt-ring" href="${href}">${heroRing({ size: 'xs', ...o })}<span class="vt-lab">${lab}</span></a>`;
+  const rings = `<div class="vt-rings">
+    ${ring(`#rec/${d.date}`, { frac: (rec ?? 0) / 100, text: rec ?? '–', count: rec, color: rec == null ? 'var(--text-3)' : readyColor(rec), empty: rec == null }, 'REC')}
+    ${ring(`#strain/${d.date}`, { frac: s21(st) / 21, text: fs21(st), color: 'var(--strain)' }, t ? `Strain · meta ${fs21(t)}` : 'Strain')}
+    ${ring(`#sono/${d.date}`, { frac: n?.hours == null ? 0 : Math.min(1, n.hours / need), text: n?.hours == null ? '–' : hcomp(n.hours), color: 'var(--sleep)', empty: n?.hours == null }, `Sono · base ${hcomp(need)}`)}
+  </div>`;
+  const C = Object.fromEntries((d.contributors ?? []).map((c) => [c.key, c]));
+  const num = (v) => { const m = String(v ?? '').match(/-?[\d.,]+/); return m ? Number(m[0].replace(',', '.')) : null; };
+  const sig = (k, lab, unit, kind) => {
+    const c = C[k]; if (!c) return '';
+    const v = num(c.value), b = num(c.base);
+    let delta = '';
+    if (v != null && b != null && b !== 0) {
+      const dd = kind === 'pct' ? Math.round(((v - b) / b) * 100) : Math.round((v - b) * 10) / 10;
+      if (Math.abs(dd) >= (kind === 'pct' ? 3 : 1)) delta = `<em class="${(c.z ?? 0) <= -1 ? 'bad' : (c.z ?? 0) >= 1 ? 'good' : ''}">${dd > 0 ? '+' : '−'}${String(Math.abs(dd)).replace('.', ',')}${kind === 'pct' ? '%' : ''}</em>`;
+    }
+    return `<a class="vt-sig" href="#rec/${d.date}"><small>${lab}</small><b>${v == null ? '–' : String(v).replace('.', ',')}${delta}</b><span>base ${b == null ? '–' : String(b).replace('.', ',')}${unit}</span></a>`;
+  };
+  const sigs = [sig('rhr', 'FC repouso', ' bpm', 'abs'), sig('hrv', 'HRV', ' ms', 'pct'), sig('resp', 'Respiração', '', 'abs')].join('');
+  return `<section class="vitals">${rings}${sigs ? `<div class="vt-sigs">${sigs}</div>` : ''}</section>`;
+}
+
 function triHtml(d) {
   const s = d.sleep, n = s?.night, l = d.load, t = d.day?.target?.targetDay ?? d.day?.target?.target, st = l?.strainDay ?? l?.strain ?? 0;
   const pl = d.planned?.length ?? 0;
@@ -812,7 +838,8 @@ function render(d) {
         aria: wait != null ? `Ontem, ${wait}%. A noite de hoje ainda não chegou.` : shownV == null ? 'Sem número hoje.' : `${shownV}% pronto para hoje. Toque para ver o que entrou na conta.` })}
       ${partsRing(sc == null ? null : r)}
     </section>
-    <div class="contrib" id="ready-parts"><div>${readyPartsHtml(r)}</div></div>`;
+    <div class="contrib" id="ready-parts"><div>${readyPartsHtml(r)}</div></div>
+    ${vitalsHtml(d)}`;
     })()}
 
     ${d.needsHistory ? '<p class="alert">O histórico ainda não foi carregado, então o REC não tem base. <a href="#garmin">Puxar histórico da Garmin</a></p>' : ''}
@@ -821,7 +848,7 @@ function render(d) {
       if (!custom && d.activities?.length && o.includes('treinos')) { o.splice(o.indexOf('treinos'), 1); o.splice(o.includes('frase') ? o.indexOf('frase') + 1 : 0, 0, 'treinos'); }
       return o; })().map((k) => ({
       frase: oneThingHtml(d),
-      portas: triHtml(d),
+      portas: '', // 08/12: virou o bloco de anéis logo abaixo da Prontidão
       carga: d.load ? loadLine(d.load, todayIso) : '',
       treinos: `<section class="card">
       ${cardHead('bolt', d.isToday ? 'Treinos de hoje' : 'Treinos do dia', { color: 'var(--strain)', right: (d.planned?.length || d.activities.length) ? `treinos ${fs21(d.load?.strain ?? 0)}${d.planned?.length ? ` de ${fs21(d.planned.reduce((x, p) => x + (p.strain ?? 0), 0))} previsto` : ''}` : '' })}

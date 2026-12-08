@@ -34,11 +34,8 @@ const sd = (xs: number[]) => { const m = mean(xs); return Math.sqrt(xs.reduce((a
 
 export interface ReadyPart { key: keyof typeof READY_DEFAULT; label: string; z: number | null; detail: string; dir: 'up' | 'down' | 'flat' | null }
 export interface Readiness { score: number | null; parts: ReadyPart[]; cap: string | null }
-/** Ajustes do dia (08/12): "Doente" marcado e minutos de sono que o relógio contou mas a noite marcada diz que não foram bons. */
-export interface ReadyFlags { sick?: boolean; nightMin?: number }
-/** Minutos descontados do sono por marcação da noite (máx. 90): o relógio costuma contar como sono o tempo acordado na cama. */
-export const NIGHT_DISCOUNT: Record<string, number> = { acordei: 45, sono_agitado: 30, demorei: 20, acordei_cedo: 20, dor_noite: 20, xixi: 10, barulho: 10 };
-export const nightMinutes = (tags: Iterable<string>) => { let m = 0; for (const t of tags) m += NIGHT_DISCOUNT[t] ?? 0; return Math.min(90, m); };
+/** Ajuste do dia (08/12): doença — marcada ("Doente") ou vista nos dados (padrão de doença nos sinais do REC). */
+export interface ReadyFlags { sick?: 'marcado' | 'dados' | null }
 
 /**
  * @param rec REC de hoje (0–100) ou null
@@ -92,19 +89,16 @@ export function readiness(rec: number | null, loads: number[], debtH: number | n
   }
   parts.push({ key: 'ontem', label: 'Treino de ontem', z: zY, dir: dir(zY), detail: yTxt });
 
-  // noite marcada como ruim: o tempo acordado que o relógio contou como sono entra na dívida
-  const nm = flags.nightMin ?? 0;
-  if (debtH != null && nm > 0) debtH += nm / 60;
   // sono acumulado: dívida de hoje contra a SUA dívida típica (120 dias); sem histórico, escala fixa (2 h ≈ 0)
   const zS = debtH == null ? null : debtHist.length >= 30 ? clamp(-(debtH - mean(debtHist)) / (sd(debtHist) || 1)) : clamp(0.8 - 0.4 * debtH);
   const hm = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-  parts.push({ key: 'sono', label: 'Sono acumulado', z: zS, dir: dir(zS), detail: debtH == null ? 'sem dado' : debtH < 1 / 6 ? 'sem dívida de sono' : `dívida de ${hm(debtH)} em 14 dias${nm ? ` (inclui ${nm} min da noite marcada como ruim)` : ''}` });
+  parts.push({ key: 'sono', label: 'Sono acumulado', z: zS, dir: dir(zS), detail: debtH == null ? 'sem dado' : debtH < 1 / 6 ? 'sem dívida de sono' : `dívida de ${hm(debtH)} em 14 dias` });
 
   // sem o corpo não há Prontidão (mesma regra do REC: traço)
   if (zBody == null) return { score: null, parts, cap: null };
   let { score, cap } = scoreFromParts(parts, rec, READY_WEIGHTS, K);
   // doente: não é dia de treinar, seja qual for a carga ou o sono (no máximo o REC e nunca acima de 33)
-  if (flags.sick && score != null) { const lim = Math.min(33, rec ?? 33); if (score > lim) score = lim; cap = 'Você marcou "Doente": a Prontidão fica no vermelho até você tocar em Melhorei.'; }
+  if (flags.sick && score != null) { const lim = Math.min(33, rec ?? 33); if (score > lim) score = lim; cap = flags.sick === 'marcado' ? 'Você marcou "Doente": a Prontidão fica no vermelho até você tocar em Melhorei.' : 'Sinais de possível doença (FC de repouso, respiração ou HRV fora do normal): a Prontidão fica no vermelho.'; }
   return { score, parts, cap };
 }
 

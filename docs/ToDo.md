@@ -30,7 +30,9 @@ Lista viva do que o Luca pediu para depois.
 
 - [x] **Doença como episódio (08/12)**: "Estou doente" no Registro do dia abre o episódio; cada dia ganha "Doente" até "Melhorei". Aparece no relatório do treinador (linha **Doença** no topo), na leitura do corpo, fica fora dos Experimentos e aparece como faixa clara nos gráficos de Corpo → Recuperação, com a lista dos episódios do período.
 
-- [x] **Prontidão com doença e noite ruim (08/12)**: "Doente" no dia → Prontidão no máximo min(REC, 33), com o aviso. Noite marcada (acordei várias vezes 45 min, sono agitado 30, demorei 20, acordei antes da hora 20, dor 20, xixi 10, barulho 10; máx. 90) entra como sono a menos na dívida da Prontidão. O REC não mudou (segue o rec_reference.py).
+- [x] **Prontidão com doença (08/12)**: "Doente" marcado **ou** padrão de doença nos sinais (o mesmo alerta da leitura do corpo, hoje e ontem) → Prontidão no máximo min(REC, 33), com aviso. Sem desconto por marcação da noite (pedido do Luca: a qualidade do sono tem que vir do cálculo, não de marcar). O REC não mudou.
+- [ ] **Prontidão acima do REC (em conversa, 08/12)**: hoje ela fica acima do REC em 64% dos dias (média +9). Proposta em discussão: abaixo de 67 nunca acima do REC; com corpo verde até +10. Não publicar sem o OK.
+- [x] **Topo do Hoje (08/12)**: anéis menores de REC, Strain e Sono abaixo da Prontidão + FC de repouso, HRV e respiração contra a base (substitui os três quadrados).
 
 ## Abas e telas
 - [x] **Visual 17/11 (1–8)**: faixa dos 7 dias no topo do Hoje (toque troca o dia); anel fino das 4 partes em volta do principal; minigráfico de 7 dias em Sono/Strain/Recuperação; fonte Manrope nos números (auto-hospedada, números de largura fixa); brilho de fundo pela hora; "Seu dia" em faixa de 24 h (sono e treinos · estresse por cor · FC); telas vazias com desenho; ícones novos com significado próprio (estresse, hábitos, ano, nota, HRV, volume).

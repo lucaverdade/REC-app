@@ -6,7 +6,7 @@ import { acwr, formZone, pmc, strainHR, ZONE_FALLBACK } from '../src/load.ts';
 import { DISTANCES, predictAll, vdotFromRun, vdotOn, type DistKey } from '../src/predict.ts';
 import { bedtimeTarget, debtLevel, irregularNights, regularity, regularityScore, responseNeed, sleepDebt, sleepNeedTonight, type SleepNight } from '../src/sleep.ts';
 import { HABITS, HABIT_KEYS, NIGHT_KEYS, impact } from '../src/habits.ts';
-import { nightMinutes, type ReadyFlags } from '../src/readiness.ts';
+import { type ReadyFlags } from '../src/readiness.ts';
 import { hrvTrendNow } from '../src/hrvtrend.ts';
 import { illnessAlert } from '../src/illness.ts';
 import { bodyRead } from '../src/bodyread.ts';
@@ -280,14 +280,17 @@ async function dailyLoads(env: Env, from: string, to: string) {
   return out;
 }
 
-// marcações que mexem na Prontidão (08/12): "Doente" no dia; noite (gravada na véspera) com despertares
+// doença na Prontidão (08/12): "Doente" marcado no dia, ou o mesmo padrão do alerta de doença nos sinais do REC (hoje e ontem)
 async function readyFlags(env: Env, from: string, to: string) {
-  const { results } = await env.DB.prepare('SELECT date, tag FROM habit_tags WHERE date BETWEEN ?1 AND ?2').bind(addDays(from, -1), to).all<{ date: string; tag: string }>();
-  const by = new Map<string, string[]>(); for (const r of results) { const a = by.get(r.date) ?? []; a.push(r.tag); by.set(r.date, a); }
+  const { results: tg } = await env.DB.prepare("SELECT date FROM habit_tags WHERE tag = 'doente' AND date BETWEEN ?1 AND ?2").bind(addDays(from, -1), to).all<{ date: string }>();
+  const tagged = new Set(tg.map((r) => r.date));
+  const { results: zr } = await env.DB.prepare('SELECT date, z_hrv, z_rhr, z_resp, z_stress FROM rec_daily WHERE date BETWEEN ?1 AND ?2').bind(addDays(from, -1), to)
+    .all<{ date: string; z_hrv: number | null; z_rhr: number | null; z_resp: number | null; z_stress: number | null }>();
+  const zb = new Map(zr.map((r) => [r.date, { hrv: r.z_hrv, rhr: r.z_rhr, resp: r.z_resp, stress: r.z_stress }]));
   const out = new Map<string, ReadyFlags>();
   for (let d = from; d <= to; d = addDays(d, 1)) {
-    const sick = (by.get(d) ?? []).includes('doente'), nightMin = nightMinutes((by.get(addDays(d, -1)) ?? []).filter((t) => NIGHT_KEYS.has(t)));
-    if (sick || nightMin) out.set(d, { sick, nightMin });
+    if (tagged.has(d)) { out.set(d, { sick: 'marcado' }); continue; }
+    if (illnessAlert(zb.get(d) ?? null, zb.get(addDays(d, -1)) ?? null, tagged.has(addDays(d, -1)))) out.set(d, { sick: 'dados' });
   }
   return out;
 }
@@ -2038,7 +2041,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-08c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-08d'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
