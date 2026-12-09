@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-09
 
-Gerado 06:30 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 10.
+Gerado 20:01 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 10.
 
 **Doença:** DOENTE AGORA, 06/12 até hoje (4 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -18,11 +18,12 @@ Gerado 06:30 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
   - Respiração: 15,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 39 (base 26)
 - **Sono:** 7h36 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
-- **Carga:** Fitness 30, Fadiga 12, Forma +53% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 6,2 (carga 15)
+- **Carga:** Fitness 30, Fadiga 12, Forma +53% (Perdendo forma); Strain hoje até agora 0,2 de 21 (carga dos treinos 0, movimento fora de treino 21 kcal); meta do dia Strain 6,2 (carga 15)
 - **Status de treino:** Recuperando — Semana mais leve que o costume: o cansaço está saindo. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Moderado
 - **Alerta:** HRV abaixo de 98 em duas noites: pela regra do plano, a sessão de calor de hoje cai para 30 min.
 - **Alerta:** Carga dos últimos 7 dias 90% abaixo da sua média semanal de 4 semanas (razão 0,10).
+- **Como me sinto hoje:** 5/10
 - **Dor (7 dias):** 03/12 muscular, leve; 04/12 muscular, leve
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
@@ -33,8 +34,8 @@ Gerado 06:30 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| qua 09/12 | 8 | 8 | 82 (108) | 42 (38) | 7h36 | 0 | – | – | Doente |
-| ter 08/12 | 33 | 34 | 93 (108) | 44 (38) | 8h07 | 3,4 (8) | Bike 40′ Strain 2,5 | 4 | Doente |
+| qua 09/12 | 8 | 8 | 82 (108) | 42 (38) | 7h36 | 0,2 (0) | – | 5 | Doente, Tomei remédio |
+| ter 08/12 | 33 | 34 | 93 (108) | 44 (38) | 8h07 | 3,4 (8) | Bike 40′ Strain 2,5 | 4 | Acordei várias vezes, Acordei antes da hora, Doente, Acordei para fazer xixi |
 | seg 07/12 | 33 | 43 | 92 (108) | 41 (38) | 10h01 | 1,2 (2) | Academia 48′ Strain 0,7 | – | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Doente, Dormi tarde, Quarto quente, Sono agitado ou sonhos, Acordei para fazer xixi |
 | dom 06/12 | 15 | 15 | 86 (108) | 42 (38) | 8h33 | 0,4 (0) | – | 5 | Acordei várias vezes, Acordei antes da hora, Doente, Quarto quente, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
 | sáb 05/12 | 1 | 1 | 69 (109) | 49 (38) | 4h21 | 0,4 (0) | – | 3 | Álcool, Barulho ou luz, Dormi tarde, Dormi fora de casa, Viagem |
