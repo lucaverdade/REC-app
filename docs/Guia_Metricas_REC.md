@@ -196,3 +196,10 @@ Título curto: faixa da Prontidão (0–20, 21–40, 41–60, 61–80, 81–100)
 
 ## 11. Fontes
 TrainingPeaks (glossário de métricas; TSS × hrTSS) · Strava (Fitness & Freshness; Relative Effort; Performance Predictions) · Garmin (Acute Load) · Whoop (Strain; Sleep need) · Oura (Sleep debt; design) · intervals.icu (Form %, HRSS) · Edwards (1993, TRIMP por zonas) · Banister (modelo impulso-resposta) · Gabbett (razão aguda/crônica) · Daniels & Gilbert (VO2 e tempo de prova).
+
+## 8m. Avisos de doença e HRV (09/12, a partir do guia de estudo de HRV do Luca)
+- **Dois níveis.** (1) **Aviso cedo** — numa noite, 2 de 3 entre HRV, FC de repouso e respiração em z ≤ −1,5, sem treino de ontem ≥ 2× o típico nem álcool/saída marcados ontem. Só avisa (sem intensidade hoje); não mexe na Prontidão. Reforço: sono ≥ 1 h acima da base. (2) **Possível doença** — regra de antes (2 dias seguidos com 2+ sinais em z ≤ −1, um deles FC ou respiração; ou 1 dia + "Doente"): Prontidão no vermelho.
+- **Calibração nos dados do Luca (out/25–nov/26):** o índice do TCC (z_FC − z_RMSSD > 1) disparava em 24–33% dos dias (atleta oscila muito com treino) — descartado. Aviso cedo: ~0,8 por mês. Influenza de jul/26: aviso cedo em 08/07, alerta de doença em 09/07 (sintomas ~09–11/07); a respiração foi o primeiro sinal (18,9 rpm, base ~15,5). Doença de dez/26: alerta no domingo 06/12, noite em que começou. Ganho real nos dados dele: ~1 dia, não os 3–8 dias dos estudos; recalibrar com mais episódios marcados com "Estou doente".
+- **HRV alto demais:** HRV z ≥ +1,5 e FC de repouso z ≥ +1 com "como me sinto" ≤ 4 (hoje ou ontem) → aviso de possível saturação vagal (Bellenger 2016), não é dia para carga.
+- **Frases:** a partir de 6 dias fora do normal, sugere médico se não voltar com descanso ou se houver febre, falta de ar ou dor no peito; intensidade só depois de HRV e FC de repouso voltarem ao normal por 2 dias.
+- Já existia e segue: média de 7 noites do lnRMSSD contra a faixa ±0,5 DP de 60 dias e CV de 7 dias (Plews), no cartão de HRV e no relatório do treinador.

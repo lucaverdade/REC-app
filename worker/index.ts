@@ -8,7 +8,7 @@ import { bedtimeTarget, debtLevel, irregularNights, regularity, regularityScore,
 import { HABITS, HABIT_KEYS, NIGHT_KEYS, impact } from '../src/habits.ts';
 import { type ReadyFlags } from '../src/readiness.ts';
 import { hrvTrendNow } from '../src/hrvtrend.ts';
-import { illnessAlert } from '../src/illness.ts';
+import { illnessAlert, earlyAlert, vagalTrap } from '../src/illness.ts';
 import { bodyRead } from '../src/bodyread.ts';
 import { calibration, spearman } from '../src/calibration.ts';
 import { cumulativeStress, loadFocus, trainingStatus, workoutInsights } from '../src/insights.ts';
@@ -1466,6 +1466,20 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     return illnessAlert(today ? zz(t) : null, zz(yesterday), sick);
   })();
   const illnessNow = illA != null;
+  // 09/12: aviso cedo (2 de 3 sinais bem fora numa noite) e HRV alto demais com cansaço
+  const extraA = await (async () => {
+    if (!today || illA) return [] as { kind: string; text: string }[];
+    const zz = { resp: t.z.resp, rhr: t.z.rhr, hrv: t.z.hrv, stress: t.z.stress };
+    const lds = await dailyLoads(env, addDays(date, -120), addDays(date, -1));
+    const tr = lds.map((x) => x.load).filter((v) => v > 5).sort((a, b) => a - b), typ = tr.length >= 10 ? tr[Math.floor(tr.length / 2)] : null;
+    const yL = lds[lds.length - 1]?.load ?? 0;
+    const alc = (await env.DB.prepare("SELECT 1 x FROM habit_tags WHERE date = ?1 AND tag IN ('alcool','saida')").bind(addDays(date, -1)).first()) != null;
+    const sl = lastNight?.sleep_h ?? null;
+    const ea = earlyAlert(zz, { hardYesterday: typ != null && yL >= 2 * typ, alcohol: alc, sleepLonger: sl != null ? sl - sb.hours : null });
+    const fl = await env.DB.prepare('SELECT MIN(value) v FROM feel_notes WHERE date BETWEEN ?1 AND ?2').bind(addDays(date, -1), date).first<{ v: number | null }>();
+    const vt = vagalTrap(zz, fl?.v != null && fl.v <= 4);
+    return [ea, vt].filter(Boolean) as { kind: string; text: string }[];
+  })();
   // leitura do corpo v2 (01/12): estado + porquê (causas pontuadas com os dados) + o que esperar
   const read = await (async () => {
     if (!today || t.rec == null) return null;
@@ -1496,7 +1510,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     contributors: contributors(t),
     comment: comment(t, hist),
     alerts: [
-      ...(illA && !read ? [illA] : []),
+      ...(illA && !read ? [illA] : []), ...extraA,
       ...alerts(t, yesterday), ...(await loadAlerts(env, date)),
     ],
     hrvTrend: await (async () => { const h = await hrvTrendOn(env, date); return h && { cls: h.cls, label: h.label, days: h.days, mean7: h.mean7, lo: h.lo, hi: h.hi }; })(),
@@ -2041,7 +2055,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-08f'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-09a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();

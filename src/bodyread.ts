@@ -121,7 +121,8 @@ export function bodyRead(i: ReadIn): ReadOut {
     tone = 'alerta';
     const n = i.offStreak;
     lines.push(`${sigTxt}${n >= 2 ? ` há ${nd(n)}` : ''}, ${C[0]?.k === 'doente' ? 'e você marcou "Doente".' : loadCause ? `e o treino recente não explica tanto (${loadCause.why}).` : 'sem treino pesado, álcool ou noite curta que expliquem.'}`);
-    lines.push(n >= 3 ? 'Três dias ou mais nesse padrão: trate como doença e tire o treino forte até voltar.' : 'Se amanhã continuar, o padrão fica mais claro; se voltar, era uma noite ruim.');
+    lines.push(n >= 6 ? `Já são ${Math.min(n, 8)}${n > 8 ? ' ou mais' : ''} dias fora do normal: se não voltar com descanso, ou se tiver febre, falta de ar ou dor no peito, vale ver um médico. Intensidade só depois de HRV e FC de repouso voltarem ao normal por 2 dias.`
+      : n >= 3 ? 'Três dias ou mais nesse padrão: trate como doença e tire o treino forte até HRV e FC de repouso voltarem ao normal por 2 dias.' : 'Se amanhã continuar, o padrão fica mais claro; se voltar, era uma noite ruim.');
     return { state, title: TITLE[state], tone, lines, causes: top.map((c) => c.k) };
   }
   if (state === 'fora') {
