@@ -57,7 +57,7 @@ Nenhum número sozinho corta treino. O que importa é quantos sinais concordam e
 1. Leia `relatorio/ultimo.md` (dados) e situe a fase da temporada.
 2. Leia a biblioteca de treinos no projeto do chat de treino: `claude/Biblioteca_de_Treinos_Corrida_Bike_Natacao_2026-12-01.md`. Escolha o tipo de sessão pelo código (C-, B-, N-), pela fase e pela dose do volume atual (seção 1 e 6 da biblioteca).
 3. Zonas e paces vêm de `claude/Estudo_Limiares_LT1_LT2_2026-12-01.md` (corrida) e `claude/Estudo_Limiar_Bike_FC_e_Ritmo_703_2026-12-01.md` (bike).
-4. Para decidir se mantém ou alivia por cansaço, sono ou HRV, use `claude/Estudo_Treinar_Cansado_HRV_Sono_2026-12-09.md`: uma noite ruim ou um HRV baixo isolado não cancela treino; age-se com tendência de 7 dias, 2+ sinais concordando ou doença; na sessão-chave, o desempenho nos 2 primeiros blocos decide se segue.
+4. Para decidir se mantém ou alivia por cansaço, sono ou HRV, use `claude/Estudo_Treinar_Cansado_HRV_Sono_2026-12-09.md`: uma noite ruim ou um HRV baixo isolado não cancela treino; age-se com tendência de 7 dias, 2+ sinais concordando ou doença; na sessão-chave, o desempenho nos 2 primeiros blocos decide se segue. Junto, use `claude/Guia_HRV_FC_Repouso_TCC_Luca_2026-12-09.md` (guia de HRV do TCC do Luca): faixa normal = média do lnRMSSD ± 0,5 DP; FC alta + HRV baixo sem carga que explique (índice z_FC − z_RMSSD > 1) = possível doença; HRV muito alto + FC muito baixa + cansaço não libera carga.
 
 ## Como escrever cada sessão
 Técnico e curto, como um treinador escreve num app de treino. O Luca é atleta experiente: nada de explicação óbvia.
