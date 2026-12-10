@@ -40,11 +40,12 @@ export async function renderNutrition(screen, api, date) {
     <div id="nu"><p class="empty">Carregando…</p></div>`;
   screen.querySelectorAll('[data-dn]').forEach((b) => b.addEventListener('click', () => { navDate = addD(d0, Number(b.dataset.dn)); if (navDate > todayIso()) navDate = todayIso(); renderNutrition(screen, api, navDate); }));
   let d; try { d = await api(`/api/nutrition?date=${d0}`); } catch (e) { screen.querySelector('#nu').innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
+  if (navDate !== d0) return; // 10/12: trocou de dia enquanto carregava
   draw(screen, api, d, isToday);
   // hoje: pede o gasto atualizado à Garmin e redesenha se mudou
   if (isToday && !refreshed) {
     refreshed = true;
-    try { const r = await api('/api/refresh?auto=1', { method: 'POST' }); if (r?.changed && location.hash.startsWith('#nutricao')) { const d2 = await api(`/api/nutrition?date=${d0}`); draw(screen, api, d2, isToday); } } catch {}
+    try { const r = await api('/api/refresh?auto=1', { method: 'POST' }); if (r?.changed && location.hash.startsWith('#nutricao') && navDate === d0) { const d2 = await api(`/api/nutrition?date=${d0}`); if (navDate === d0) draw(screen, api, d2, isToday); } } catch {}
     setTimeout(() => { refreshed = false; }, 5 * 60e3);
   }
 }
@@ -68,7 +69,7 @@ function draw(screen, api, d, isToday) {
     <section class="dhero nu-hero">${heroRing({ frac: tgt ? inK / tgt : 0, text: left == null ? n0(inK) : n0(Math.abs(left)), count: left == null ? Math.round(inK) : Math.round(Math.abs(left)), stops: ['#ff8a4c80', C_IN], size: 'md',
       sub: P.paused ? 'kcal consumidas · pausa' : left == null ? 'kcal consumidas' : left >= 0 ? `kcal ainda cabem${isToday ? ' hoje' : ''}` : 'kcal acima da meta' })}
       <p class="nu-bal">${P.paused ? `Pausa${P.pause ? ` até ${esc(fmt(P.pause.until, { day: 'numeric', month: 'short' }))}` : ''}: sem meta do dia` : `${n0(inK)} de ${n0(tgt)} kcal · ${esc(GL[G.mode])}${G.delta ? ` de ${n0(Math.abs(G.delta))}` : ''}`}</p>
-      ${P.projected != null ? (P.isToday ? `<p class="nu-burn">Gasto até agora <b>${n0((P.bmrNow ?? 0) + P.activeNow)}</b> · previsto no fim do dia <b>${n0(P.projected)}</b></p>` : `<p class="nu-burn">Gasto do dia <b>${n0(P.projected)}</b></p>`) : '<p class="nu-burn">O gasto ainda não chegou da Garmin.</p>'}
+      ${P.projected != null ? (P.isToday ? `<p class="nu-burn">Gasto até agora <b>${n0((P.bmrNow ?? 0) + P.activeNow)}</b> · previsto no fim do dia <b>${n0(P.projected)}</b></p>${P.plannedLeft ? `<p class="nu-burn nu-plan">${esc(P.plannedLabel ?? 'O treino de hoje')} soma ~${n0(P.plannedLeft)} kcal quando for feito</p>` : ''}` : `<p class="nu-burn">Gasto do dia <b>${n0(P.projected)}</b></p>`) : '<p class="nu-burn">O gasto ainda não chegou da Garmin.</p>'}
     </section>
 
     <section class="card">${cardHead('trend', P.paused ? 'Objetivo (vale depois da pausa)' : 'Objetivo', { color: C_IN })}

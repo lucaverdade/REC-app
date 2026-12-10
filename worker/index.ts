@@ -2055,7 +2055,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-09a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-10a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2847,7 +2847,7 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const wk = await env.DB.prepare('SELECT date, sport, min, kcal, kcal_bmr FROM activities WHERE date BETWEEN ?1 AND ?2').bind(addDays(date, -90), date).all<{ date: string; sport: string; min: number | null; kcal: number | null; kcal_bmr: number | null }>();
   const actKcal = (a: { kcal: number | null; kcal_bmr: number | null }) => (a.kcal == null ? null : a.kcal - (a.kcal_bmr ?? 0));
   const neat = med(hist.results.filter((r) => r.kcal_active != null).map((r) => (r.kcal_active as number) - wk.results.filter((a) => a.date === r.date).reduce((x, a) => x + (actKcal(a) ?? 0), 0)));
-  let plannedLeft = 0, neatLeft = 0;
+  let plannedLeft = 0, neatLeft = 0; const plannedNames: string[] = [];
   if (isToday) {
     const h = Number(new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 13));
     neatLeft = neat != null ? Math.max(0, Math.round(neat * Math.max(0, Math.min(1, (22 - h) / 16)))) : 0;
@@ -2859,12 +2859,13 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
         const sp = normSport(ps.modalidade); if (!sp) continue;
         const i = doneSports.indexOf(sp); if (i >= 0) { doneSports.splice(i, 1); continue; } // já feito: entra no ativo até agora
         const rate = med(wk.results.filter((a) => a.sport === sp && a.min && a.kcal != null).map((a) => (actKcal(a) as number) / (a.min as number)));
-        plannedLeft += Math.round((rate ?? 8) * (Number(ps.minutos) || 45));
+        plannedLeft += Math.round((rate ?? 8) * (Number(ps.minutos) || 45)); plannedNames.push(ps.titulo || ps.modalidade);
       }
     }
   }
   const activeNow = burn?.kcal_active ?? 0;
-  const projected = isToday ? (bmrDay != null ? Math.round((bmrNow ?? 0) + bmrLeft + activeNow + plannedLeft + neatLeft) : out) : out;
+  // 10/12: treino planejado só entra no gasto depois de feito (o gasto real vem do relógio); antes aparece só como aviso
+  const projected = isToday ? (bmrDay != null ? Math.round((bmrNow ?? 0) + bmrLeft + activeNow + neatLeft) : out) : out;
   const goal = (await getSetting<{ mode: string; delta: number }>(env, 'nu_goal')) ?? { mode: 'manter', delta: 0 };
   const pause = await getSetting<{ since: string; until: string }>(env, 'nu_pause');
   const pausedOn = await pausedDays(env);
@@ -2878,7 +2879,7 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   if (req) { try { const sp = await seasonPayload(env, req); const c = sp.season?.current ? sp.season.phases[sp.season.current.index] : null; if (c) phase = { tipo: c.tipo, nome: c.nome }; } catch { /* sem temporada */ } }
   const suggest = !phase ? null : ['base', 'forca', 'transicao'].includes(phase.tipo) ? 'deficit' : 'manter';
   const plan = {
-    projected, bmrDay: bmrDay == null ? null : Math.round(bmrDay), bmrNow: bmrNow == null ? null : Math.round(bmrNow), bmrLeft, activeNow: Math.round(activeNow), plannedLeft, neatLeft, isToday,
+    projected, bmrDay: bmrDay == null ? null : Math.round(bmrDay), bmrNow: bmrNow == null ? null : Math.round(bmrNow), bmrLeft, activeNow: Math.round(activeNow), plannedLeft, plannedLabel: plannedNames.length ? `${plannedNames.join(' e ')} de hoje` : null, neatLeft, isToday,
     goal, target, left: target != null ? Math.round(target - (intake?.kcal ?? 0)) : null,
     macros: pT != null && !paused ? { p: pT, c: cT, g: gT } : null, phase, suggest,
     paused, pause: pause && pause.until >= today ? pause : null,

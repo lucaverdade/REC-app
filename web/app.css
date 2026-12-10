@@ -2079,3 +2079,4 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .vt-sig b em.bad { color: var(--rec-red); }
 .vt-sig b em.good { color: var(--rec-green, #4caf7d); }
 .vt-sig span { font-size: 11px; color: var(--text-3); }
+.nu-plan { margin-top: 2px; color: var(--text-3); font-size: 12px; }
