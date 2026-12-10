@@ -2055,7 +2055,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-10a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-10b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2872,7 +2872,9 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const paused = pausedOn(date);
   const target = projected != null && !paused ? Math.round(projected + goal.delta) : null;
   const kg = W.at(-1)?.kg ?? null;
-  const pT = kg ? Math.round(kg * (goal.mode === 'deficit' ? 2 : 1.8)) : null, gT = kg ? Math.round(kg * 0.9) : null;
+  // 10/12: proteína 2,0 g/kg (2,2 em déficit) para ganhar massa na base; gordura 0,9 g/kg; carbo = o que sobra (segue o treino feito)
+  const pK = goal.mode === 'deficit' ? 2.2 : 2.0;
+  const pT = kg ? Math.round(kg * pK) : null, gT = kg ? Math.round(kg * 0.9) : null;
   const cT = target != null && pT != null && gT != null ? Math.max(0, Math.round((target - pT * 4 - gT * 9) / 4)) : null;
   // sugestão pela fase da temporada
   let phase: { tipo: string; nome: string } | null = null;
@@ -2881,7 +2883,8 @@ async function nutritionPayload(env: Env, date: string, req?: Request) {
   const plan = {
     projected, bmrDay: bmrDay == null ? null : Math.round(bmrDay), bmrNow: bmrNow == null ? null : Math.round(bmrNow), bmrLeft, activeNow: Math.round(activeNow), plannedLeft, plannedLabel: plannedNames.length ? `${plannedNames.join(' e ')} de hoje` : null, neatLeft, isToday,
     goal, target, left: target != null ? Math.round(target - (intake?.kcal ?? 0)) : null,
-    macros: pT != null && !paused ? { p: pT, c: cT, g: gT } : null, phase, suggest,
+    macros: pT != null && !paused ? { p: pT, c: cT, g: gT, pPerKg: pK, cPerKg: cT != null && kg ? Math.round((cT / kg) * 10) / 10 : null,
+      dose: Math.round(pT / 4) } : null, phase, suggest,
     paused, pause: pause && pause.until >= today ? pause : null,
   };
   return {

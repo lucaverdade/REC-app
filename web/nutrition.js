@@ -84,7 +84,8 @@ function draw(screen, api, d, isToday) {
 
     <section class="card">${cardHead('fork', 'Macros', { color: C_IN })}
       <div class="nu-macro">${mb('p', 'Proteína', C_P)}${mb('c', 'Carbo', C_C)}${mb('g', 'Gordura', C_G)}</div>
-      ${P.paused ? '<p class="note">Em pausa: sem metas de macros.</p>' : P.macros ? `<p class="note">Metas do dia pela sua meta de kcal: proteína ${G.mode === 'deficit' ? '2' : '1,8'} g/kg, gordura 0,9 g/kg e o resto em carbo.${!d.weight.last ? '' : ` Peso usado: ${n1(d.weight.last.kg)} kg.`}</p>` : '<p class="note">Registre o peso para o app calcular as metas de macros.</p>'}
+      ${P.paused ? '<p class="note">Em pausa: sem metas de macros.</p>' : P.macros ? (() => { const M = P.macros, ck = M.cPerKg, lvl = ck == null ? '' : ck < 4 ? 'dia leve' : ck < 6 ? 'dia moderado' : ck < 8 ? 'dia de treino longo' : 'dia muito longo';
+        return `<p class="note">Proteína ${n1(M.pPerKg)} g/kg, gordura 0,9 g/kg e o resto em carbo${ck != null ? `: hoje <b>${n1(ck)} g/kg</b> de carbo, ${lvl}` : ''}. Proteína em 4 × ~${n0(M.dose)} g, uma logo depois da academia.${ck != null && ck < 3 ? ' Carbo abaixo de 3 g/kg é pouco para recuperar e ganhar força.' : ''}${!d.weight.last ? '' : ` Peso usado: ${n1(d.weight.last.kg)} kg.`}</p>`; })() : '<p class="note">Registre o peso para o app calcular as metas de macros.</p>'}
     </section>
 
     <section class="card">${cardHead('fork', 'Refeições', { color: C_IN, right: d.meals.length ? `${d.meals.length}` : '' })}
