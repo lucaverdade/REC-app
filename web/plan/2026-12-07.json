@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-07",
   "fase": "Retorno à corrida (R2), adiado 3 dias",
-  "notas": "Revisões de 07 e 08/12: garganta inflamada e catarro, sem febre; FC de repouso 41→44 (base 38) e HRV 92→93 (base 108), com noites picadas. Quarta off; até sexta só leve. A corrida volta no sábado se qua, qui e sex amanhecerem com FC de repouso ≤42 e HRV ≥95; senão desliza de novo. Febre, dor no corpo, tosse ou peito pesado: descanso total até passar. A semana de 14/12 é decidida no domingo. Academia livre (sem natação no mesmo dia): só superiores leves nesta semana. Zonas (estimativa de 01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 bpm.",
+  "notas": "Revisões de 07, 08 e 10/12: doente desde 06/12 (garganta, catarro, sem febre). FC de repouso 44→42→40 (base 38) e HRV 93→82→94 (base 107), voltando. Até domingo só leve. A corrida volta no domingo 13/12 se qui, sex e sáb amanhecerem com FC de repouso ≤42 e HRV ≥95 e sem sintomas; senão desliza de novo. Febre, dor no corpo, tosse ou peito pesado: descanso total. Quando os sintomas sumirem, marque \"Melhorei\" no app. A semana de 14/12 é decidida no domingo. Academia livre (sem natação no mesmo dia): só superiores leves nesta semana. Zonas (estimativa de 01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 bpm.",
   "dias": {
     "2026-12-08": [
       {
@@ -26,7 +26,7 @@
           "30' Z1 contínuo"
         ],
         "chave": false,
-        "nota": "Só com a garganta melhorando e FC de repouso ≤43; senão, off."
+        "nota": "Só com a garganta melhorando; Z1 contínuo, sem séries."
       }
     ],
     "2026-12-11": [
@@ -44,19 +44,6 @@
     ],
     "2026-12-12": [
       {
-        "modalidade": "corrida",
-        "titulo": "Corrida fácil",
-        "minutos": 20,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "20' 6:20–6:50/km (FC ≤145)"
-        ],
-        "chave": false,
-        "nota": "Primeira corrida pós-prova: só com FC de repouso ≤42 e HRV ≥95 nas manhãs de qua, qui e sex; senão vira bike Z2 60'. Abaixo do LT1 (~5:35/km, FC ~150): base aeróbica e tendões sem estresse; frases completas."
-      }
-    ],
-    "2026-12-13": [
-      {
         "modalidade": "bike",
         "titulo": "Bike aeróbica Z2",
         "minutos": 60,
@@ -68,6 +55,19 @@
         ],
         "chave": false,
         "nota": "Z2 = abaixo do 1º limiar: base aeróbica e durabilidade para a bike do 70.3; respiração calma."
+      }
+    ],
+    "2026-12-13": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida fácil",
+        "minutos": 20,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "20' 6:20–6:50/km (FC ≤145)"
+        ],
+        "chave": false,
+        "nota": "Primeira corrida pós-prova: só com FC de repouso ≤42 e HRV ≥95 nas manhãs de qui, sex e sáb e sem sintomas; senão vira bike Z1 40'. Abaixo do LT1 (~5:35/km, FC ~150): base aeróbica e tendões sem estresse; frases completas."
       }
     ]
   }
