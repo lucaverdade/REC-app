@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-10
 
-Gerado 07:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 10.
+Gerado 20:01 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 10.
 
 **Doença:** DOENTE AGORA, 06/12 até hoje (5 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -18,23 +18,24 @@ Gerado 07:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
   - Respiração: 14,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 24 (base 26)
 - **Sono:** 9h21 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
-- **Carga:** Fitness 29, Fadiga 10, Forma +59% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 5,3 (carga 15)
+- **Carga:** Fitness 29, Fadiga 10, Forma +59% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 2 kcal); meta do dia Strain 5,3 (carga 15)
 - **Status de treino:** Recuperando — Semana mais leve que o costume: o cansaço está saindo. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Moderado
 - **Alerta:** HRV abaixo de 98 em duas noites: pela regra do plano, a sessão de calor de hoje cai para 30 min.
 - **Alerta:** Carga dos últimos 7 dias 89% abaixo da sua média semanal de 4 semanas (razão 0,11).
+- **Como me sinto hoje:** 6/10
 - **Dor (7 dias):** 04/12 muscular, leve
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
-- **Revisão de 3 dias:** última em 2026-12-07 — está na hora de revisar
+- **Revisão de 3 dias:** última em 2026-12-10; próxima em 2026-12-13
 - **Nutrição:** objetivo manter; saldo médio dos últimos dias registrados –; peso 65,5 kg (2026-11-30), +0,3 kg em ~4 semanas
 
 ## Últimos 14 dias
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| qui 10/12 | 33 | 49 | 94 (107) | 40 (38) | 9h21 | 0 | – | – | Doente |
-| qua 09/12 | 8 | 8 | 82 (108) | 42 (38) | 7h36 | 0,3 (0) | – | 5 | Doente, Tomei remédio |
+| qui 10/12 | 33 | 49 | 94 (107) | 40 (38) | 9h21 | 0,0 (0) | – | 6 | Doente |
+| qua 09/12 | 8 | 8 | 82 (108) | 42 (38) | 7h36 | 0,3 (0) | – | 5 | Doente, Tomei remédio, Acordei para fazer xixi |
 | ter 08/12 | 33 | 34 | 93 (108) | 44 (38) | 8h07 | 3,4 (8) | Bike 40′ Strain 2,5 | 4 | Acordei várias vezes, Acordei antes da hora, Doente, Acordei para fazer xixi |
 | seg 07/12 | 33 | 43 | 92 (108) | 41 (38) | 10h01 | 1,2 (2) | Academia 48′ Strain 0,7 | – | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Doente, Dormi tarde, Quarto quente, Sono agitado ou sonhos, Acordei para fazer xixi |
 | dom 06/12 | 15 | 15 | 86 (108) | 42 (38) | 8h33 | 0,4 (0) | – | 5 | Acordei várias vezes, Acordei antes da hora, Doente, Quarto quente, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
@@ -56,8 +57,8 @@ Carga 10 de 50 prevista; 1,5 h de 3,2 h; intensidade leve 100% · média 0% · a
 - 08/12: Bike solta 40′: feito (Strain 2,4 de 1,9 previsto)
 - 10/12: Natação solta 30′: previsto (Strain previsto 1,9)
 - 11/12: Bike solta 40′: previsto (Strain previsto 1,9)
-- 12/12: Corrida fácil 20′: previsto (Strain previsto 4,4)
-- 13/12: Bike aeróbica Z2 60′: previsto (Strain previsto 4,9)
+- 12/12: Bike aeróbica Z2 60′: previsto (Strain previsto 4,9)
+- 13/12: Corrida fácil 20′: previsto (Strain previsto 4,4)
 
 ---
 Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). O Strain do DIA soma o movimento fora de treino (0,025 de carga por kcal ativa) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão)/50), entre 0,8 e 1,5; o de cada treino é só o treino. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.
