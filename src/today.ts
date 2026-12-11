@@ -86,8 +86,6 @@ export function alerts(today: RecRow, yesterday: RecRow | undefined): Alert[] {
     a.push({ kind: 'saude', text: 'HRV muito abaixo e FC de repouso alta na mesma manhã.' });
   if (yesterday && today.rec !== null && yesterday.rec !== null && Math.round(today.rec) <= 33 && Math.round(yesterday.rec) <= 33)
     a.push({ kind: 'vermelho', text: 'REC no vermelho pelo segundo dia seguido.' });
-  const h0 = today.value.hrv, h1 = yesterday?.value.hrv ?? null;
-  if (h0 !== null && h1 !== null && h0 < 98 && h1 < 98)
-    a.push({ kind: 'hrv98', text: 'HRV abaixo de 98 em duas noites: pela regra do plano, a sessão de calor de hoje cai para 30 min.' });
+  // 11/12: saiu o aviso "HRV abaixo de 98 em duas noites" — era regra do plano do 70.3 de Aracaju (calor), não vale mais
   return a;
 }
