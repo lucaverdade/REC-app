@@ -19,6 +19,7 @@ export interface ReadIn {
   acwr: number | null;              // carga de 7 dias ÷ média semanal de 4 semanas
   sleepH: number | null; sleepBase: number | null; debtH: number | null;
   tagsYesterday: string[];
+  prev?: { date: string; hrvPct: number | null; rhrDiff: number | null }[]; // 2 dias anteriores (mais antigo primeiro)
 }
 export interface ReadOut { state: ReadState; title: string; tone: 'ok' | 'atencao' | 'alerta'; lines: string[]; causes: string[] }
 
@@ -120,7 +121,29 @@ export function bodyRead(i: ReadIn): ReadOut {
   if (state === 'doenca') {
     tone = 'alerta';
     const n = i.offStreak;
+    // 11/12: evolução da doença — melhorando, estável ou recaída (com a causa provável), contra o pior dos 2 dias anteriores
+    const tr = (() => {
+      const P = (i.prev ?? []).filter((p) => p.hrvPct != null || p.rhrDiff != null);
+      if (!P.length || i.hrvPct == null || i.rhrDiff == null) return null;
+      const ref = P[0], yd = P[P.length - 1];
+      const pc = (x: number) => `${Math.abs(Math.round(x))}% ${x < 0 ? 'abaixo' : 'acima'}`, bp = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x))}`;
+      const dH = ref.hrvPct != null ? i.hrvPct - ref.hrvPct : 0, dR = ref.rhrDiff != null ? i.rhrDiff - ref.rhrDiff : 0;
+      const yH = yd.hrvPct != null ? i.hrvPct - yd.hrvPct : 0, yR = yd.rhrDiff != null ? i.rhrDiff - yd.rhrDiff : 0;
+      if (yH <= -6 || yR >= 2) {
+        const why = C.filter((c) => ['sono', 'alcool', 'saida', 'ontem', 'pesado', 'estresse', 'viagem', 'jantar', 'calor'].includes(c.k)).slice(0, 2).map((c) => c.why);
+        const parts = [yH <= -6 && yd.hrvPct != null ? `HRV de ${pc(yd.hrvPct)} para ${pc(i.hrvPct)}` : null, yR >= 2 && yd.rhrDiff != null ? `FC de repouso de ${bp(yd.rhrDiff)} para ${bp(i.rhrDiff)} bpm` : null].filter(Boolean);
+        return `Piorou desde ontem (${parts.join(', ')}): ${why.length ? `${join(why)}.` : 'sem sono curto, treino ou registro que explique — pode ser a doença voltando.'}`;
+      }
+      const better = (dH >= 3 && dR <= 0) || (dR <= -2 && dH >= -2) || (dH >= 6);
+      if (better) {
+        const parts = [ref.hrvPct != null && dH >= 3 ? `HRV de ${pc(ref.hrvPct)} para ${pc(i.hrvPct)}` : null, ref.rhrDiff != null && dR <= -1 ? `FC de repouso de ${bp(ref.rhrDiff)} para ${bp(i.rhrDiff)} bpm` : null].filter(Boolean);
+        const left = [Math.abs(i.hrvPct) >= 7 ? 'o HRV' : null, i.rhrDiff >= 2 ? 'a FC de repouso' : null].filter(Boolean);
+        return `Melhorando em 2 dias: ${parts.join(' e ')}.${left.length ? (left.length > 1 ? ` Faltam ${join(left as string[])} voltarem ao normal.` : ` Falta ${left[0]} voltar ao normal.`) : ' Os dois estão quase no normal.'}`;
+      }
+      return 'Sem mudança nos últimos 2 dias.';
+    })();
     lines.push(`${sigTxt}${n >= 2 ? ` há ${nd(n)}` : ''}, ${C[0]?.k === 'doente' ? 'e você marcou "Doente".' : loadCause ? `e o treino recente não explica tanto (${loadCause.why}).` : 'sem treino pesado, álcool ou noite curta que expliquem.'}`);
+    if (tr) lines.unshift(tr);
     lines.push(n >= 6 ? `Já são ${Math.min(n, 8)}${n > 8 ? ' ou mais' : ''} dias fora do normal: se não voltar com descanso, ou se tiver febre, falta de ar ou dor no peito, vale ver um médico. Intensidade só depois de HRV e FC de repouso voltarem ao normal por 2 dias.`
       : n >= 3 ? 'Três dias ou mais nesse padrão: trate como doença e tire o treino forte até HRV e FC de repouso voltarem ao normal por 2 dias.' : 'Se amanhã continuar, o padrão fica mais claro; se voltar, era uma noite ruim.');
     return { state, title: TITLE[state], tone, lines, causes: top.map((c) => c.k) };
