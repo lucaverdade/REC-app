@@ -1,5 +1,5 @@
 // REC — Worker: API + rotina da manhã. Os arquivos do app (web/) são servidos como assets estáticos.
-import { computeRec, type Contributor, type DailyInput } from '../src/rec.ts';
+import { computeRec, WEIGHTS, phi, type Contributor, type DailyInput } from '../src/rec.ts';
 import { alerts, comment, contributors, type RecRow } from '../src/today.ts';
 import { SPORT_LABEL, sportOf, type Sport } from '../src/sports.ts';
 import { acwr, formZone, pmc, strainHR, ZONE_FALLBACK } from '../src/load.ts';
@@ -66,7 +66,21 @@ async function recompute(env: Env, upTo: string, keep = 10) {
   const { results } = await env.DB.prepare(
     'SELECT date, hrv, rhr, sleep_h, resp, stress FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 ORDER BY date',
   ).bind(from, upTo).all<DailyInput>();
-  const recs = computeRec(results).filter((r) => r.date > addDays(upTo, -keep));
+  const all = computeRec(results);
+  // 11/12: em dia doente (marcado ou padrão de doença nos sinais), dormir acima da base não vira crédito no REC —
+  // sono longo é sinal comum de doença (guia de HRV do Luca). Dormir menos continua contando contra.
+  const { results: dt } = await env.DB.prepare("SELECT date FROM habit_tags WHERE tag = 'doente' AND date BETWEEN ?1 AND ?2").bind(addDays(upTo, -keep - 1), upTo).all<{ date: string }>();
+  const sickTag = new Set(dt.map((x) => x.date)), byDate = new Map(all.map((r) => [r.date, r]));
+  for (const r of all) {
+    if (r.date <= addDays(upTo, -keep) || r.rec == null || r.z.sleep == null || r.z.sleep <= 0) continue;
+    const prev = byDate.get(addDays(r.date, -1));
+    const zz = (x: typeof r | undefined) => (x ? { hrv: x.z.hrv, rhr: x.z.rhr, resp: x.z.resp, stress: x.z.stress } : null);
+    if (!sickTag.has(r.date) && !illnessAlert(zz(r), zz(prev), sickTag.has(addDays(r.date, -1)))) continue;
+    let num = 0, wsum = 0;
+    for (const k of Object.keys(WEIGHTS) as Contributor[]) { const v = k === 'sleep' ? 0 : r.z[k]; if (v == null) continue; num += WEIGHTS[k] * v; wsum += WEIGHTS[k]; }
+    r.z.sleep = 0; r.rec = phi(num / wsum) * 100;
+  }
+  const recs = all.filter((r) => r.date > addDays(upTo, -keep));
   const cols = ['date', 'rec', ...K.map((k) => 'z_' + k), ...K.map((k) => 'v_' + k), ...K.map((k) => 'b_' + k), 'computed_at'];
   const stmt = env.DB.prepare(
     `INSERT OR REPLACE INTO rec_daily (${cols.join(', ')}) VALUES (${cols.map((_, i) => '?' + (i + 1)).join(', ')})`,
@@ -2058,7 +2072,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-11b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-11c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2237,6 +2251,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       } else if (b.action === 'note' && open) {
         await env.DB.prepare('UPDATE illness SET note = ?1 WHERE id = ?2').bind((b.note ?? '').slice(0, 120) || null, open.id).run();
       }
+      await recompute(env, today, 35).catch(() => 0); // 11/12: REC dos dias doentes sem crédito de sono longo
       return json({ ok: true, list: await illList(env, addDays(today, -365)) });
     }
     if (url.pathname === '/api/tags' && req.method === 'POST') {
@@ -2245,6 +2260,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       if (!body.tag || !HABIT_KEYS.has(body.tag)) return json({ error: 'tag_invalida' }, 400);
       if (body.on) await env.DB.prepare('INSERT OR IGNORE INTO habit_tags (date, tag) VALUES (?1, ?2)').bind(date, body.tag).run();
       else await env.DB.prepare('DELETE FROM habit_tags WHERE date = ?1 AND tag = ?2').bind(date, body.tag).run();
+      if (body.tag === 'doente') await recompute(env, brtToday(), Math.max(10, daysBetween(date, brtToday()) + 2)).catch(() => 0);
       const { results } = await env.DB.prepare('SELECT tag FROM habit_tags WHERE date = ?1').bind(date).all<{ tag: string }>();
       return json({ ok: true, on: results.map((r) => r.tag) });
     }
