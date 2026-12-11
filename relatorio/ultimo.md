@@ -1,28 +1,28 @@
 # REC · relatório para o treinador · 2026-12-11
 
-Gerado 06:30 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 10.
+Gerado 20:01 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 14.
 
 **Doença:** DOENTE AGORA, 06/12 até hoje (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
 ## Hoje (manhã)
 
-- **Prontidão:** 33% — Você marcou "Doente": a Prontidão fica no vermelho até você tocar em Melhorei.
-  - Corpo (REC): REC 33 (z 0)
+- **Prontidão:** 31%
+  - Corpo (REC): REC 31 (z 0)
   - Carga de 7 dias: 0,07× a sua média de 4 semanas: bem mais leve que o seu normal (z +2)
   - Treino de ontem: descanso (z +1)
   - Sono acumulado: sem dívida de sono (z +1)
-- **REC:** 33 (REC caiu desde ontem)
+- **REC:** 31 (REC caiu desde ontem)
   - HRV da noite: 95 ms (base 107 ms); média de 7 noites 87 (Risco de má adaptação)
   - FC de repouso: 39 bpm (base 38 bpm)
   - Sono: 7 h 40 (base 7 h 30)
   - Respiração: 15,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 23 (base 26)
 - **Sono:** 7h40 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
-- **Carga:** Fitness 28, Fadiga 9, Forma +64% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 5,2 (carga 15)
+- **Carga:** Fitness 29, Fadiga 9, Forma +64% (Perdendo forma); Strain hoje até agora 1,1 de 21 (carga dos treinos 3, movimento fora de treino 3 kcal); meta do dia Strain 5,3 (carga 15)
 - **Status de treino:** Recuperando — Semana mais leve que o costume: o cansaço está saindo. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Moderado
-- **Alerta:** HRV abaixo de 98 em duas noites: pela regra do plano, a sessão de calor de hoje cai para 30 min.
 - **Alerta:** Carga dos últimos 7 dias 93% abaixo da sua média semanal de 4 semanas (razão 0,07).
+- **Como me sinto hoje:** 6/10
 - **Dor (7 dias):** nenhuma marcada.
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
@@ -33,29 +33,29 @@ Gerado 06:30 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| sex 11/12 | 33 | 33 | 95 (107) | 39 (38) | 7h40 | 0 | – | – | Doente |
-| qui 10/12 | 33 | 49 | 94 (107) | 40 (38) | 9h21 | 0,1 (0) | – | 6 | Doente, Quarto quente |
+| sex 11/12 | 31 | 31 | 95 (107) | 39 (38) | 7h40 | 1,2 (3) | Bike 40′ Strain 1,0 | 6 | Doente |
+| qui 10/12 | 34 | 34 | 94 (107) | 40 (38) | 9h21 | 0,1 (0) | – | 6 | Doente, Quarto quente |
 | qua 09/12 | 8 | 8 | 82 (108) | 42 (38) | 7h36 | 0,3 (0) | – | 5 | Doente, Tomei remédio, Acordei para fazer xixi |
-| ter 08/12 | 33 | 34 | 93 (108) | 44 (38) | 8h07 | 3,4 (8) | Bike 40′ Strain 2,5 | 4 | Acordei várias vezes, Acordei antes da hora, Doente, Acordei para fazer xixi |
-| seg 07/12 | 33 | 43 | 92 (108) | 41 (38) | 10h01 | 1,2 (2) | Academia 48′ Strain 0,7 | – | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Doente, Dormi tarde, Quarto quente, Sono agitado ou sonhos, Acordei para fazer xixi |
-| dom 06/12 | 15 | 15 | 86 (108) | 42 (38) | 8h33 | 0,4 (0) | – | 5 | Acordei várias vezes, Acordei antes da hora, Doente, Quarto quente, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
+| ter 08/12 | 29 | 29 | 93 (108) | 44 (38) | 8h07 | 3,5 (8) | Bike 40′ Strain 2,5 | 4 | Acordei várias vezes, Acordei antes da hora, Doente, Acordei para fazer xixi |
+| seg 07/12 | 28 | 28 | 92 (108) | 41 (38) | 10h01 | 1,3 (2) | Academia 48′ Strain 0,7 | – | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Doente, Dormi tarde, Quarto quente, Sono agitado ou sonhos, Acordei para fazer xixi |
+| dom 06/12 | 10 | 10 | 86 (108) | 42 (38) | 8h33 | 0,4 (0) | – | 5 | Acordei várias vezes, Acordei antes da hora, Doente, Quarto quente, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
 | sáb 05/12 | 1 | 1 | 69 (109) | 49 (38) | 4h21 | 0,4 (0) | – | 3 | Álcool, Barulho ou luz, Dormi tarde, Dormi fora de casa, Viagem |
 | sex 04/12 | 68 | 68 | 106 (109) | 38 (38) | 9h02 | 0,7 (0) | Academia 20′ Strain 0,1 | 6 | Acordei várias vezes, Acordei antes da hora, Álcool, Dormi tarde, Acordei com sede |
 | qui 03/12 | 50 | 50 | 98 (109) | 38 (38) | 8h13 | 2,4 (8) | Natação 39′ Strain 2,4 | – | Calor, Dormi tarde, Quarto quente, Treino à noite, Acordei para fazer xixi |
 | qua 02/12 | 23 | 23 | 94 (109) | 40 (38) | 7h25 | 0,2 (0) | – | 4 | Acordei várias vezes, Acordei antes da hora, Calor, Dor muscular, Dor ou desconforto, Dormi tarde, Quarto quente, Saí à noite, Sono agitado ou sonhos, Celular até tarde, Acordei para fazer xixi |
-| ter 01/12 | 33 | 35 | 99 (109) | 42 (38) | 8h42 | 0,1 (0) | – | 6 | Acordei várias vezes, Acordei antes da hora, Dor muscular, Dor ou desconforto, Quarto quente, Acordei para fazer xixi |
+| ter 01/12 | 35 | 35 | 99 (109) | 42 (38) | 8h42 | 0,1 (0) | – | 6 | Acordei várias vezes, Acordei antes da hora, Dor muscular, Dor ou desconforto, Quarto quente, Acordei para fazer xixi |
 | seg 30/11 | 5 | 5 | 89 (108) | 47 (38) | 6h57 | 0,7 (0) | – | 3 | Dor ou desconforto |
 | dom 29/11 | 12 | 12 | 103 (108) | 40 (38) | 5h10 | 20,8 (230) | Outro 327′ Strain 20,4 | 8 | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Dor ou desconforto, Dormi tarde, Estresse alto, Dormi fora de casa, Quarto frio, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
 | sáb 28/11 | 59 | 59 | 109 (108) | 36 (38) | 7h49 | 4,0 (9) | Bike 19′ Strain 2,7 | 8 | Quarto frio |
 
 ## Semana atual (2026-12-07 a 2026-12-13)
 
-Carga 10 de 50 prevista; 1,5 h de 3,2 h; intensidade leve 100% · média 0% · alta 0%. Fase: Retorno à corrida (R2), adiado 3 dias
+Carga 13 de 50 prevista; 2,1 h de 3,2 h; intensidade leve 100% · média 0% · alta 0%. Fase: Retorno à corrida (R2), adiado 3 dias
 
 - 07/12: Academia 48′ fora do plano (Strain 0,6)
 - 08/12: Bike solta 40′: feito (Strain 2,4 de 1,9 previsto)
 - 10/12: Natação solta 30′: não feito (Strain previsto 1,9)
-- 11/12: Bike solta 40′: previsto (Strain previsto 1,9)
+- 11/12: Bike solta 40′: feito (Strain 1,0 de 1,9 previsto)
 - 12/12: Bike aeróbica Z2 60′: previsto (Strain previsto 4,9)
 - 13/12: Corrida fácil 20′: previsto (Strain previsto 4,4)
 
