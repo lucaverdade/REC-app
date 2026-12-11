@@ -97,8 +97,7 @@ export function readiness(rec: number | null, loads: number[], debtH: number | n
   // sem o corpo não há Prontidão (mesma regra do REC: traço)
   if (zBody == null) return { score: null, parts, cap: null };
   let { score, cap } = scoreFromParts(parts, rec, READY_WEIGHTS, K);
-  // doente: não é dia de treinar, seja qual for a carga ou o sono (no máximo o REC e nunca acima de 33)
-  if (flags.sick && score != null) { const lim = Math.min(33, rec ?? 33); if (score > lim) score = lim; cap = flags.sick === 'marcado' ? 'Você marcou "Doente": a Prontidão fica no vermelho até você tocar em Melhorei.' : 'Sinais de possível doença (FC de repouso, respiração ou HRV fora do normal): a Prontidão fica no vermelho.'; }
+  // 11/12: doença não trava mais a Prontidão em 33 (o Luca quer ver o corpo evoluindo); ela segue o REC, que já cai com os sinais
   return { score, parts, cap };
 }
 

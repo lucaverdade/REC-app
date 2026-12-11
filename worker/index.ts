@@ -1550,8 +1550,11 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       // meta na mesma régua do Strain do dia: + movimento típico, × o mesmo fator da Prontidão
       const targetOut = target ? { ...target, targetDay: Math.round(dayLoad(target.target, moveTyp ?? 0, readyForF) * 10) / 10 } : target;
       // a leitura do corpo manda na frase quando explica um dia fora do normal (prova, doença, motivo no registro)
-      if (read && read.tone !== 'ok' && !(i_raceDay(date))) return { summary: read.title, why: [read.lines[0], ...(hl?.why ?? []).filter((w) => /^Meta/.test(w))], trend, target: targetOut, tone: read.tone };
-      return { summary: hl?.title ?? dailySummary(recR, ln.zone?.key ?? null), why: [...(hl?.why ?? []).filter((w) => !/^Meta/.test(w)), ...(read?.lines.length ? [read.lines[0]] : []), ...(hl?.why ?? []).filter((w) => /^Meta/.test(w))], trend, target: targetOut };
+      // 11/12: doente (marcado ou pelos dados) não mostra meta de Strain
+      const sickNow = read?.state === 'doenca' || illnessNow || !!ill;
+      const metaW = sickNow ? [] : (hl?.why ?? []).filter((w) => /^Meta/.test(w));
+      if (read && read.tone !== 'ok' && !(i_raceDay(date))) return { summary: read.title, why: [read.lines[0], ...metaW], trend, target: targetOut, tone: read.tone };
+      return { summary: hl?.title ?? dailySummary(recR, ln.zone?.key ?? null), why: [...(hl?.why ?? []).filter((w) => !/^Meta/.test(w)), ...(read?.lines.length ? [read.lines[0]] : []), ...metaW], trend, target: targetOut };
     })(),
     planned,
     phase, tomorrow, experiment, read,
@@ -2055,7 +2058,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-11a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-11b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
