@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-12
 
-Gerado 08:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 14.
+Gerado 20:01 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 60.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -18,7 +18,7 @@ Gerado 08:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
   - Respiração: 15,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 29 (base 26)
 - **Sono:** 5h59 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
-- **Carga:** Fitness 28, Fadiga 8, Forma +67% (Perdendo forma); Strain hoje até agora 0,1 de 21 (carga dos treinos 0, movimento fora de treino 8 kcal); meta do dia Strain 5,3 (carga 12)
+- **Carga:** Fitness 29, Fadiga 15, Forma +67% (Perdendo forma); Strain hoje até agora 14,2 de 21 (carga dos treinos 46, movimento fora de treino 138 kcal); meta do dia Strain 5,3 (carga 12)
 - **Status de treino:** Recuperando — Semana mais leve que o costume: o cansaço está saindo. (HRV 7 noites: Fadiga acumulada)
 - **Estresse acumulado 31 dias:** Alto
 - **Alerta:** HRV muito abaixo e FC de repouso alta na mesma manhã.
@@ -34,8 +34,8 @@ Gerado 08:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| sáb 12/12 | 3 | 3 | 80 (107) | 44 (38) | 5h59 | 0,1 (0) | – | – | – |
-| sex 11/12 | 31 | 31 | 95 (107) | 39 (38) | 7h40 | 1,7 (3) | Bike 40′ Strain 1,0 | 6 | Doente |
+| sáb 12/12 | 3 | 3 | 80 (107) | 44 (38) | 5h59 | 14,2 (46) | Hyrox 56′ Strain 10,7 | – | – |
+| sex 11/12 | 31 | 31 | 95 (107) | 39 (38) | 7h40 | 1,7 (3) | Bike 40′ Strain 1,0 | 6 | Acordei várias vezes, Acordei antes da hora, Álcool, Doente, Dormi tarde, Jantar pesado, Bebi pouca água, Saí à noite, Acordei para fazer xixi |
 | qui 10/12 | 34 | 34 | 94 (107) | 40 (38) | 9h21 | 0,1 (0) | – | 6 | Doente, Quarto quente |
 | qua 09/12 | 8 | 8 | 82 (108) | 42 (38) | 7h36 | 0,3 (0) | – | 5 | Doente, Tomei remédio, Acordei para fazer xixi |
 | ter 08/12 | 29 | 29 | 93 (108) | 44 (38) | 8h07 | 3,5 (8) | Bike 40′ Strain 2,5 | 4 | Acordei várias vezes, Acordei antes da hora, Doente, Acordei para fazer xixi |
@@ -51,13 +51,13 @@ Gerado 08:45 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
 
 ## Semana atual (2026-12-07 a 2026-12-13)
 
-Carga 13 de 50 prevista; 2,1 h de 3,2 h; intensidade leve 100% · média 0% · alta 0%. Fase: Retorno à corrida (R2), adiado 3 dias
+Carga 60 de 50 prevista; 3,1 h de 3,2 h; intensidade leve 79% · média 13% · alta 8%. Fase: Retorno à corrida (R2), adiado 3 dias
 
 - 07/12: Academia 48′ fora do plano (Strain 0,6)
 - 08/12: Bike solta 40′: feito (Strain 2,4 de 1,9 previsto)
 - 10/12: Natação solta 30′: não feito (Strain previsto 1,9)
 - 11/12: Bike solta 40′: feito (Strain 1,0 de 1,9 previsto)
-- 12/12: Bike aeróbica Z2 60′: previsto (Strain previsto 4,9)
+- 12/12: Bike aeróbica Z2 60′: previsto (Strain previsto 4,9); Hyrox 56′ fora do plano (Strain 10,7)
 - 13/12: Corrida fácil 20′: previsto (Strain previsto 4,4)
 
 ---
