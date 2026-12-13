@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-13
 
-Gerado 07:30 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 60.
+Gerado 20:01 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; carga esperada por semana 71–156, feita nesta semana 60.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -18,7 +18,7 @@ Gerado 07:30 (Brasília). Fase: Volta da prova (recuperação), semana 2 de 2; c
   - Respiração: 17,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 47 (base 26)
 - **Sono:** 1h40 (base 7h30); dívida 14 dias 3h32; regularidade 0/100
-- **Carga:** Fitness 28, Fadiga 13, Forma +49% (Perdendo forma); Strain hoje até agora 3,7 de 21 (carga dos treinos 0, movimento fora de treino 342 kcal)
+- **Carga:** Fitness 28, Fadiga 13, Forma +49% (Perdendo forma); Strain hoje até agora 3,7 de 21 (carga dos treinos 0, movimento fora de treino 343 kcal)
 - **Status de treino:** Recuperando — Semana mais leve que o costume: o cansaço está saindo. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Alto
 - **Alerta:** Respiração, FC de repouso e estresse fora do seu normal há 2 dias seguidos: padrão comum no início de doença.
