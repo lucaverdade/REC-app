@@ -6,7 +6,7 @@ O app REC lê o plano de um arquivo JSON por semana no repositório `lucaverdade
 web/plan/AAAA-MM-DD.json      ← data da SEGUNDA-FEIRA da semana
 ```
 
-Fazer commit na branch `main` publica sozinho (Cloudflare) em 1–2 minutos. O app só exibe; não edita.
+Fazer commit na branch `main` publica sozinho (Cloudflare) em 1–2 minutos. O app exibe e, desde 14/12, o Luca pode mover, trocar ou pular treinos por ele (ver o fim deste arquivo).
 
 ## Como publicar
 - **Um arquivo por semana**, nomeado pela segunda-feira (ex.: semana de 9 a 15/11 → `web/plan/2026-11-09.json`).
