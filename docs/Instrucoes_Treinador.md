@@ -72,3 +72,6 @@ Técnico e curto, como um treinador escreve num app de treino. O Luca é atleta 
 - O campo `esforco` de cada sessão continua **na escala de carga**, não no Strain de 0 a 21.
 - A temporada fica em `web/plan/temporada.json`. A prova-alvo só entra quando o Luca pedir.
 - O relatório só traz números e fatos. A decisão é sua. Diga sempre em uma linha quais dados pesaram.
+
+## Mudanças do Luca no plano (14/12)
+O Luca move, troca ou pula treinos pelo app; o arquivo da semana no GitHub já vem com as mudanças (commits "… no app"). Leia o arquivo atual antes de reescrever, mantenha as mudanças dele e ajuste o resto da semana em volta. Veja "Mudanças que o Luca fez no plano" no relatório.

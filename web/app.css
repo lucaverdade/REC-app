@@ -2080,3 +2080,21 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .vt-sig b em.good { color: var(--rec-green, #4caf7d); }
 .vt-sig span { font-size: 11px; color: var(--text-3); }
 .nu-plan { margin-top: 2px; color: var(--text-3); font-size: 12px; }
+/* 14/12: mover, trocar e pular treinos */
+.ss.is-movable { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ss.is-dragging { opacity: .35; }
+.mv-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; list-style: none; opacity: .92; border-radius: 14px; background: var(--card); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.wd.is-drop { outline: 2px solid var(--strain); outline-offset: 2px; border-radius: 12px; }
+.mv-row { display: flex; gap: 8px; margin-top: 10px; }
+.mv-sheet { margin: 4px 0 12px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); list-style: none; }
+.mv-h { font-size: 12px; color: var(--text-3); margin: 0 0 6px; }
+.mv-days { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.mv-sheet input { width: 100%; box-sizing: border-box; background: transparent; border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 8px 10px; font: inherit; font-size: 14px; margin-bottom: 8px; }
+.mv-x { color: var(--text-3); }
+.mv-skipped { list-style: none; padding: 0; margin: 8px 0 0; }
+.mv-skipped li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-3); text-decoration: none; padding: 6px 0; }
+.mv-skipped li span { text-decoration: line-through; }
+.mv-toast { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; background: color-mix(in srgb, var(--strain) 14%, transparent); font-size: 13px; color: var(--text); }
+.mv-toast em { display: block; font-style: normal; color: var(--rec-yellow, #e6b450); margin-top: 2px; }
+.mv-row .chip, .mv-sheet .chip, .mv-skipped .chip, .mv-toast .chip { background: transparent; border: 1px solid var(--line); color: var(--text); }
+.mv-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); width: min(92vw, 420px); box-sizing: border-box; z-index: 40; margin: 0; background: color-mix(in srgb, var(--strain) 22%, #0b0f17); box-shadow: 0 8px 24px rgba(0,0,0,.45); }

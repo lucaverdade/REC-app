@@ -121,6 +121,8 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, time TEXT, name TEXT, kcal REAL, p REAL, c REAL, g REAL, created_at TEXT)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS meals_date ON meals(date)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS plan_override (week TEXT PRIMARY KEY, json TEXT NOT NULL, at TEXT NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS plan_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, kind TEXT, from_date TEXT, to_date TEXT, title TEXT, reason TEXT, before TEXT, after TEXT, undone INTEGER DEFAULT 0)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS illness (id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL, end TEXT, note TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS act_metrics (id TEXT PRIMARY KEY, hrr60 REAL, hrr_n INTEGER, decoup REAL, dur_hra REAL, dur_hrb REAL, dur_min INTEGER, lat REAL, lon REAL, temp REAL, dew REAL, heat_pct REAL, fit_at TEXT, heat_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS thresholds (date TEXT NOT NULL, sport TEXT NOT NULL, lthr INTEGER, pace REAL, kmh REAL, act_id TEXT, PRIMARY KEY (date, sport))'),
@@ -820,6 +822,12 @@ async function coachReport(env: Env, req: Request) {
   L.push(`Gerado ${new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 16)} (Brasília).${ph ? ` Fase: ${ph.nome !== ph.tipo ? ph.nome : PHASE_NAME[ph.tipo]} (${PHASE_NAME[ph.tipo]}), semana ${season!.current!.week} de ${season!.current!.of}${ph.band ? `; carga esperada por semana ${ph.band[0]}–${ph.band[1]}, feita nesta semana ${phWk?.strain ?? 0}` : ''}.` : ''}${season?.race && season.race.days >= 0 ? ` Prova-alvo: ${season.race.name} em ${season.race.days} dias.` : ''}`, '');
   const ills = await illList(env, addDays(today, -365)).catch(() => []);
   if (ills.length) L.push(`**Doença:** ${ills.map((x) => `${x.end ? '' : 'DOENTE AGORA, '}${x.start.slice(8)}/${x.start.slice(5, 7)}${x.end ? `–${x.end.slice(8)}/${x.end.slice(5, 7)}` : ' até hoje'} (${x.days} ${x.days === 1 ? 'dia' : 'dias'})${x.note ? `: ${x.note}` : ''}`).join(' · ')}. Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.`, '');
+  // 14/12: o que o Luca mudou no plano pelo app (decisão dele: manter, e ajustar o resto da semana em volta)
+  const { results: mv } = await env.DB.prepare("SELECT at, kind, from_date, to_date, title, reason FROM plan_moves WHERE undone = 0 AND at >= ?1 ORDER BY id").bind(addDays(today, -7)).all<{ at: string; kind: string; from_date: string; to_date: string | null; title: string; reason: string | null }>().catch(() => ({ results: [] as never[] }));
+  if (mv.length) {
+    const dm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+    L.push(`**Mudanças que o Luca fez no plano (7 dias; manter e ajustar o resto em volta):** ${mv.map((m) => `${m.title}: ${m.kind === 'skip' ? `pulado (${dm(m.from_date)})` : m.kind === 'unskip' ? `voltou (${dm(m.from_date)})` : m.kind === 'swap' ? `trocado ${dm(m.from_date)} ↔ ${dm(m.to_date!)}` : `${dm(m.from_date)} → ${dm(m.to_date!)}`}${m.reason ? ` (${m.reason})` : ''}`).join(' · ')}.`, '');
+  }
   L.push('## Hoje (manhã)', '');
   L.push(`- **Prontidão:** ${r?.score == null ? '– (noite ainda não chegou' + (d.readyPrev != null ? `; ontem ${Math.round(d.readyPrev)}%` : '') + ')' : `${Math.round(r.score)}%`}${r?.cap ? ` — ${r.cap}` : ''}`);
   if (r?.parts) for (const p of r.parts) L.push(`  - ${p.label}: ${p.detail}${p.z != null ? ` (z ${sgn(Math.round(p.z * 10) / 10)})` : ''}`);
@@ -890,6 +898,83 @@ async function ghPut(env: Env, path: string, text: string, msg: string) {
   const r = await fetch(`${base}/repos/${repo}/contents/${path}`, { method: 'PUT', headers: h, body: JSON.stringify({ message: msg, content: btoa(bin), branch, ...(sha ? { sha } : {}) }) });
   if (!r.ok) throw new Error(`GitHub ${r.status}`); // sem detalhes: nunca registrar token nem resposta
 }
+async function ghGet(env: Env, path: string): Promise<string | null> {
+  const repo = env.GITHUB_REPO || 'lucaverdade/REC-app', branch = env.GITHUB_BRANCH || 'main', base = env.GITHUB_API || 'https://api.github.com';
+  const h = { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: 'application/vnd.github.raw+json', 'user-agent': 'rec-app' };
+  const r = await fetch(`${base}/repos/${repo}/contents/${path}?ref=${branch}`, { headers: h });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  return await r.text();
+}
+
+// --- mover, trocar e pular treinos do plano (14/12) ---
+const STRONG = (x: PlanSession) => !!x.chave || (x.minutos ?? 0) >= 90 || /Z[45]/.test(x.zona ?? '');
+async function planEdit(env: Env, req: Request, b: { action?: string; date?: string; idx?: number; to?: string; toIdx?: number; reason?: string }) {
+  if (!env.GITHUB_TOKEN) return { ok: false, error: 'sem_token' };
+  const today = brtToday();
+  if (b.action === 'undo') {
+    const m = await env.DB.prepare('SELECT id, before, after FROM plan_moves WHERE undone = 0 ORDER BY id DESC LIMIT 1').first<{ id: number; before: string; after: string }>();
+    if (!m) return { ok: false, error: 'nada_para_desfazer' };
+    const before = JSON.parse(m.before) as Record<string, string>, after = JSON.parse(m.after) as Record<string, string>;
+    for (const wk of Object.keys(before)) { const cur = await ghGet(env, `web/plan/${wk}.json`); if (cur !== after[wk]) return { ok: false, error: 'plano_mudou' }; }
+    for (const [wk, txt] of Object.entries(before)) { await ghPut(env, `web/plan/${wk}.json`, txt, 'Desfeito no app: volta o plano de antes'); await env.DB.prepare('INSERT OR REPLACE INTO plan_override (week, json, at) VALUES (?1, ?2, ?3)').bind(wk, txt, new Date().toISOString()).run(); }
+    await env.DB.prepare('UPDATE plan_moves SET undone = 1 WHERE id = ?1').bind(m.id).run();
+    return { ok: true };
+  }
+  if (!isDate(b.date ?? null) || typeof b.idx !== 'number') return { ok: false, error: 'pedido_invalido' };
+  const from = b.date!, to = isDate(b.to ?? null) ? b.to! : null;
+  if (from < today && b.action !== 'unskip') return { ok: false, error: 'dia_passado' };
+  if (to && (to < today || daysBetween(today, to) > 21)) return { ok: false, error: 'dia_fora' };
+  const weeks = [...new Set([mondayOf(from), ...(to ? [mondayOf(to)] : [])])];
+  const before: Record<string, string> = {}, plans: Record<string, Plan> = {};
+  for (const wk of weeks) {
+    const txt = await ghGet(env, `web/plan/${wk}.json`);
+    before[wk] = txt ?? '';
+    plans[wk] = txt ? (JSON.parse(txt) as Plan) : { semana: wk, dias: {} };
+    plans[wk].dias ??= {};
+  }
+  const P = (d: string) => plans[mondayOf(d)].dias!;
+  const src = P(from)[from] ?? [], ses = src[b.idx];
+  if (!ses) return { ok: false, error: 'treino_nao_encontrado' };
+  const name = ses.titulo || SPORT_LABEL[normSport(ses.modalidade)] || 'treino';
+  const dm = (d: string) => `${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(d + 'T12:00:00Z').getUTCDay()]} ${d.slice(8)}/${d.slice(5, 7)}`;
+  let msg = '';
+  if (b.action === 'skip' || b.action === 'unskip') {
+    if (b.action === 'skip') (ses as { pulado?: boolean }).pulado = true; else delete (ses as { pulado?: boolean }).pulado;
+    msg = `${b.action === 'skip' ? 'Pulado' : 'Voltou'} no app: ${name} de ${dm(from)}`;
+  } else if (b.action === 'swap' && to && typeof b.toIdx === 'number') {
+    const dst = P(to)[to] ?? [], other = dst[b.toIdx];
+    if (!other) return { ok: false, error: 'treino_nao_encontrado' };
+    src[b.idx] = other; dst[b.toIdx] = ses; P(to)[to] = dst;
+    msg = `Trocado no app: ${name} (${dm(from)}) ↔ ${other.titulo || 'treino'} (${dm(to)})`;
+  } else if (to && to !== from) {
+    src.splice(b.idx, 1); if (!src.length) delete P(from)[from]; else P(from)[from] = src;
+    (P(to)[to] ??= []).push(ses);
+    msg = `Treino movido no app: ${name} de ${dm(from)} para ${dm(to)}`;
+  } else return { ok: false, error: 'pedido_invalido' };
+  const reason = (b.reason ?? '').trim().slice(0, 120);
+  if (reason) msg += ` (motivo: ${reason})`;
+  const after: Record<string, string> = {};
+  for (const wk of weeks) {
+    const sorted = Object.fromEntries(Object.entries(plans[wk].dias!).sort(([a], [c]) => (a < c ? -1 : 1)));
+    after[wk] = JSON.stringify({ ...plans[wk], dias: sorted }, null, 2) + '\n';
+    await ghPut(env, `web/plan/${wk}.json`, after[wk], msg);
+    await env.DB.prepare('INSERT OR REPLACE INTO plan_override (week, json, at) VALUES (?1, ?2, ?3)').bind(wk, after[wk], new Date().toISOString()).run();
+  }
+  await env.DB.prepare('INSERT INTO plan_moves (at, kind, from_date, to_date, title, reason, before, after, undone) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0)')
+    .bind(new Date().toISOString(), b.action ?? 'move', from, to, name, reason || null, JSON.stringify(before), JSON.stringify(after)).run();
+  // aviso de bom senso: dois treinos fortes no mesmo dia ou em dias seguidos (não bloqueia)
+  let warn: string | null = null;
+  if (to && b.action !== 'skip') {
+    const at = (d: string) => (plans[mondayOf(d)]?.dias?.[d] ?? []).filter((x) => !(x as { pulado?: boolean }).pulado);
+    const strong = (d: string) => (weeks.includes(mondayOf(d)) ? at(d).filter(STRONG) : []);
+    if (strong(to).length >= 2) warn = `${dm(to)} ficou com dois treinos fortes.`;
+    else if (strong(to).length && (strong(addDays(to, -1)).length || strong(addDays(to, 1)).length)) warn = `Treino forte em dias seguidos perto de ${dm(to)}.`;
+  }
+  await icuSync(env, req, true).catch(() => null); // relógio acompanha
+  return { ok: true, msg, warn };
+}
+
 async function publishCoach(env: Env, req: Request, when: string) {
   if (!env.GITHUB_TOKEN) return { ok: false, error: 'sem_token' };
   const today = brtToday(), md = await coachReport(env, req);
@@ -1039,15 +1124,30 @@ async function trendsPayload(env: Env, unit: Unit, offset: number) {
 
 // --- aba Treino: semana (seg–dom) planejada × executada ---
 interface PlanSession { modalidade: string; titulo?: string; minutos?: number; zona?: string; detalhe?: string; blocos?: string | string[]; nota?: string; chave?: boolean; strain?: number; esforco?: number } // esforco = Strain previsto na escala v3 (Relative Effort do Strava)
-interface Plan { semana: string; fase?: string; notas?: string; dias?: Record<string, PlanSession[]> }
+interface Plan { semana: string; fase?: string; notas?: string; dias?: Record<string, PlanSession[]>; pulados?: Record<string, PlanSession[]> }
 
+// 14/12: treinos movidos/pulados no app. O app edita o arquivo da semana no GitHub; até o Cloudflare publicar
+// (~1 min), usa a cópia que acabou de gravar (válida por 15 min). Sessão com "pulado": true sai de dias e vai para pulados.
 async function readPlan(env: Env, req: Request, monday: string): Promise<Plan | null> {
+  let p: Plan | null = null;
   try {
-    const r = await env.ASSETS.fetch(new Request(new URL(`/plan/${monday}.json`, req.url)));
-    if (!r.ok) return null;
-    const p = (await r.json()) as Plan;
-    return p && typeof p === 'object' ? p : null;
+    const o = await env.DB.prepare('SELECT json, at FROM plan_override WHERE week = ?1').bind(monday).first<{ json: string; at: string }>().catch(() => null);
+    if (o && Date.now() - Date.parse(o.at) < 15 * 60e3) p = JSON.parse(o.json) as Plan;
+    else {
+      const r = await env.ASSETS.fetch(new Request(new URL(`/plan/${monday}.json`, req.url)));
+      if (!r.ok) return null;
+      p = (await r.json()) as Plan;
+    }
   } catch { return null; }
+  if (!p || typeof p !== 'object') return null;
+  const pulados: Record<string, PlanSession[]> = {};
+  for (const [d, xs] of Object.entries(p.dias ?? {})) {
+    const all = (xs ?? []).map((x, i) => ({ ...x, _i: i })); // _i = posição no arquivo (para mover/pular)
+    pulados[d] = all.filter((x) => (x as { pulado?: boolean }).pulado);
+    if (!pulados[d].length) delete pulados[d];
+    p.dias![d] = all.filter((x) => !(x as { pulado?: boolean }).pulado);
+  }
+  return { ...p, pulados };
 }
 
 /**
@@ -1157,10 +1257,11 @@ async function weekPayload(env: Env, req: Request, offset: number) {
       let status: 'feito' | 'parcial' | 'nao_feito' | 'previsto';
       if (hit) { hit.matched = true; status = !p.minutos || (hit.min ?? 0) >= p.minutos * 0.8 ? 'feito' : 'parcial'; }
       else status = date < today ? 'nao_feito' : 'previsto';
-      return { ...p, sport, label: SPORT_LABEL[sport], status, activityId: hit?.id ?? null, plannedStrain: ps, plannedStrainSrc: est.src, doneStrain: hit?.strain ?? null, fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fuelUnits), watch };
+      return { ...p, idx: (p as { _i?: number })._i ?? idx, sport, label: SPORT_LABEL[sport], status, activityId: hit?.id ?? null, plannedStrain: ps, plannedStrainSrc: est.src, doneStrain: hit?.strain ?? null, fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fuelUnits), watch };
     });
     const rec = recBy.get(date) ?? null, recNext = recBy.get(addDays(date, 1)) ?? null;
-    days.push({ date, isToday: date === today, future: date > today, rec, recNext, planned, executed: ex });
+    days.push({ date, isToday: date === today, future: date > today, rec, recNext, planned, executed: ex,
+      skipped: (plan?.pulados?.[date] ?? []).map((p) => ({ titulo: p.titulo ?? null, sport: normSport(p.modalidade), label: SPORT_LABEL[normSport(p.modalidade)], minutos: p.minutos ?? null, zona: p.zona ?? null, idx: (p as { _i?: number })._i ?? null })) });
   }
   const r1 = (x: number) => Math.round(x * 10) / 10;
   return {
@@ -2074,7 +2175,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-11d'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-14a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2232,6 +2333,10 @@ async function handle(req: Request, env: Env): Promise<Response> {
       await env.DB.prepare(`INSERT INTO feel_notes (date, value) VALUES (?1, ?2)
         ON CONFLICT(date) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`).bind(date, v).run();
       return json({ ok: true });
+    }
+    if (url.pathname === '/api/plan/move' && req.method === 'POST') {
+      const b = await req.json<{ action?: string; date?: string; idx?: number; to?: string; toIdx?: number; reason?: string }>().catch(() => ({}));
+      try { const r = await planEdit(env, req, b); return json(r, r.ok ? 200 : 400); } catch (e) { return json({ ok: false, error: String((e as Error).message).slice(0, 60) }, 502); }
     }
     if (url.pathname === '/api/illness' && req.method === 'POST') {
       const b = await req.json<{ action?: string; note?: string; start?: string }>().catch(() => ({}) as { action?: string; note?: string; start?: string });

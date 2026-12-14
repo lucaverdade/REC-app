@@ -124,3 +124,10 @@ O mapa das fases da temporada. **Sem prova-alvo obrigatória (30/11):** o Luca d
 - `fitness` (opcional, por fase): Fitness que se quer ter no fim da fase. O app mostra a carga semanal que leva até lá.
 - `provas` (opcional): `[{ "nome": "...", "data": "AAAA-MM-DD", "prioridade": "A" | "B" | "C" }]`, marcadas no gráfico de Fitness. Provas de 2027 (02/12): Ironman 70.3 Goiânia 18/07/2027 (A, prova-alvo do 1º semestre) e Hyrox ~novembro (A, data a confirmar); mantenha as duas ao reescrever o arquivo.
 - Mudou o plano? Reescreva o arquivo inteiro; o app relê.
+
+
+## Mudanças feitas pelo Luca no app (14/12)
+O Luca pode **mover, trocar ou pular** treinos planejados direto no app (Treino → Semana). O app edita o próprio arquivo da semana no GitHub, com commits como "Treino movido no app: Bike Z2 de ter 15/12 para qua 16/12 (motivo: sem tempo)", "Trocado no app: …", "Pulado no app: …".
+- Treino pulado fica no arquivo com `"pulado": true` (o app mostra riscado e não conta no previsto). Para trazer de volta, o Luca toca em "Voltar".
+- Mover para outra semana escreve nos dois arquivos.
+- **Decisão do Luca: mantenha as mudanças dele.** Ao reescrever a semana, parta do arquivo atual (já com as mudanças) e ajuste o resto em volta; não desfaça sem perguntar. O relatório traz a lista em "Mudanças que o Luca fez no plano".

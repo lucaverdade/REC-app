@@ -29,7 +29,7 @@ function zoneBar(z) {
 // uma sessão: planejada (com ou sem o feito) ou só feita
 // estrutura técnica (01/12): "15' Z2 · 3×8' Z4 r2' · 10' Z1" ou uma linha por bloco vira lista; texto corrido fica como está
 const steps = (t) => { const xs = String(t).split(/\n|\s·\s|\s\|\s|;\s|\s\/\s|\s\+\s/).map((x) => x.trim()).filter(Boolean); return xs.length > 1 ? xs : null; };
-function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex, watch }) {
+function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex, watch, mv }) {
   const pct = planned && done != null ? Math.round((done / planned) * 100) : null;
   const cls = pct == null ? '' : pct >= 80 && pct <= 120 ? 'ok' : pct < 80 ? 'low' : 'high';
   const facts = ex ? [ex.km >= 0.5 ? `${nf(ex.km, 1)} km` : null, ex.avghr ? `FC média ${Math.round(ex.avghr)}` : null, ex.rpe != null ? `RPE ${nf(ex.rpe)}` : null].filter(Boolean) : [];
@@ -38,7 +38,7 @@ function sessionCard({ sport, title, sub, status, key, planned, done, detail, no
   const ring = planned == null && done == null ? '' : `<span class="ss-ring"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21" class="ssr-t"/>
       ${f ? `<circle cx="25" cy="25" r="21" class="ssr-a" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>
       <span><b>${fs21(done ?? planned)}</b><small>${done != null && planned ? `de ${fs21(planned)}` : done != null ? 'Strain' : 'previsto'}</small></span></span>`;
-  return `<li class="ss s-${esc(sport)}-bar${done == null ? ' is-plan' : ''}" style="--c:var(--${esc(sport)}, var(--strain))">
+  return `<li class="ss s-${esc(sport)}-bar${done == null ? ' is-plan' : ''}${mv ? ' is-movable' : ''}" style="--c:var(--${esc(sport)}, var(--strain))"${mv ? ` data-mv-date="${mv.date}" data-mv-idx="${mv.idx}"` : ''}>
     <div class="ss-top">
       <div class="ss-name"><b>${esc(title)}</b>${key ? '<span class="key">chave</span>' : ''}${watch && done == null ? `<span class="ss-watch${watch === 'pendente' ? ' is-pend' : ''}" title="${watch === 'enviado' ? 'Já está no relógio' : 'Plano mudou: vai para o relógio no próximo envio'}">${ICON.stopwatch ?? ''}${watch === 'enviado' ? 'no relógio' : 'indo para o relógio'}</span>` : ''}<span class="ss-sub">${sub}</span>
         ${ex?.name && ex.name !== title ? `<span class="ss-strava">${esc(ex.name)}</span>` : ''}${ex?.desc ? `<span class="ss-desc">${esc(ex.desc)}</span>` : ''}
@@ -52,6 +52,7 @@ function sessionCard({ sport, title, sub, status, key, planned, done, detail, no
       ${note ? `<p class="ss-note">${esc(note)}</p>` : ''}
     </details>` : ''}
     ${ex?.id ? `<a class="ss-open" href="#atv/${encodeURIComponent(ex.id)}">Ver treino ›</a>` : ''}
+    ${mv ? `<div class="mv-row"><button type="button" class="chip" data-mv="open">Mover</button><button type="button" class="chip" data-mv="skip">Pular</button></div>` : ''}
   </li>`;
 }
 
@@ -65,6 +66,7 @@ function dayHtml(d) {
         sport: p.sport, title: p.titulo || p.label, key: p.chave,
         sub: `${p.label}${p.minutos ? ` · ${hm(p.minutos)}` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}${e && e.min ? ` · feito ${hm(e.min)}` : ''}`,
         status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: Array.isArray(p.blocos) ? p.blocos.join('\n') : (p.blocos ?? p.detalhe), note: p.nota, ex: e, watch: p.watch,
+        mv: p.status === 'previsto' && !e && (d.isToday || d.future) ? { date: d.date, idx: p.idx } : null, // 14/12: mover, trocar e pular planejados
       });
     }),
     ...extra.map((e) => sessionCard({ sport: e.sport, title: e.name || e.label, sub: `${esc(e.time)} · ${hm(e.min)}`, status: 'feito', planned: null, done: e.strain, ex: e })),
@@ -76,6 +78,7 @@ function dayHtml(d) {
       ${d.rec != null ? `<span class="rec-chip"><i style="background:${zoneVar(d.rec)}"></i>REC ${d.rec}</span>` : ''}
     </div>
     ${cards.length ? `<ul class="sessions">${cards.join('')}</ul>` : `<p class="empty">${d.future ? 'Nada planejado.' : 'Sem treino.'}</p>`}
+    ${(d.skipped ?? []).length ? `<ul class="mv-skipped">${d.skipped.map((k) => `<li><span>Pulado: ${esc(k.titulo || k.label)}${k.minutos ? ` · ${hm(k.minutos)}` : ''}</span>${d.isToday || d.future ? `<button type="button" class="chip" data-mv="unskip" data-mv-date="${d.date}" data-mv-idx="${k.idx}">Voltar</button>` : ''}</li>`).join('')}</ul>` : ''}
     ${dRec != null && d.executed.length ? `<p class="next-rec">REC no dia seguinte <b style="color:${zoneVar(d.recNext)}">${d.recNext}</b> <span>(${dRec > 0 ? '+' : dRec < 0 ? '−' : ''}${Math.abs(dRec)})</span></p>` : ''}`;
 }
 
@@ -215,5 +218,91 @@ async function body(screen, api) {
     box.querySelectorAll('.wd').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     box.querySelector('#td').innerHTML = dayHtml(w.days.find((d) => d.date === picked));
   }));
+  bindMoves(screen, api, box, w);
   animateRings(box); countUp(box);
+}
+
+// --- mover, trocar e pular treinos planejados (14/12) ---
+const DOW = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const isoAdd = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const dlabel = (d) => `${DOW[new Date(d + 'T12:00:00Z').getUTCDay()]} ${Number(d.slice(8))}`;
+function toast(box, html) {
+  box.querySelector('.mv-toast')?.remove();
+  const t = document.createElement('div'); t.className = 'mv-toast'; t.innerHTML = html; box.prepend(t);
+  return t;
+}
+async function planMove(screen, api, box, body0) {
+  const t = toast(box, '<span>Salvando…</span>');
+  try {
+    const r = await api('/api/plan/move', { method: 'POST', body: JSON.stringify(body0) });
+    picked = body0.to && body0.action === 'move' ? body0.to : picked;
+    await body(screen, api);
+    const t2 = toast(screen.querySelector('#wk-body'), `<span>${esc(r.msg?.replace(' no app', '').replace(/^Treino movido/, 'Movido').replace(/^Desfeito: volta o plano de antes$/, 'Desfeito') ?? 'Feito')}${r.warn ? `<em>${esc(r.warn)}</em>` : ''}</span>${body0.action !== 'undo' ? '<button type="button" class="chip" data-mv="undo">Desfazer</button>' : ''}`);
+    t2.querySelector('[data-mv="undo"]')?.addEventListener('click', () => planMove(screen, api, screen.querySelector('#wk-body'), { action: 'undo' }));
+    setTimeout(() => t2.remove(), 12000);
+  } catch (e) {
+    t.innerHTML = `<span>Não salvou: ${esc(e.message === 'sem_token' ? 'falta a chave do GitHub' : e.message)}</span>`;
+  }
+}
+function bindMoves(screen, api, box, w0) {
+  box._w = w0; // o #wk-body continua o mesmo entre recargas: o clique é ligado uma vez só e lê a semana atual daqui
+  const tday = (w) => w.days.find((d) => d.isToday)?.date ?? (w.days[0].date > new Date().toISOString().slice(0, 10) ? w.days[0].date : w.days[6].date);
+  const today = tday(w0);
+  // folha: dias (de hoje até 2 semanas) para mover; treinos dos outros dias da semana para trocar; motivo opcional
+  if (!box._mvBound) { box._mvBound = true; box.addEventListener('click', (ev) => {
+    const w = box._w, today = tday(w), start = w.days[0].date < today ? today : w.days[0].date;
+    const b = ev.target.closest('[data-mv]'); if (!b) return;
+    const li = b.closest('[data-mv-date]') ?? b;
+    const date = li.dataset.mvDate, idx = Number(li.dataset.mvIdx);
+    if (b.dataset.mv === 'skip') return planMove(screen, api, box, { action: 'skip', date, idx });
+    if (b.dataset.mv === 'unskip') return planMove(screen, api, box, { action: 'unskip', date, idx });
+    if (b.dataset.mv === 'to') { const sh = b.closest('.mv-sheet'); return planMove(screen, api, box, { action: 'move', date: sh.dataset.date, idx: Number(sh.dataset.idx), to: b.dataset.to, reason: sh.querySelector('input')?.value }); }
+    if (b.dataset.mv === 'swap') { const sh = b.closest('.mv-sheet'); return planMove(screen, api, box, { action: 'swap', date: sh.dataset.date, idx: Number(sh.dataset.idx), to: b.dataset.to, toIdx: Number(b.dataset.toIdx), reason: sh.querySelector('input')?.value }); }
+    if (b.dataset.mv === 'close') return b.closest('.mv-sheet')?.remove();
+    if (b.dataset.mv !== 'open') return;
+    box.querySelector('.mv-sheet')?.remove();
+    const days = Array.from({ length: 14 }, (_, i) => isoAdd(start, i)).filter((d) => d !== date);
+    const others = w.days.filter((d) => d.date !== date && (d.isToday || d.future)).flatMap((d) => d.planned.filter((p) => p.status === 'previsto').map((p) => ({ d: d.date, p })));
+    const sh = document.createElement('div'); sh.className = 'mv-sheet'; sh.dataset.date = date; sh.dataset.idx = String(idx);
+    sh.innerHTML = `<p class="mv-h">Mover para</p><div class="mv-days">${days.map((d) => `<button type="button" class="chip" data-mv="to" data-to="${d}">${dlabel(d)}</button>`).join('')}</div>
+      ${others.length ? `<p class="mv-h">Ou trocar com</p><div class="mv-days">${others.map(({ d, p }) => `<button type="button" class="chip" data-mv="swap" data-to="${d}" data-to-idx="${p.idx}">${dlabel(d)} · ${esc(p.titulo || p.label)}</button>`).join('')}</div>` : ''}
+      <input type="text" maxlength="120" placeholder="Motivo (opcional), ex.: sem tempo">
+      <button type="button" class="chip mv-x" data-mv="close">Cancelar</button>`;
+    li.after(sh);
+  }); }
+  // arrastar: segure o cartão ~0,4 s e solte sobre um dia da faixa da semana
+  box.querySelectorAll('.ss.is-movable').forEach((card) => {
+    let timer = null, ghost = null, sx = 0, sy = 0;
+    const end = (ev, drop) => {
+      clearTimeout(timer); timer = null;
+      if (!ghost) return;
+      ghost.remove(); ghost = null; card.classList.remove('is-dragging');
+      box.querySelectorAll('.wd.is-drop').forEach((x) => x.classList.remove('is-drop'));
+      if (!drop) return;
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.wd');
+      const to = el?.dataset.date;
+      if (to && to !== card.dataset.mvDate && to >= today) planMove(screen, api, box, { action: 'move', date: card.dataset.mvDate, idx: Number(card.dataset.mvIdx), to });
+    };
+    card.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest('button, a, summary, input')) return;
+      sx = ev.clientX; sy = ev.clientY;
+      timer = setTimeout(() => {
+        ghost = card.cloneNode(true); ghost.classList.add('mv-ghost'); ghost.style.width = card.offsetWidth + 'px';
+        document.body.append(ghost); card.classList.add('is-dragging');
+        ghost.style.transform = `translate(${sx - 40}px, ${sy - 30}px)`;
+        navigator.vibrate?.(10);
+      }, 400);
+    });
+    card.addEventListener('pointermove', (ev) => {
+      if (!ghost) { if (timer && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) { clearTimeout(timer); timer = null; } return; }
+      ev.preventDefault();
+      ghost.style.transform = `translate(${ev.clientX - 40}px, ${ev.clientY - 30}px)`;
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.wd');
+      box.querySelectorAll('.wd').forEach((x) => x.classList.toggle('is-drop', x === el && el.dataset.date >= today));
+    });
+    card.addEventListener('pointerup', (ev) => end(ev, true));
+    card.addEventListener('pointercancel', (ev) => end(ev, false));
+    card.addEventListener('contextmenu', (ev) => { if (ghost || timer) ev.preventDefault(); });
+    card.addEventListener('touchmove', (ev) => { if (ghost) ev.preventDefault(); }, { passive: false }); // iPhone: não rolar a tela enquanto arrasta
+  });
 }
