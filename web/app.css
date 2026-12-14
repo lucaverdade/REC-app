@@ -2132,3 +2132,24 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 
 /* 14/12: o céu decorativo da Hoje passava 16 px da borda e deixava a página arrastar para o lado */
 html, body { overflow-x: clip; }
+
+/* 14/12 (U2): registro com os 6 mais usados por grupo */
+.hb-list .hb-extra { display: none; }
+.hb-list.show-all .hb-extra { display: inline-block; }
+.hb-more { border-style: dashed; color: var(--text-3); }
+/* 14/12 (U1): anéis e sinais viram um bloco da Hoje */
+
+/* 14/12 (U9): fechamento do treino */
+.done-card { position: relative; overflow: hidden; margin: 0 0 18px; padding: 18px 18px 14px; border-radius: 24px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--bg)), color-mix(in srgb, var(--text) 4%, var(--bg)) 70%);
+  transition: height .4s ease, opacity .3s ease, margin .4s ease, padding .4s ease; }
+.done-card.is-closing { height: 0 !important; opacity: 0; margin: 0; padding-top: 0; padding-bottom: 0; }
+.done-card .mr-hi { font: 500 var(--t-sm)/1.2 var(--font); color: var(--text-2); letter-spacing: .02em; }
+.done-card .mr-hi svg, .done-card .mr-hi .ic { width: 16px; height: 16px; color: var(--c); stroke: var(--c); }
+.dn-t { margin: 6px 0 0; font: 500 var(--t-3xl)/1.15 var(--font-display); color: var(--text); }
+.dn-row { display: flex; gap: var(--sp-6); margin: 14px 0 6px; }
+.dn-row b { display: block; font: 300 var(--t-6xl)/1 var(--font-display); color: var(--text); }
+.dn-row small { display: block; margin-top: 4px; font-size: var(--t-s); color: var(--text-2); max-width: 150px; }
+.dn-l { margin: 8px 0 0; font-size: var(--t-m); color: var(--text-2); }
+.done-card .cn { margin-top: 12px; }
+.dn-open { display: inline-block; margin-top: 10px; font-size: var(--t-m); color: var(--accent); text-decoration: none; }

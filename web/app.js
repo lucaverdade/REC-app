@@ -9,6 +9,7 @@ import { ICON, cardHead, countUp, readyColor, heroRing, animateRings, readyStops
 import { renderActivity } from './activity.js';
 import { renderExperiments, expName } from './experiments.js';
 import { analyzePending, fuelLine } from './analyze.js';
+import { noteBox, bindNotes } from './coachnote.js';
 import { renderSleep, renderWeekReview } from './views.js';
 import { recalcHistory, testOne } from './zones.js';
 const TOKEN_KEY = 'rec.token';
@@ -569,6 +570,37 @@ async function renderStrava(h) {
 }
 
 // ---------- aviso da véspera (I4): a partir das 17 h, o que vem amanhã e a meta de sono ----------
+
+// 14/12 (U9): fechamento do treino — aparece na Hoje quando um treino de hoje entra, até você fechar
+function doneHtml(d) {
+  if (!d.isToday || !d.activities?.length) return '';
+  const a = [...d.activities].sort((x, y) => String(y.time ?? '').localeCompare(String(x.time ?? '')))[0];
+  if (!a?.id || ls.get('rec.done') === a.id) return '';
+  const p = (d.planned ?? []).find((x) => x.sport === a.sport) ?? null;
+  const title = p ? (p.titulo || p.label) : (a.name || a.label);
+  const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m ?? 0)} min`);
+  const pct = p?.strain && a.strain != null ? Math.round((a.strain / p.strain) * 100) : null;
+  const alvo = pct == null ? '' : pct < 80 ? 'abaixo do previsto' : pct > 120 ? 'acima do previsto' : 'no alvo';
+  const fit = d.load?.fitness, rel = fit && a.strain != null ? a.strain / fit : null;
+  const size = rel == null ? null : rel < 0.5 ? 'Leve para o seu volume' : rel < 1.25 ? 'Tamanho normal para você' : rel < 2 ? 'Pesado para o seu volume' : 'Muito pesado para o seu volume';
+  const z = a.zones, zt = z ? z.reduce((x, y) => x + y, 0) || 1 : 0;
+  const low = z ? Math.round(((z[0] + z[1] + z[2]) / zt) * 100) : null, high = z ? Math.round(((z[4] + z[5]) / zt) * 100) : null;
+  const serviu = z == null ? null : high >= 20 ? `Intensidade: ${high}% em Z4–Z5` : low >= 80 ? `Base aeróbica: ${low}% até a Z2` : `Misto: ${low}% até a Z2, ${high}% em Z4–Z5`;
+  const need = d.sleep?.need?.total, bed = d.sleep?.bedtime?.bedtime;
+  return `<section class="done-card" aria-label="Treino feito" style="--c:var(--${a.sport}, var(--strain))">
+    <div class="mr-top"><div><p class="mr-hi">${ICON.stopwatch ?? ''}Treino feito</p><p class="dn-t">${esc(title)}</p><p class="mr-date">${esc([a.time, dur(a.min), a.km >= 0.5 ? `${String(Math.round(a.km * 10) / 10).replace('.', ',')} km` : null, a.avghr ? `FC ${Math.round(a.avghr)}` : null].filter(Boolean).join(' · '))}</p></div>
+      <button type="button" class="mr-close" aria-label="Fechar">×</button></div>
+    <div class="dn-row">
+      <div><b style="color:var(--c)">${fs21(a.strain)}</b><small>Strain${p?.strain != null ? ` de ${fs21(p.strain)} previsto` : ''}${alvo ? `, ${alvo}` : ''}</small></div>
+      ${size ? `<div><b>${rel < 1 ? `${Math.round(rel * 100)}%` : `${String(Math.round(rel * 10) / 10).replace('.', ',')}×`}</b><small>do seu dia médio · ${size.toLowerCase()}</small></div>` : ''}
+    </div>
+    ${serviu ? `<p class="dn-l">${esc(serviu)}.</p>` : ''}
+    ${need ? `<p class="dn-l">Para o REC de amanhã o que mais pesa agora é o sono: meta ${hmm(need)}${bed ? `, deitar até ${esc(bed)}` : ''}.</p>` : ''}
+    ${noteBox({ key: `act:${a.id}`, date: d.date, title: `${title} ${Math.round(a.min ?? 0)}′`, text: '', label: 'Como foi? Comentário para o treinador', ph: 'Ex.: perna pesada no fim; calor forte' })}
+    <a class="dn-open" href="#atv/${encodeURIComponent(a.id)}">Ver treino ›</a>
+  </section>`;
+}
+
 function tomorrowHtml(d) {
   if (!d.isToday || new Date().getHours() < 17 || !d.tomorrow || ls.get('rec.tomorrow') === d.date) return '';
   const ss = d.tomorrow.sessions ?? [], key = ss.find((x) => x.chave), need = d.sleep?.need, bed = d.sleep?.bedtime;
@@ -635,12 +667,19 @@ function formCard(d) {
 
 
 // ordem e visibilidade dos blocos do Hoje (Ajustes → Personalizar o Hoje; guardado neste aparelho)
-const HOJE_BLOCKS = [['frase', 'Frase do dia'], ['carga', 'Fitness · Fadiga · Forma'], ['treinos', 'Treinos de hoje'], ['nutricao', 'Nutrição'], ['registro', 'Registro do dia']];
+// 14/12 (U1): Hoje em camadas — Prontidão, frase e treino primeiro; anéis e sinais logo abaixo; o resto depois.
+// Fitness · Fadiga · Forma sai do padrão (está em Treino); dá para religar em Personalizar o Hoje.
+const HOJE_BLOCKS = [['frase', 'Frase do dia'], ['treinos', 'Treinos de hoje'], ['vitais', 'REC, Strain, Sono e sinais'], ['registro', 'Registro do dia'], ['nutricao', 'Nutrição'], ['carga', 'Fitness · Fadiga · Forma']];
+const HOJE_OFF = new Set(['carga']);
 function hojePrefs() {
   let p = null; try { p = JSON.parse(localStorage.getItem('rec.hoje') || 'null'); } catch {}
   const known = HOJE_BLOCKS.map((x) => x[0]);
   const list = Array.isArray(p) ? p.filter((x) => known.includes(x.k)) : [];
-  for (const k of known) if (!list.some((x) => x.k === k)) list.push({ k, on: true });
+  for (const [i, k] of known.entries()) if (!list.some((x) => x.k === k)) {
+    // bloco novo numa ordem já personalizada: entra na posição padrão (vitais logo depois de treinos)
+    const after = known[i - 1], at = after ? list.findIndex((x) => x.k === after) + 1 : 0;
+    list.splice(at > 0 ? at : list.length, 0, { k, on: Array.isArray(p) ? true : !HOJE_OFF.has(k) });
+  }
   return list;
 }
 const hojeOrder = () => hojePrefs().filter((x) => x.on).map((x) => x.k);
@@ -821,8 +860,8 @@ function render(d) {
     ${d.syncIssue ? `<a class="alert sync-alert" role="status" href="#garmin">${esc(d.syncIssue.text)} <em>Garmin ›</em></a>` : ''}
 
     ${morningHtml(d)}
+    ${doneHtml(d)}
     ${tomorrowHtml(d)}
-    <div id="hoje-review"></div>
 
     ${d.race.raceWeek ? `<a class="race-banner" href="#prova"><span>Semana da prova</span><b>${d.race.days > 1 ? `${d.race.days} dias para Aracaju` : d.race.days === 1 ? 'Amanhã é dia de prova' : d.race.days === 0 ? 'Hoje é dia de prova' : 'Prova feita'}</b><em>Prova ›</em></a>` : ''}
 
@@ -838,8 +877,7 @@ function render(d) {
         aria: wait != null ? `Ontem, ${wait}%. A noite de hoje ainda não chegou.` : shownV == null ? 'Sem número hoje.' : `${shownV}% pronto para hoje. Toque para ver o que entrou na conta.` })}
       ${partsRing(sc == null ? null : r)}
     </section>
-    <div class="contrib" id="ready-parts"><div>${readyPartsHtml(r)}</div></div>
-    ${vitalsHtml(d)}`;
+    <div class="contrib" id="ready-parts"><div>${readyPartsHtml(r)}</div></div>`;
     })()}
 
     ${d.needsHistory ? '<p class="alert">O histórico ainda não foi carregado, então o REC não tem base. <a href="#garmin">Puxar histórico da Garmin</a></p>' : ''}
@@ -848,6 +886,7 @@ function render(d) {
       if (!custom && d.activities?.length && o.includes('treinos')) { o.splice(o.indexOf('treinos'), 1); o.splice(o.includes('frase') ? o.indexOf('frase') + 1 : 0, 0, 'treinos'); }
       return o; })().map((k) => ({
       frase: oneThingHtml(d),
+      vitais: vitalsHtml(d),
       portas: '', // 08/12: virou o bloco de anéis logo abaixo da Prontidão
       carga: d.load ? loadLine(d.load, todayIso) : '',
       treinos: `<section class="card">
@@ -870,13 +909,14 @@ function render(d) {
           if (!xs.length) return '';
           // 02/12: grupo já marcado fica fechado mostrando só o que foi marcado; aberto só o da hora, se ainda vazio
           const onXs = xs.filter((h) => d.habits.on.includes(h.key)), on = onXs.length, open = d.isToday && !on && (g === 'noite' ? hr < 14 : g === 'dia' ? hr >= 14 : false);
-          return `<details class="hb-g"${open ? ' open' : ''}><summary class="hb-h">${t}${on ? `<span class="hb-sum">${onXs.map((h) => `<i>${esc(h.label)}</i>`).join('')}</span>` : ''}</summary><div class="hb-list">${xs.map((h) => `<button type="button" class="hb" data-tag="${h.key}" data-g="${g}" data-night="${g === 'noite'}" aria-pressed="${d.habits.on.includes(h.key)}">${esc(h.label)}</button>`).join('')}</div></details>`;
+          return `<details class="hb-g"${open ? ' open' : ''}><summary class="hb-h">${t}${on ? `<span class="hb-sum">${onXs.map((h) => `<i>${esc(h.label)}</i>`).join('')}</span>` : ''}</summary><div class="hb-list">${xs.map((h, i) => `<button type="button" class="hb${i >= 6 && !d.habits.on.includes(h.key) ? ' hb-extra' : ''}" data-tag="${h.key}" data-g="${g}" data-night="${g === 'noite'}" aria-pressed="${d.habits.on.includes(h.key)}">${esc(h.label)}</button>`).join('')}${xs.filter((h, i) => i >= 6 && !d.habits.on.includes(h.key)).length ? `<button type="button" class="hb hb-more" data-hbmore>Mais ${xs.filter((h, i) => i >= 6 && !d.habits.on.includes(h.key)).length}</button>` : ''}</div></details>`;
         };
         return grp('noite', d.isToday ? 'Noite passada' : 'Noite anterior') + grp('dia', d.isToday ? 'Hoje' : 'No dia') + grp('cuidado', 'Recuperação');
       })() : ''}
     </section>`,
     }[k] ?? '')).join('\n')}
 
+    <div id="hoje-review"></div>
     ${d.isToday && d.coachReview?.due ? `<section class="card cr-card">${cardHead('route', 'Revisão com o treinador', { right: d.coachReview.last ? `última ${fmtDate(d.coachReview.last, { day: 'numeric', month: 'short' }).replace('.', '')}` : '' })}
       <p class="note">A cada 3 dias: mande o pedido no chat do treinador. Ele lê o relatório do REC e diz se mantém ou ajusta os próximos treinos.</p>
       <div class="cr-act"><button type="button" class="btn" data-cr="copy">Copiar pedido</button><button type="button" class="btn ghost" data-cr="done">Feito</button></div></section>` : ''}
@@ -952,6 +992,9 @@ function render(d) {
     setTimeout(() => el.remove(), 420);
   });
   closeCard('.morning', 'rec.morning'); closeCard('.tmr', 'rec.tomorrow');
+  { const dc = screen.querySelector('.done-card'); if (dc) { const id = dc.querySelector('.cn')?.dataset.cnKey?.slice(4);
+    dc.querySelector('.mr-close')?.addEventListener('click', () => { ls.set('rec.done', id); dc.style.height = `${dc.offsetHeight}px`; requestAnimationFrame(() => dc.classList.add('is-closing')); setTimeout(() => dc.remove(), 420); });
+    bindNotes(dc, api); if (id) api(`/api/coach-notes?key=${encodeURIComponent(`act:${id}`)}`).then((r) => { const t = r?.notes?.[0]?.text; const ta = dc.querySelector('.cn textarea'); if (t && ta && !ta.value) { ta.value = t; const cn = dc.querySelector('.cn'); cn.classList.add('has'); const sp = document.createElement('span'); sp.className = 'cn-t'; sp.textContent = t; cn.querySelector('summary').append(sp); } }).catch(() => {}); } }
 
   // resumo da semana: domingo a partir das 18 h (semana atual) e segunda (semana anterior)
   if (d.isToday) {
@@ -970,7 +1013,9 @@ function render(d) {
   countUp(screen);
 
   // diário de hábitos
-  screen.querySelectorAll('.hb').forEach((b) => b.addEventListener('click', async () => {
+  // 14/12 (U2): os 6 mais usados de cada grupo aparecem; o resto fica em "Mais"
+  screen.querySelectorAll('[data-hbmore]').forEach((b) => b.addEventListener('click', () => { b.closest('.hb-list').classList.add('show-all'); b.remove(); }));
+  screen.querySelectorAll('.hb:not(.hb-more)').forEach((b) => b.addEventListener('click', async () => {
     const on = b.getAttribute('aria-pressed') !== 'true';
     b.setAttribute('aria-pressed', String(on));
     // a noite pertence ao dia anterior (o efeito é no REC desta manhã)
