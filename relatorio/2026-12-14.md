@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-14
 
-Gerado 19:14 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 21.
+Gerado 20:01 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 21.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -23,7 +23,7 @@ Gerado 19:14 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
   - Respiração: 16,0 rpm (base 14,7 rpm)
   - Estresse de ontem: 46 (base 27)
 - **Sono:** 10h02 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
-- **Carga:** Fitness 28, Fadiga 14, Forma +56% (Perdendo forma); Strain hoje até agora 7,7 de 21 (carga dos treinos 21, movimento fora de treino 0 kcal); meta do dia Strain 4,4 (carga 10)
+- **Carga:** Fitness 28, Fadiga 14, Forma +56% (Perdendo forma); Strain hoje até agora 8,4 de 21 (carga dos treinos 21, movimento fora de treino 102 kcal); meta do dia Strain 4,4 (carga 10)
 - **Status de treino:** Recuperando — Semana mais leve que o costume: o cansaço está saindo. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Alto
 - **Alerta:** Carga dos últimos 7 dias 57% abaixo da sua média semanal de 4 semanas (razão 0,43).
@@ -38,7 +38,7 @@ Gerado 19:14 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| seg 14/12 | 11 | 11 | 88 (107) | 41 (38) | 10h02 | 7,6 (21) | Bike 60′ Strain 3,0, Corrida 26′ Strain 2,9, Academia 28′ Strain 0,4 | 6 | Dor muscular |
+| seg 14/12 | 11 | 11 | 88 (107) | 41 (38) | 10h02 | 8,3 (21) | Bike 60′ Strain 3,0, Corrida 26′ Strain 2,9, Academia 28′ Strain 0,4 | 6 | Dor muscular |
 | dom 13/12 | – | – | 32 (–) | 46 (38) | 1h40 | 3,1 (0) | – | 4 | Calor, Dor muscular, Dor ou desconforto, Estresse alto, Jantar pesado, Tomei remédio |
 | sáb 12/12 | 3 | 3 | 80 (107) | 44 (38) | 5h59 | 14,3 (46) | Hyrox 56′ Strain 10,7 | 6 | Acordei várias vezes, Acordei antes da hora, Álcool, Dor ou desconforto, Dormi tarde, Dormi fora de casa, Jantar tarde, Bebi pouca água, Saí à noite, Celular até tarde, Acordei para fazer xixi |
 | sex 11/12 | 31 | 31 | 95 (107) | 39 (38) | 7h40 | 1,7 (3) | Bike 40′ Strain 1,0 | 6 | Acordei várias vezes, Acordei antes da hora, Álcool, Doente, Dormi tarde, Jantar pesado, Bebi pouca água, Saí à noite, Acordei para fazer xixi |
