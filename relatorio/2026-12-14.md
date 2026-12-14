@@ -1,8 +1,13 @@
 # REC · relatório para o treinador · 2026-12-14
 
-Gerado 07:15 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 0.
+Gerado 19:14 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 21.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
+
+**Mudanças que o Luca fez no plano (7 dias; manter e ajustar o resto em volta):** Corrida fácil: 14/12 → 15/12 · Natação solta: 14/12 → 15/12 · Bike aeróbica Z2: 15/12 → 14/12 · Corrida fácil: 15/12 → 14/12.
+
+**Comentários do Luca (7 dias; leia antes de decidir):**
+- seg 14/12 · Corrida 26′: esteira: usei 1% de inclinação e fui aumentando a velocidade aos poucos e sem deixar passar de z2
 
 ## Hoje (manhã)
 
@@ -18,11 +23,12 @@ Gerado 07:15 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
   - Respiração: 16,0 rpm (base 14,7 rpm)
   - Estresse de ontem: 46 (base 27)
 - **Sono:** 10h02 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
-- **Carga:** Fitness 28, Fadiga 11, Forma +56% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 4,4 (carga 10)
+- **Carga:** Fitness 28, Fadiga 14, Forma +56% (Perdendo forma); Strain hoje até agora 7,7 de 21 (carga dos treinos 21, movimento fora de treino 0 kcal); meta do dia Strain 4,4 (carga 10)
 - **Status de treino:** Recuperando — Semana mais leve que o costume: o cansaço está saindo. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Alto
 - **Alerta:** Carga dos últimos 7 dias 57% abaixo da sua média semanal de 4 semanas (razão 0,43).
-- **Dor (7 dias):** nenhuma marcada.
+- **Como me sinto hoje:** 6/10
+- **Dor (7 dias):** 13/12 muscular, forte; 14/12 muscular, forte
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
 - **Revisão de 3 dias:** última em 2026-12-10 — está na hora de revisar
@@ -32,8 +38,8 @@ Gerado 07:15 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| seg 14/12 | 11 | 11 | 88 (107) | 41 (38) | 10h02 | 0 | – | – | – |
-| dom 13/12 | – | – | 32 (–) | 46 (38) | 1h40 | 3,1 (0) | – | – | Calor, Dor muscular, Estresse alto, Jantar pesado, Tomei remédio |
+| seg 14/12 | 11 | 11 | 88 (107) | 41 (38) | 10h02 | 7,6 (21) | Bike 60′ Strain 3,0, Corrida 26′ Strain 2,9, Academia 28′ Strain 0,4 | 6 | Dor muscular |
+| dom 13/12 | – | – | 32 (–) | 46 (38) | 1h40 | 3,1 (0) | – | 4 | Calor, Dor muscular, Dor ou desconforto, Estresse alto, Jantar pesado, Tomei remédio |
 | sáb 12/12 | 3 | 3 | 80 (107) | 44 (38) | 5h59 | 14,3 (46) | Hyrox 56′ Strain 10,7 | 6 | Acordei várias vezes, Acordei antes da hora, Álcool, Dor ou desconforto, Dormi tarde, Dormi fora de casa, Jantar tarde, Bebi pouca água, Saí à noite, Celular até tarde, Acordei para fazer xixi |
 | sex 11/12 | 31 | 31 | 95 (107) | 39 (38) | 7h40 | 1,7 (3) | Bike 40′ Strain 1,0 | 6 | Acordei várias vezes, Acordei antes da hora, Álcool, Doente, Dormi tarde, Jantar pesado, Bebi pouca água, Saí à noite, Acordei para fazer xixi |
 | qui 10/12 | 34 | 34 | 94 (107) | 40 (38) | 9h21 | 0,1 (0) | – | 6 | Doente, Quarto quente |
@@ -49,10 +55,10 @@ Gerado 07:15 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
 
 ## Semana atual (2026-12-14 a 2026-12-20)
 
-Carga 0 de 167 prevista; 0 h de 5,6 h. Fase: Base, semana 1 de 12 (16 km)
+Carga 21 de 167 prevista; 1,9 h de 5,6 h; intensidade leve 100% · média 0% · alta 0%. Fase: Base, semana 1 de 12 (16 km)
 
-- 14/12: Corrida fácil 30′: previsto (Strain previsto 6,3); Natação solta 30′: previsto (Strain previsto 1,9)
-- 15/12: Bike aeróbica Z2 75′: previsto (Strain previsto 6,1)
+- 14/12: Bike aeróbica Z2 75′: feito (Strain 3,0 de 6,1 previsto); Corrida fácil 30′: feito (Strain 3,0 de 6,3 previsto); Academia 28′ fora do plano (Strain 0,3)
+- 15/12: Natação solta 30′: previsto (Strain previsto 1,9)
 - 16/12: Bike aeróbica Z2 45′: previsto (Strain previsto 3,8); Hyrox 50′: previsto (Strain previsto 9,5)
 - 17/12: Corrida fácil 30′: previsto (Strain previsto 6,3); Natação solta 30′: previsto (Strain previsto 1,9)
 - 18/12: Longo 45' 45′: previsto (Strain previsto 8,8)
