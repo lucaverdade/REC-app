@@ -96,7 +96,7 @@ export function setWeek(monday) {
 }
 
 export async function renderTrain(screen, api) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = `
     <header class="top"><h1>Treino</h1></header>
     <div class="seg tr-mode" role="tablist">${[['semana', 'Semana'], ['mes', 'Mês'], ['temporada', 'Temporada'], ['evolucao', 'Evolução']].map(([k, l]) => `<button role="tab" data-mode="${k}" aria-selected="${k === mode}">${l}</button>`).join('')}</div>
@@ -192,7 +192,7 @@ async function body(screen, api) {
       ${w.days.map((d) => {
         // anelzinho por dia: Strain feito contra o previsto, na cor da modalidade principal
         const pS = d.planned.reduce((a, p) => a + (p.plannedStrain ?? 0), 0), dS = d.executed.reduce((a, e) => a + (e.strain ?? 0), 0);
-        const sp = (d.executed[0] ?? d.planned[0])?.sport, col = sp ? `var(--${sp}, var(--strain))` : 'var(--text-3)';
+        const sp = (d.executed[0] ?? d.planned[0])?.sport, col = sp ? `var(--${sp}, var(--strain))` : 'var(--mute)';
         const f = pS ? Math.min(1, dS / pS) : dS ? 1 : 0, C = 2 * Math.PI * 15;
         return `<li><button type="button" role="tab" data-date="${d.date}" aria-selected="${d.date === picked}" class="wd${d.isToday ? ' is-today' : ''}${d.future ? ' is-future' : ''}" aria-label="${day(d.date, { weekday: 'long', day: 'numeric' })}">
           <span class="wd-n">${day(d.date, { weekday: 'narrow' })}</span>

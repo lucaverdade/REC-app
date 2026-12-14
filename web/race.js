@@ -8,13 +8,13 @@ export const tfmt = (m) => {
   const s = Math.round(m * 60), h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
   return h ? `${h}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${mm}:${String(ss).padStart(2, '0')}`;
 };
-const recVar = (r) => (r == null ? 'var(--text-3)' : r <= 33 ? 'var(--rec-red)' : r <= 66 ? 'var(--rec-yellow)' : 'var(--rec-green)');
+const recVar = (r) => (r == null ? 'var(--mute)' : r <= 33 ? 'var(--rec-red)' : r <= 66 ? 'var(--rec-yellow)' : 'var(--rec-green)');
 const dayTxt = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
 
 // Prova em duas partes (05/11): "Até lá" (como estou chegando) e "No dia" (o que fazer na prova). A 2 dias da prova abre em "No dia".
 const prTab = (n) => { try { const v = localStorage.getItem('rec.prtab'); if (v) return v; } catch {} return n <= 2 ? 'dia' : 'ate'; };
 export async function renderRace(screen, api) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = '<header class="top"><h1>Prova</h1></header><p class="empty">Carregando…</p>';
   let d;
   try { d = await api('/api/race'); } catch (e) { if (e.message !== '401') screen.querySelector('.empty').textContent = `Não carregou: ${e.message}`; return; }
@@ -144,7 +144,7 @@ function bindTaper(screen) {
 // relatório da prova (ou de qualquer treino combinado): etapas, transições, plano e volta à base
 const fmtMin = (m) => { const s = Math.round(m * 60); const h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60; return h ? `${h}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${mm}:${String(ss).padStart(2, '0')}`; };
 export async function renderReport(screen, api, date) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = '<header class="top"><h1>Relatório</h1><a class="foot-link" href="#prova">Voltar</a></header><p class="empty">Carregando…</p>';
   let d; try { d = await api(`/api/race-report?date=${date}`); } catch (e) { screen.querySelector('.empty').textContent = `Não carregou: ${e.message}`; return; }
   const dt = new Date(d.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

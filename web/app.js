@@ -59,7 +59,7 @@ async function apiOne(path, opts = {}) {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const zoneOf = (r) => (r == null ? null : r <= 33 ? 'red' : r <= 66 ? 'yellow' : 'green');
-const zoneVar = (z) => (z ? `var(--rec-${z})` : 'var(--text-3)');
+const zoneVar = (z) => (z ? `var(--rec-${z})` : 'var(--mute)');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtDate = (iso, opts) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', opts);
 
@@ -171,7 +171,7 @@ async function fillWeekBits(d) {
   const add = (i, html) => { const t = tiles[i]; if (t && html && !t.querySelector('.spk')) t.querySelector('b')?.insertAdjacentHTML('afterend', html); };
   add(0, spark(pts.map((x) => x?.sleep), 'var(--sleep)'));
   add(1, spark(pts.map((x) => (x?.strain == null ? null : s21(x.strainDay ?? x.strain))), 'var(--strain)'));
-  add(2, spark(pts.map((x) => x?.rec), d.rec == null ? 'var(--text-3)' : readyColor(d.rec)));
+  add(2, spark(pts.map((x) => x?.rec), d.rec == null ? 'var(--mute)' : readyColor(d.rec)));
 }
 
 function readyPartsHtml(r) {
@@ -300,7 +300,7 @@ function ringTile({ id, value, unit = '', frac = 0, color, valColor = '', label,
 // anel principal (05/11): sem nome; arco em degradê pelas cores da escala até o valor do dia, ponta luminosa,
 // brilho que respira devagar e número que conta. Animação via --p (CSS @property).
 function heroReady(v, { sub = '', aria = '' } = {}) {
-  return heroRing({ id: 'ready', frac: v == null ? 0 : v / 100, text: v ?? '–', count: typeof v === 'number' ? v : null, unit: '%', stops: v == null ? ['var(--text-3)', 'var(--text-3)'] : readyStops(v),
+  return heroRing({ id: 'ready', frac: v == null ? 0 : v / 100, text: v ?? '–', count: typeof v === 'number' ? v : null, unit: '%', stops: v == null ? ['var(--mute)', 'var(--mute)'] : readyStops(v),
     sub: esc(sub), aria, empty: v == null, attrs: 'aria-expanded="false" aria-controls="ready-parts"' });
 }
 
@@ -660,7 +660,7 @@ function vitalsHtml(d) {
   const need = s?.personalNeed ?? 7.5, rec = d.rec ?? null;
   const ring = (href, o, lab) => `<a class="vt-ring" href="${href}">${heroRing({ size: 'xs', ...o })}<span class="vt-lab">${lab}</span></a>`;
   const rings = `<div class="vt-rings">
-    ${ring(`#rec/${d.date}`, { frac: (rec ?? 0) / 100, text: rec ?? '–', count: rec, color: rec == null ? 'var(--text-3)' : readyColor(rec), empty: rec == null }, 'REC')}
+    ${ring(`#rec/${d.date}`, { frac: (rec ?? 0) / 100, text: rec ?? '–', count: rec, color: rec == null ? 'var(--mute)' : readyColor(rec), empty: rec == null }, 'REC')}
     ${ring(`#strain/${d.date}`, { frac: s21(st) / 21, text: fs21(st), color: 'var(--strain)' }, t ? `Strain · meta ${fs21(t)}` : 'Strain')}
     ${ring(`#sono/${d.date}`, { frac: n?.hours == null ? 0 : Math.min(1, n.hours / need), text: n?.hours == null ? '–' : hcomp(n.hours), color: 'var(--sleep)', empty: n?.hours == null }, `Sono · base ${hcomp(need)}`)}
   </div>`;
@@ -687,7 +687,7 @@ function triHtml(d) {
   return `<div class="tri">
     <a class="tile" href="#sono/${d.date}"><span class="tk">Sono<i>›</i></span><b style="color:var(--sleep)">${hcomp(n?.hours)}</b><small>base ${hcomp(s?.personalNeed)}${s?.debt >= 1 / 6 ? `<br>dívida ${hcomp(s.debt)}` : ''}</small></a>
     <a class="tile" href="#strain/${d.date}"><span class="tk">Strain<i>›</i></span><b style="color:var(--strain)">${fs21(st)}${t != null ? `<small class="of">/${fs21(t)}</small>` : ''}</b>${t ? `<span class="tbar"><i style="width:${Math.min(100, (s21(st) / s21(t)) * 100)}%"></i></span>` : ''}<small>${pl ? `${pl} ${pl === 1 ? 'treino previsto' : 'treinos previstos'}` : esc(strainCat(l))}</small></a>
-    <a class="tile" href="#rec/${d.date}"><span class="tk">Recuperação<i>›</i></span><b style="color:${d.rec == null ? 'var(--text-3)' : readyColor(d.rec)}">${d.rec ?? '–'}</b><small>REC${tr ? `<br>${tr.dir === 'up' ? '↑' : tr.dir === 'down' ? '↓' : '→'} ${esc(tr.txt.replace('REC ', ''))}` : ''}</small></a>
+    <a class="tile" href="#rec/${d.date}"><span class="tk">Recuperação<i>›</i></span><b style="color:${d.rec == null ? 'var(--mute)' : readyColor(d.rec)}">${d.rec ?? '–'}</b><small>REC${tr ? `<br>${tr.dir === 'up' ? '↑' : tr.dir === 'down' ? '↓' : '→'} ${esc(tr.txt.replace('REC ', ''))}` : ''}</small></a>
   </div>`;
 }
 function loadLine(l, date) {
@@ -723,7 +723,7 @@ function sessionsHtml(pl, acts) {
 
 // detalhe do Corpo (REC): sinais, comentário e a semana
 async function renderRecDetail(date) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const nav = navSeq;
   screen.innerHTML = '<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header><p class="empty">Carregando…</p>';
   let d; try { d = todayCache?.[date] ?? await api(`/api/today?date=${date}`); } catch (e) { if (nav === navSeq) screen.querySelector('.empty').textContent = errText(e); return; }
@@ -777,7 +777,7 @@ function strainParts(l) {
 
 // detalhe do Strain: meta, treinos, carga e a curva do dia
 async function renderStrainDetail(date) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const nav = navSeq;
   screen.innerHTML = '<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header><p class="empty">Carregando…</p>';
   let d; try { d = todayCache?.[date] ?? await api(`/api/today?date=${date}`); } catch (e) { if (nav === navSeq) screen.querySelector('.empty').textContent = errText(e); return; }
@@ -1073,7 +1073,7 @@ const ERR = {
 const errText = (e) => ERR[e.message] || e.message;
 
 async function renderGarmin() {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const head = '<header class="top"><h1>Garmin</h1><a class="foot-link" href="#hoje">Voltar</a></header>';
   screen.innerHTML = `${head}<p class="empty">Conferindo…</p>`;
   let d; const nav = navSeq;
@@ -1265,7 +1265,7 @@ async function renderGarmin() {
 
 // --- ajustes: Garmin e tema (04/11, saíram do rodapé) ---
 function renderSettings() {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = `
     <header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header>
     <h1 class="td-title">Ajustes</h1>
@@ -1294,7 +1294,7 @@ function renderSettings() {
 
 // --- personalizar o Hoje: mostrar/ocultar e mudar a ordem (guardado neste aparelho) ---
 function renderCustomize() {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const draw = () => {
     const list = hojePrefs(), name = Object.fromEntries(HOJE_BLOCKS);
     screen.innerHTML = `<header class="top"><h1>Personalizar o Hoje</h1><a class="foot-link" href="#ajustes">Voltar</a></header>
@@ -1314,7 +1314,7 @@ function renderCustomize() {
 
 // --- treinos no relógio (02/12): Plano → Intervals.icu → Garmin ---
 async function renderWatch() {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const head = '<header class="top"><h1>Treinos no relógio</h1><a class="foot-link" href="#ajustes">Voltar</a></header>';
   screen.innerHTML = `${head}<p class="empty">Carregando…</p>`;
   let d; try { d = await api('/api/icu'); } catch (e) { screen.innerHTML = `${head}<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
@@ -1350,7 +1350,7 @@ async function renderWatch() {
 
 // --- relatório do treinador: prévia, status e enviar agora ---
 async function renderCoach() {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const head = '<header class="top"><h1>Relatório do treinador</h1><a class="foot-link" href="#ajustes">Voltar</a></header>';
   screen.innerHTML = `${head}<p class="empty">Montando…</p>`;
   const nav = navSeq;
@@ -1375,7 +1375,7 @@ async function renderCoach() {
 
 // --- widget do iPhone (Scriptable): passo a passo + copiar o código já com o endereço deste app ---
 function renderWidgetHelp() {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = `
     <header class="top"><h1>Widget do iPhone</h1><a class="foot-link" href="#ajustes">Voltar</a></header>
     <section class="card">
@@ -1423,7 +1423,7 @@ function applyTheme(k) {
   try { localStorage.setItem('rec.theme', t.key); } catch {}
 }
 function renderTheme() {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   let cur = 'preto'; try { cur = localStorage.getItem('rec.theme') || 'preto'; } catch {}
   screen.innerHTML = `
     <header class="top"><h1>Tema</h1><a class="foot-link" href="#ajustes">Voltar</a></header>

@@ -62,7 +62,7 @@ export function countUp(root) {
 // cor contínua da Prontidão (04/11, opção C3): brasa → rosa-claro → lavanda → azul → gelo
 const READY_STOPS = ['#e2614f', '#d98aa6', '#b3a7e6', '#86c3f2', '#74e6ff'].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
 export function readyColor(v) {
-  if (v == null) return 'var(--text-3)';
+  if (v == null) return 'var(--mute)';
   const x = Math.max(0, Math.min(100, v)) / 25, i = Math.min(3, Math.floor(x)), k = x - i;
   return `rgb(${READY_STOPS[i].map((c, j) => Math.round(c + (READY_STOPS[i + 1][j] - c) * k)).join(',')})`;
 }
@@ -70,7 +70,7 @@ export function readyColor(v) {
 
 /** Anel herói (05/11): arco em degradê até o valor, ponta luminosa, brilho que respira e número que conta.
  *  stops: cores ao longo do arco (do início ao fim); frac 0–1. animateRings(root) dispara a animação. */
-export function heroRing({ id = '', frac = 0, text = '–', count = null, dec = 0, unit = '', stops = null, color = 'var(--text-3)', sub = '', aria = '', size = '', attrs = '', empty = false }) {
+export function heroRing({ id = '', frac = 0, text = '–', count = null, dec = 0, unit = '', stops = null, color = 'var(--mute)', sub = '', aria = '', size = '', attrs = '', empty = false }) {
   const f = empty ? 0 : Math.max(0.015, Math.min(1, frac));
   const cs = stops ?? [`color-mix(in srgb, ${color} 45%, transparent)`, color];
   const g = cs.map((c, i) => `${c} calc(var(--p) * ${(i / (cs.length - 1)).toFixed(3)} * 1turn)`).join(', ');

@@ -58,7 +58,7 @@ const SECS = {
 const BODY_PER = [[7, '7D'], [30, '1M'], [91, '3M'], [182, '6M'], [365, '1A']];
 let bodyDays = (() => { try { return Number(localStorage.getItem('rec.bodyDays')) || 30; } catch { return 30; } })();
 export async function renderTrends(screen, api) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = `
     <header class="top"><h1>Corpo</h1></header>
     <div class="seg body-per" role="tablist">${BODY_PER.map(([d, l]) => `<button role="tab" data-bd="${d}" aria-selected="${d === bodyDays}">${l}</button>`).join('')}</div>
@@ -126,7 +126,7 @@ async function bodyCharts(screen, api) {
   // topo (05/11): anel da nota média do período + o veredito; embaixo, três anéis = quanto do período ficou no seu normal
   const arrow = v ? (v.trend === 'melhorando' ? '↑' : v.trend === 'piorando' ? '↓' : '→') : '';
   screen.querySelector('#b-sum').innerHTML = `<div class="bh-row rise" style="--i:0">
-      ${heroRing({ frac: (aR ?? 0) / 100, text: aR == null ? '–' : Math.round(aR), count: aR == null ? null : Math.round(aR), unit: '%', stops: aR == null ? ['var(--text-3)', 'var(--text-3)'] : readyStops(aR), size: 'md', empty: aR == null,
+      ${heroRing({ frac: (aR ?? 0) / 100, text: aR == null ? '–' : Math.round(aR), count: aR == null ? null : Math.round(aR), unit: '%', stops: aR == null ? ['var(--mute)', 'var(--mute)'] : readyStops(aR), size: 'md', empty: aR == null,
         sub: `média · ${per}${aRec != null ? ` · REC ${Math.round(aRec)}` : ''}` })}
     </div>
     ${v ? `<div class="bh-txt rise" style="--i:1"><p class="b-ans">${esc(v.answer)}</p><p class="b-trend">${arrow} ${esc(v.trendTxt)}</p>
@@ -243,7 +243,7 @@ async function scatterSec(box, api) {
 
 /** Uma métrica na própria tela (#tend/<id>). */
 export function renderTrendDetail(screen, api, id) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const S = SECS[id]; if (!S) { location.hash = '#tendencias'; return; }
   const back = id === 'calib' ? ['#ajustes', 'Ajustes'] : ['#tendencias', 'Corpo'];
   screen.innerHTML = `<header class="top"><a class="back-link" href="${back[0]}">‹ ${back[1]}</a></header>
@@ -508,7 +508,7 @@ async function yrDay(box, api, date, dt) {
   box.innerHTML = `<div class="yd">
     <header><b>${esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</b><button type="button" class="yd-x" aria-label="Fechar">×</button></header>
     <div class="yd-3">
-      <div><small>REC</small><b style="color:${d.rec == null ? 'var(--text-3)' : recVar(d.rec)}">${d.rec ?? '–'}</b></div>
+      <div><small>REC</small><b style="color:${d.rec == null ? 'var(--mute)' : recVar(d.rec)}">${d.rec ?? '–'}</b></div>
       <div><small>Strain</small><b style="color:var(--strain)">${fs21(d.strain || 0)}</b></div>
       <div><small>Sono</small><b style="color:var(--sleep)">${sl != null ? hm(sl) : '–'}</b>${sl != null ? `<em>${sl >= d.sleepBase ? 'na base ou acima' : `${hm(d.sleepBase - sl)} abaixo da base`}</em>` : ''}</div>
     </div>

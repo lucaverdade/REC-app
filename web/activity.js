@@ -47,7 +47,7 @@ function teBar(label, v) {
 }
 
 export async function renderActivity(screen, api, id) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = '<header class="top"><h1>Treino</h1></header><p class="empty">Carregando…</p>';
   let a;
   try { a = await api(`/api/activity?id=${encodeURIComponent(id)}`); } catch (e) { screen.querySelector('.empty').textContent = `Não carregou: ${e.message}`; return; }

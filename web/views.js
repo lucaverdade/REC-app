@@ -94,7 +94,7 @@ export async function renderSleep(screen, api, date) {
 
 // ---------- revisão da semana (tela própria) ----------
 export async function renderWeekReview(screen, api, monday) {
-  document.documentElement.style.setProperty('--rec', 'var(--text-3)');
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = `<header class="top"><a class="back-link" href="#treino">‹ Treino</a></header><p class="empty">Carregando…</p>`;
   let r; try { r = await api(`/api/review?monday=${monday}`); } catch (e) { screen.querySelector('.empty').textContent = `Não carregou: ${e.message}`; return; }
   const h = r.highlights ?? {};
@@ -108,7 +108,7 @@ export async function renderWeekReview(screen, api, monday) {
       <b class="sl-total" style="color:${h.ready != null ? readyColor(h.ready) : 'var(--text)'}">${h.ready ?? '–'}<small>%</small></b>
       <p class="sl-meta">Prontidão média${delta != null ? ` · ${delta === 0 ? 'igual à' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} pontos vs.`} semana anterior` : ''}</p></section>
     <section class="card">${cardHead('bolt', 'Dia a dia', { color: 'var(--strain)' })}
-      <div class="wr-days">${(h.days ?? []).map((x) => `<div class="wr-d"><span class="wr-bar"><i style="height:${Math.max(3, (x.strain / maxS) * 100)}%"></i></span><b style="color:${x.ready != null ? readyColor(x.ready) : 'var(--text-3)'}">${x.ready ?? '–'}</b><small>${esc(fmtDate(x.date, { weekday: 'narrow' }))}</small></div>`).join('')}</div>
+      <div class="wr-days">${(h.days ?? []).map((x) => `<div class="wr-d"><span class="wr-bar"><i style="height:${Math.max(3, (x.strain / maxS) * 100)}%"></i></span><b style="color:${x.ready != null ? readyColor(x.ready) : 'var(--mute)'}">${x.ready ?? '–'}</b><small>${esc(fmtDate(x.date, { weekday: 'narrow' }))}</small></div>`).join('')}</div>
       <p class="sl-cap">Barra = carga do dia · número = Prontidão da manhã</p></section>
     <div class="wr-hl">
       <section class="card wr-c"><small>Melhor dia</small><b style="color:${h.best ? readyColor(h.best.ready) : 'var(--text)'}">${h.best ? `${h.best.ready}%` : '–'}</b><em>${h.best ? esc(dd(h.best.date)) : ''}</em></section>

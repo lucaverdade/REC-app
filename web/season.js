@@ -49,7 +49,7 @@ export async function renderSeason(box, api) {
   const maxSt = Math.max(1, ...s.weeks.map((w) => Math.max(w.strain ?? 0, s.phases[w.phase].band?.[1] ?? 0)));
   const curWk = todayIdx >= 0 ? s.weeks[todayIdx] : null, curBand = cur?.band ?? null;
   box.innerHTML = `
-    <section class="ss-hero" style="--c:${cur ? P(cur.tipo).color : 'var(--text-3)'}">
+    <section class="ss-hero" style="--c:${cur ? P(cur.tipo).color : 'var(--mute)'}">
       ${s.race ? `<p class="ss-race">${esc(s.race.name)} · ${s.race.days > 0 ? `em ${s.race.days} dias` : s.race.days === 0 ? 'hoje' : `feita em ${fmt(s.race.date)}`}</p>` : ''}
       ${cur ? `<p class="ss-now">Você está em</p><h2 class="ss-name">${esc(cur.nome !== cur.tipo ? cur.nome : P(cur.tipo).label)}</h2>
         <p class="ss-wk">Semana ${s.current.week} de ${s.current.of}${s.current.left > 1 ? ` · faltam ${s.current.left} semanas` : s.current.left === 1 ? ' · última semana' : ''}</p>
@@ -101,7 +101,7 @@ function fitnessCard(s, today) {
       ${band ? `<path d="${band}" fill="var(--fitness)" opacity=".14"/>` : ''}
       ${midPts.length > 1 ? `<polyline points="${midPts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--fitness)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".8"/>` : ''}
       ${real.length > 1 ? `<polyline points="${real.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--fitness)" stroke-width="2.2" stroke-linecap="round"/>` : ''}
-      ${ti >= 0 ? `<line x1="${x(ti)}" x2="${x(ti)}" y1="6" y2="${H - 12}" stroke="var(--text-3)" stroke-width="1" stroke-dasharray="2 3"/>` : ''}
+      ${ti >= 0 ? `<line x1="${x(ti)}" x2="${x(ti)}" y1="6" y2="${H - 12}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="2 3"/>` : ''}
       ${races.map((r) => `<g><line x1="${r.x}" x2="${r.x}" y1="6" y2="${H - 12}" stroke="var(--text)" stroke-width="${r.prioridade === 'A' ? 1.6 : 1}" opacity="${r.prioridade === 'A' ? .9 : .5}"/><text x="${r.x + 3}" y="14" font-size="9" fill="var(--text-2)">${esc(r.prioridade)}</text></g>`).join('')}
     </svg>
     <p class="ss-cap">Linha cheia: Fitness real (média de 42 dias da carga). Tracejada e faixa: para onde ele vai se cada semana ficar na carga esperada da fase (meio e limites). ${last?.mid != null ? `No fim da temporada: ~${Math.round(last.mid)} (${Math.round(last.lo)}–${Math.round(last.hi)}).` : ''}</p>
