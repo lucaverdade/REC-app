@@ -1,0 +1,206 @@
+{
+  "semana": "2027-01-04",
+  "fase": "Base, semana 4 de 12 (26 km, bike ~4,5 h)",
+  "notas": "Semana 4 da base v2: 26 km em 5 corridas, strides 2×. Teste de 30 min na bike na sexta (B-X1): o LT2 da bike sai da FC média dos últimos 20' e passa a guiar as zonas. Hyrox ainda 1×; o 2º entra em 11/01. Dia duro nunca colado em outro: Hyrox quarta, teste sexta; por isso o dia de endurance vem no sábado e o longo no domingo. Freios: FC de repouso >42 e HRV <95 na mesma manhã tiram a corrida do dia (vira bike solta); HRV 7 noites e FC de repouso ruins juntos repetem a semana; dor ≥3/10 vira fácil em piso macio, dor ≥5, aguda, no osso ou à noite para tudo. Natação 3× de seg a sex; academia 3× (A perna pesada, B e C superiores), nunca em dia de natação, a perna pesada nunca na véspera do longo; os cards podem ser arrastados, uma academia no fim de semana. Zonas (01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 (Z2 131–147; dia de volume 125–140).",
+  "dias": {
+    "2027-01-04": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida fácil + strides",
+        "minutos": 38,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "35' FC ≤145 (~6:00–6:30/km)",
+          "6×15\" strides r60\" andando"
+        ],
+        "chave": false
+      },
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação técnica",
+        "minutos": 40,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "400 m solto",
+          "8×50 m educativo r20\" (sculling, catch-up, 6-1-6)",
+          "8×50 m nado completo focado r20\"",
+          "400 m pull Z2",
+          "200 m solto"
+        ],
+        "chave": false
+      }
+    ],
+    "2027-01-05": [
+      {
+        "modalidade": "bike",
+        "titulo": "Bike aeróbica Z2",
+        "minutos": 90,
+        "zona": "Z2",
+        "blocos": [
+          "10' Z1 (FC <131)",
+          "70' Z2 (FC 135–147, RPE 4–5)",
+          "10' Z1"
+        ],
+        "chave": true
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia A: perna pesada",
+        "minutos": 50,
+        "zona": "Z1",
+        "blocos": [
+          "Agachamento ou leg press 3×5 RPE 7",
+          "Stiff 3×5",
+          "Avanço ou step-up 3×6/perna",
+          "Panturrilha unipodal 3×8 (3\" sobe, 3\" desce)",
+          "Quadril lateral 2×12",
+          "Saltitos 2×20\" + pulo no caixote 3×5",
+          "Superiores livre"
+        ],
+        "chave": false,
+        "nota": "Nunca em dia de natação nem na véspera do longo."
+      }
+    ],
+    "2027-01-06": [
+      {
+        "modalidade": "hyrox",
+        "titulo": "Hyrox",
+        "minutos": 50,
+        "zona": "Z3",
+        "blocos": [
+          "Hyrox (sem corrida)"
+        ],
+        "chave": false,
+        "esforco": 50,
+        "nota": "Dia duro da semana."
+      },
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação aeróbica",
+        "minutos": 40,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "300 m solto",
+          "5×300 m Z2 r20\"",
+          "200 m solto"
+        ],
+        "chave": false
+      }
+    ],
+    "2027-01-07": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida fácil + strides",
+        "minutos": 38,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "35' FC ≤145 (~6:00–6:30/km)",
+          "6×15\" strides r60\" andando"
+        ],
+        "chave": false
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia B: superiores",
+        "minutos": 45,
+        "zona": "Z1",
+        "blocos": [
+          "Supino 3×8",
+          "Remada 3×8",
+          "Desenvolvimento 3×8",
+          "Puxada 3×8",
+          "Core 3×30\""
+        ],
+        "chave": false,
+        "nota": "Nunca em dia de natação."
+      }
+    ],
+    "2027-01-08": [
+      {
+        "modalidade": "bike",
+        "titulo": "Teste de 30' na bike",
+        "minutos": 60,
+        "zona": "Z4",
+        "blocos": [
+          "20' Z1–Z2 com 3×1' forte",
+          "30' o mais forte e uniforme possível",
+          "10' Z1"
+        ],
+        "chave": true,
+        "nota": "Teste B-X1, rua plana ou rolo (anote qual): LT2 = FC média dos últimos 20'. Comece contido e acelere.",
+        "esforco": 70
+      },
+      {
+        "modalidade": "corrida",
+        "titulo": "T2 fácil",
+        "minutos": 15,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "15' FC ≤145 (~6:00–6:30/km)"
+        ],
+        "chave": false
+      },
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação solta",
+        "minutos": 30,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "1200–1500 m contínuo Z1–Z2"
+        ],
+        "chave": false
+      }
+    ],
+    "2027-01-09": [
+      {
+        "modalidade": "bike",
+        "titulo": "Dia de endurance",
+        "minutos": 135,
+        "zona": "Z2",
+        "blocos": [
+          "135' FC 125–140"
+        ],
+        "chave": true,
+        "nota": "Metade de baixo do Z2; 60–70 g/h de carbo.",
+        "esforco": 90
+      },
+      {
+        "modalidade": "corrida",
+        "titulo": "T2 fácil",
+        "minutos": 25,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "25' FC ≤145 (~6:00–6:30/km)"
+        ],
+        "chave": false,
+        "nota": "Logo depois da bike."
+      }
+    ],
+    "2027-01-10": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Longo",
+        "minutos": 57,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "57' FC ≤145 (~6:00–6:30/km)"
+        ],
+        "chave": true,
+        "nota": "Longo abaixo do LT1, terra ou grama plana."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia C: superiores + core",
+        "minutos": 40,
+        "zona": "Z1",
+        "blocos": [
+          "Superiores livre",
+          "Panturrilha unipodal 2×10",
+          "Core e quadril 3×30\""
+        ],
+        "chave": false,
+        "nota": "Nunca em dia de natação."
+      }
+    ]
+  }
+}

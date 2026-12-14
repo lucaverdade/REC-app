@@ -78,3 +78,10 @@ O Luca move, troca ou pula treinos pelo app; o arquivo da semana no GitHub já v
 
 ## Comentários do Luca (14/12)
 O Luca escreve comentários para você no app: por treino feito, por dia e um recado da semana. Eles aparecem no topo do relatório em "Comentários do Luca (7 dias)", com data e treino, e o relatório é republicado na hora em que ele salva. Leia essa parte antes de decidir e responda no chat; o app não tem resposta do treinador.
+
+## Estrutura da semana e volume de bike (14/12)
+- **Natação 3× por semana**, de segunda a sexta. **Academia 3×** (A: perna pesada; B e C: superiores), uma delas no sábado ou domingo. Academia nunca em dia de natação; a perna pesada nunca na véspera do longo. Todo dia útil tem 2 treinos; o Luca arrasta os cards para onde encaixar.
+- **Meta do 70.3 Goiânia: sub-5 h** (bike ~2:45 com ~900 m de subida, corrida ~1:40). A meta A realista hoje é 5:05–5:10; o sub-5 vira plano se os testes de março–maio mostrarem a bike e a corrida no ritmo.
+- **Bike por fase** (regras: começa perto do recorde dele de ~6 h/semana sem passar, teto histórico de 11–12 h totais, só uma variável subindo por vez, semana leve a cada 3): base de corrida 4 → 5 h (a corrida é quem sobe); base de triathlon 5,5 → 6,5 h; construção 1 6,5 → 7 h (limiar + subidas); construção 2 7 → 7,5 h (D-L1/D-L1b, longo de 3h–3h30 com ~10 m/km de subida); específico 7,5 → 8 h (simulados com subida). Total acima de 12 h só no específico e com HRV 7 noites e FC de repouso bons.
+- Com 2 Hyrox por semana no build, o limiar de bike e o de corrida vão no mesmo dia (D-L1/D-L1b) ou um Hyrox fica moderado: no máximo 3 dias duros.
+- Detalhes em `claude/Plano_Base_v2_Mais_Forte_2026-12-10.md` no projeto do chat de treino.

@@ -1,0 +1,197 @@
+{
+  "semana": "2026-12-28",
+  "fase": "Base, semana 3 de 12 (22 km, bike ~4 h)",
+  "notas": "Semana 3 da base v2: 22 km em 4 corridas, primeiros strides, bike volta a ~4 h (perto do seu recorde de out/26, ~6 h, sem passar). Testes de deriva do LT1: corrida no longo de sábado (plano, fresco) e bike no dia de endurance de domingo; compare a 1ª e a 2ª metade (pace ou velocidade na mesma FC). 31/12 e 01/01 leves de propósito. Freios: FC de repouso >42 e HRV <95 na mesma manhã tiram a corrida do dia (vira bike solta); HRV 7 noites e FC de repouso ruins juntos repetem a semana; dor ≥3/10 vira fácil em piso macio, dor ≥5, aguda, no osso ou à noite para tudo. Natação 3× de seg a sex; academia 3× (A perna pesada, B e C superiores), nunca em dia de natação, a perna pesada nunca na véspera do longo; os cards podem ser arrastados, uma academia no fim de semana. Zonas (01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 (Z2 131–147; dia de volume 125–140).",
+  "dias": {
+    "2026-12-28": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida fácil + strides",
+        "minutos": 33,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "30' FC ≤145 (~6:00–6:30/km)",
+          "4×15\" strides r60\" andando"
+        ],
+        "chave": false,
+        "nota": "Abaixo do LT1. Strides: acelerando até ~90%, relaxado, piso liso; treinam mecânica e economia sem cansar."
+      },
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação técnica",
+        "minutos": 40,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "400 m solto",
+          "8×50 m educativo r20\" (sculling, catch-up, 6-1-6)",
+          "8×50 m nado completo focado r20\"",
+          "400 m pull Z2",
+          "200 m solto"
+        ],
+        "chave": false
+      }
+    ],
+    "2026-12-29": [
+      {
+        "modalidade": "bike",
+        "titulo": "Bike aeróbica Z2",
+        "minutos": 75,
+        "zona": "Z2",
+        "blocos": [
+          "10' Z1 (FC <131)",
+          "55' Z2 (FC 135–147, RPE 4–5)",
+          "10' Z1"
+        ],
+        "chave": true
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia A: perna pesada",
+        "minutos": 50,
+        "zona": "Z1",
+        "blocos": [
+          "Agachamento ou leg press 3×5 RPE 7",
+          "Stiff 3×5",
+          "Avanço ou step-up 3×6/perna",
+          "Panturrilha unipodal 3×8 (3\" sobe, 3\" desce)",
+          "Quadril lateral 2×12",
+          "Saltitos 2×20\" + pulo no caixote 3×5",
+          "Superiores livre"
+        ],
+        "chave": false,
+        "nota": "Nunca em dia de natação nem na véspera do longo."
+      }
+    ],
+    "2026-12-30": [
+      {
+        "modalidade": "hyrox",
+        "titulo": "Hyrox",
+        "minutos": 50,
+        "zona": "Z3",
+        "blocos": [
+          "Hyrox (sem corrida)"
+        ],
+        "chave": false,
+        "esforco": 50,
+        "nota": "Dia duro da semana."
+      },
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação aeróbica",
+        "minutos": 40,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "300 m solto",
+          "5×300 m Z2 r20\"",
+          "200 m solto"
+        ],
+        "chave": false
+      }
+    ],
+    "2026-12-31": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida fácil",
+        "minutos": 35,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "35' FC ≤145 (~6:00–6:30/km)"
+        ],
+        "chave": false
+      },
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação solta",
+        "minutos": 30,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "1200–1500 m contínuo Z1–Z2"
+        ],
+        "chave": false
+      }
+    ],
+    "2027-01-01": [
+      {
+        "modalidade": "bike",
+        "titulo": "Bike solta",
+        "minutos": 45,
+        "zona": "Z1",
+        "blocos": [
+          "45' Z1 (FC <131)"
+        ],
+        "chave": false
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia B: superiores",
+        "minutos": 45,
+        "zona": "Z1",
+        "blocos": [
+          "Supino 3×8",
+          "Remada 3×8",
+          "Desenvolvimento 3×8",
+          "Puxada 3×8",
+          "Core 3×30\""
+        ],
+        "chave": false,
+        "nota": "Nunca em dia de natação."
+      }
+    ],
+    "2027-01-02": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Longo + teste deriva LT1",
+        "minutos": 52,
+        "zona": "Z2",
+        "blocos": [
+          "10' FC ≤145 (~6:00–6:30/km)",
+          "40' FC 148–150, plano (teste: pace 1ª × 2ª metade)",
+          "2' solto"
+        ],
+        "chave": true,
+        "nota": "Teste C-E6: se o pace cair <3% da 1ª para a 2ª metade na mesma FC, o LT1 está em ~150 ou acima.",
+        "esforco": 45
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia C: superiores + core",
+        "minutos": 40,
+        "zona": "Z1",
+        "blocos": [
+          "Superiores livre",
+          "Panturrilha unipodal 2×10",
+          "Core e quadril 3×30\""
+        ],
+        "chave": false,
+        "nota": "Nunca em dia de natação."
+      }
+    ],
+    "2027-01-03": [
+      {
+        "modalidade": "bike",
+        "titulo": "Dia de endurance: bike + teste",
+        "minutos": 120,
+        "zona": "Z2",
+        "blocos": [
+          "15' Z1",
+          "100' FC 145–148 (teste: velocidade 1ª × 2ª metade)",
+          "5' Z1"
+        ],
+        "chave": true,
+        "nota": "Teste B-X2 em rota plana e conhecida; 60–70 g/h de carbo.",
+        "esforco": 100
+      },
+      {
+        "modalidade": "corrida",
+        "titulo": "T2 fácil",
+        "minutos": 20,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "20' FC ≤145 (~6:00–6:30/km)"
+        ],
+        "chave": false,
+        "nota": "Logo depois da bike."
+      }
+    ]
+  }
+}
