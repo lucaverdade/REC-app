@@ -5,17 +5,6 @@
   "dias": {
     "2026-12-14": [
       {
-        "modalidade": "corrida",
-        "titulo": "Corrida fácil",
-        "minutos": 30,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "30' 6:20–6:50/km (FC ≤145)"
-        ],
-        "chave": false,
-        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio."
-      },
-      {
         "modalidade": "natacao",
         "titulo": "Natação solta",
         "minutos": 30,
@@ -38,6 +27,17 @@
           "10' Z1"
         ],
         "chave": true
+      },
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida fácil",
+        "minutos": 30,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "30' 6:20–6:50/km (FC ≤145)"
+        ],
+        "chave": false,
+        "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio."
       }
     ],
     "2026-12-16": [
