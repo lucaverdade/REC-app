@@ -15,9 +15,7 @@
           "10' Z1"
         ],
         "chave": true
-      }
-    ],
-    "2026-12-15": [
+      },
       {
         "modalidade": "corrida",
         "titulo": "Corrida fácil",
@@ -28,7 +26,9 @@
         ],
         "chave": false,
         "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio."
-      },
+      }
+    ],
+    "2026-12-15": [
       {
         "modalidade": "natacao",
         "titulo": "Natação solta",
