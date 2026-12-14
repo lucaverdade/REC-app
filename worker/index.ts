@@ -123,6 +123,7 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS plan_override (week TEXT PRIMARY KEY, json TEXT NOT NULL, at TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS plan_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, kind TEXT, from_date TEXT, to_date TEXT, title TEXT, reason TEXT, before TEXT, after TEXT, undone INTEGER DEFAULT 0)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS coach_notes (key TEXT PRIMARY KEY, date TEXT NOT NULL, title TEXT, text TEXT NOT NULL, at TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS illness (id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL, end TEXT, note TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS act_metrics (id TEXT PRIMARY KEY, hrr60 REAL, hrr_n INTEGER, decoup REAL, dur_hra REAL, dur_hrb REAL, dur_min INTEGER, lat REAL, lon REAL, temp REAL, dew REAL, heat_pct REAL, fit_at TEXT, heat_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS thresholds (date TEXT NOT NULL, sport TEXT NOT NULL, lthr INTEGER, pace REAL, kmh REAL, act_id TEXT, PRIMARY KEY (date, sport))'),
@@ -827,6 +828,16 @@ async function coachReport(env: Env, req: Request) {
   if (mv.length) {
     const dm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
     L.push(`**Mudanças que o Luca fez no plano (7 dias; manter e ajustar o resto em volta):** ${mv.map((m) => `${m.title}: ${m.kind === 'skip' ? `pulado (${dm(m.from_date)})` : m.kind === 'unskip' ? `voltou (${dm(m.from_date)})` : m.kind === 'swap' ? `trocado ${dm(m.from_date)} ↔ ${dm(m.to_date!)}` : `${dm(m.from_date)} → ${dm(m.to_date!)}`}${m.reason ? ` (${m.reason})` : ''}`).join(' · ')}.`, '');
+  }
+  // 14/12: comentários do Luca para o treinador (por treino, por dia e da semana)
+  {
+    const { results: cn } = await env.DB.prepare('SELECT key, date, title, text FROM coach_notes WHERE date >= ?1 OR at >= ?1 ORDER BY date, key').bind(addDays(today, -7)).all<{ key: string; date: string; title: string | null; text: string }>().catch(() => ({ results: [] as never[] }));
+    if (cn.length) {
+      const wd = (x: string) => `${new Date(x + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '')} ${x.slice(8)}/${x.slice(5, 7)}`;
+      L.push('**Comentários do Luca (7 dias; leia antes de decidir):**');
+      for (const c of cn) L.push(`- ${c.key.startsWith('week:') ? `semana de ${c.date.slice(8)}/${c.date.slice(5, 7)}` : wd(c.date)}${c.title ? ` · ${c.title}` : ''}: ${c.text.replace(/\s*\n\s*/g, ' / ')}`);
+      L.push('');
+    }
   }
   L.push('## Hoje (manhã)', '');
   L.push(`- **Prontidão:** ${r?.score == null ? '– (noite ainda não chegou' + (d.readyPrev != null ? `; ontem ${Math.round(d.readyPrev)}%` : '') + ')' : `${Math.round(r.score)}%`}${r?.cap ? ` — ${r.cap}` : ''}`);
@@ -2175,7 +2186,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-14a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-14b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2218,8 +2229,11 @@ async function warm(env: Env) {
   }
 }
 
+let ctxRef: ExecutionContext | null = null; // 14/12: para publicar o relatório em segundo plano
+
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    ctxRef = ctx;
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     // volta do Strava (30/11): o navegador chega aqui sem o código do app; vale o "state" de uso único criado em /api/strava/start
@@ -2332,6 +2346,23 @@ async function handle(req: Request, env: Env): Promise<Response> {
       if (!Number.isInteger(v) || v < 1 || v > 10) return json({ error: 'valor_invalido' }, 400);
       await env.DB.prepare(`INSERT INTO feel_notes (date, value) VALUES (?1, ?2)
         ON CONFLICT(date) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`).bind(date, v).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === '/api/coach-notes' && req.method === 'GET') {
+      const from = url.searchParams.get('from'), to = url.searchParams.get('to'), key = url.searchParams.get('key');
+      if (key) return json({ notes: (await env.DB.prepare('SELECT key, date, title, text FROM coach_notes WHERE key = ?1').bind(key).all()).results });
+      if (!isDate(from) || !isDate(to)) return json({ error: 'data_invalida' }, 400);
+      return json({ notes: (await env.DB.prepare('SELECT key, date, title, text FROM coach_notes WHERE date BETWEEN ?1 AND ?2').bind(from, to).all()).results });
+    }
+    if (url.pathname === '/api/coach-notes' && req.method === 'POST') {
+      const b = await req.json<{ key?: string; date?: string; title?: string; text?: string }>().catch(() => ({}) as { key?: string; date?: string; title?: string; text?: string });
+      if (!b.key || !/^(act:[\w.-]{1,80}|day:\d{4}-\d{2}-\d{2}|week:\d{4}-\d{2}-\d{2})$/.test(b.key) || !isDate(b.date ?? null)) return json({ error: 'invalido' }, 400);
+      const text = String(b.text ?? '').trim().slice(0, 800);
+      if (!text) await env.DB.prepare('DELETE FROM coach_notes WHERE key = ?1').bind(b.key).run();
+      else await env.DB.prepare(`INSERT INTO coach_notes (key, date, title, text, at) VALUES (?1, ?2, ?3, ?4, ?5)
+        ON CONFLICT(key) DO UPDATE SET date = excluded.date, title = excluded.title, text = excluded.text, at = excluded.at`).bind(b.key, b.date, String(b.title ?? '').slice(0, 80) || null, text, brtToday()).run();
+      // relatório sai na hora, para o treinador já ler
+      if (env.GITHUB_TOKEN) ctxRef?.waitUntil(publishCoach(env, req, 'comentario').catch(() => null));
       return json({ ok: true });
     }
     if (url.pathname === '/api/plan/move' && req.method === 'POST') {

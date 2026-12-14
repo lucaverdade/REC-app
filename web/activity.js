@@ -1,3 +1,4 @@
+import { noteBox, bindNotes } from './coachnote.js';
 // Detalhe de um treino: números, para que serviu (efeito de treino da Garmin + zonas), carga e efeito no REC.
 import { allStats } from './share.js';
 import { cardHead, countUp, fs21, s21, s21Band } from './ui.js';
@@ -113,8 +114,16 @@ export async function renderActivity(screen, api, id) {
       </div>
     </section>` : ''}
 
+    <section class="card" id="ad-cn"></section>
+
     <a class="btn ghost ad-share" href="#card/${encodeURIComponent(a.id)}">Cartão para compartilhar</a>`;
   countUp(screen);
+  { // comentário para o treinador (14/12)
+    const el = screen.querySelector('#ad-cn');
+    const put = (text) => { el.innerHTML = noteBox({ key: `act:${a.id}`, date: a.date, title: `${a.label} ${Math.round(a.min ?? 0)}′`, text }); };
+    put(''); bindNotes(el, api);
+    api(`/api/coach-notes?key=${encodeURIComponent(`act:${a.id}`)}`).then((r) => { const t = r?.notes?.[0]?.text; if (t && !el.querySelector('textarea').value) put(t); }).catch(() => {});
+  }
   bindActivityAnalysis(screen, api, a, () => { if (location.hash.includes(encodeURIComponent(a.id)) || location.hash.includes(a.id)) renderActivity(screen, api, id); });
   screen.querySelector('[data-back]').addEventListener('click', (e) => { e.preventDefault(); if (history.length > 1) history.back(); else location.hash = '#hoje'; });
 }

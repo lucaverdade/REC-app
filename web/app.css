@@ -2098,3 +2098,17 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .mv-toast em { display: block; font-style: normal; color: var(--rec-yellow, #e6b450); margin-top: 2px; }
 .mv-row .chip, .mv-sheet .chip, .mv-skipped .chip, .mv-toast .chip { background: transparent; border: 1px solid var(--line); color: var(--text); }
 .mv-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 86px); width: min(92vw, 420px); box-sizing: border-box; z-index: 40; margin: 0; background: color-mix(in srgb, var(--strain) 22%, #0b0f17); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+
+/* comentário para o treinador (14/12) */
+.cn { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.cn summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 14px; }
+.cn summary::-webkit-details-marker { display: none; }
+.cn summary .cn-l::before { content: '+ '; color: var(--text-3); }
+.cn.has summary .cn-l::before, .cn[open] summary .cn-l::before { content: ''; }
+.cn .cn-t { color: var(--text); white-space: pre-wrap; }
+.cn[open] .cn-t { display: none; }
+.cn textarea { width: 100%; box-sizing: border-box; margin-top: 8px; background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; font-size: 16px; resize: vertical; }
+.cn-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.cn-s { color: var(--text-3); }
+.wk-card .cn, .td .cn { margin-top: 14px; }
+#ad-cn .cn { border-top: 0; margin-top: 0; padding-top: 0; }

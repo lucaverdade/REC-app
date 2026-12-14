@@ -5,9 +5,11 @@ import { distBar, renderEvolution } from './trends.js';
 import { reviewHtml } from './review.js';
 import { ICON, cardHead, readyColor, heroRing, animateRings, countUp, fs21 } from './ui.js';
 import { renderSeason, seasonLine } from './season.js';
+import { noteBox, bindNotes } from './coachnote.js';
 
 let offset = 0;
 let picked = null; // data escolhida na faixa da semana
+let notes = {}; // 14/12: comentários para o treinador desta semana (key → texto)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hm = (min) => { if (min == null) return '–'; const m = Math.round(min); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 const zoneVar = (r) => (r == null ? 'var(--line)' : r <= 33 ? 'var(--rec-red)' : r <= 66 ? 'var(--rec-yellow)' : 'var(--rec-green)');
@@ -79,7 +81,8 @@ function dayHtml(d) {
     </div>
     ${cards.length ? `<ul class="sessions">${cards.join('')}</ul>` : `<p class="empty">${d.future ? 'Nada planejado.' : 'Sem treino.'}</p>`}
     ${(d.skipped ?? []).length ? `<ul class="mv-skipped">${d.skipped.map((k) => `<li><span>Pulado: ${esc(k.titulo || k.label)}${k.minutos ? ` · ${hm(k.minutos)}` : ''}</span>${d.isToday || d.future ? `<button type="button" class="chip" data-mv="unskip" data-mv-date="${d.date}" data-mv-idx="${k.idx}">Voltar</button>` : ''}</li>`).join('')}</ul>` : ''}
-    ${dRec != null && d.executed.length ? `<p class="next-rec">REC no dia seguinte <b style="color:${zoneVar(d.recNext)}">${d.recNext}</b> <span>(${dRec > 0 ? '+' : dRec < 0 ? '−' : ''}${Math.abs(dRec)})</span></p>` : ''}`;
+    ${dRec != null && d.executed.length ? `<p class="next-rec">REC no dia seguinte <b style="color:${zoneVar(d.recNext)}">${d.recNext}</b> <span>(${dRec > 0 ? '+' : dRec < 0 ? '−' : ''}${Math.abs(dRec)})</span></p>` : ''}
+    ${noteBox({ key: `day:${d.date}`, date: d.date, title: [...d.planned.map((p) => p.titulo || p.label), ...d.executed.filter((e) => !e.matched).map((e) => e.name || e.label)].join(' + ').slice(0, 80), text: notes[`day:${d.date}`] ?? '', label: 'Comentário do dia para o treinador', ph: 'Ex.: troquei por falta de tempo; perna pesada no 3º tiro' })}`;
 }
 
 // três visões (04/11): Semana (planejado × feito), Mês (calendário) e Evolução (tudo de treino em cartões)
@@ -161,7 +164,7 @@ async function body(screen, api) {
   const box = screen.querySelector('#wk-body'); if (!box) return;
   screen.querySelector('.vol-nav [data-step="-1"]').disabled = offset <= -1;
   let w;
-  try { w = await api(`/api/week?offset=${offset}`); }
+  try { w = await api(`/api/week?offset=${offset}`); notes = {}; const cn = await api(`/api/coach-notes?from=${w.monday}&to=${w.sunday}`).catch(() => null); for (const n of cn?.notes ?? []) notes[n.key] = n.text; }
   catch (e) { if (e.message !== '401') box.innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
   screen.querySelector('#wk-title').textContent =
     `${offset === 0 ? 'Esta semana · ' : offset === -1 ? 'Próxima semana · ' : ''}${day(w.monday, { day: 'numeric', month: 'short' })} – ${day(w.sunday, { day: 'numeric', month: 'short' })}`;
@@ -179,6 +182,7 @@ async function body(screen, api) {
       ${w.plan?.fase ? `<p class="wk-fase">${esc(w.plan.fase)}</p>` : ''}
       ${w.plan?.notas ? `<details class="ss-more"><summary>Nota da semana</summary><p class="ss-detail">${esc(w.plan.notas)}</p></details>` : ''}
       ${!w.plan ? '<p class="wk-fase">Plano desta semana ainda não publicado.</p>' : ''}
+      ${noteBox({ key: `week:${w.monday}`, date: w.monday, title: 'Recado da semana', text: notes[`week:${w.monday}`] ?? '', label: 'Recado da semana para o treinador', ph: 'Ex.: viajo quinta; quero mais natação' })}
       <a class="b-link" href="#semana/${w.monday}">Revisão da semana ›</a>
     </section>
 
@@ -219,6 +223,7 @@ async function body(screen, api) {
     box.querySelector('#td').innerHTML = dayHtml(w.days.find((d) => d.date === picked));
   }));
   bindMoves(screen, api, box, w);
+  bindNotes(box, api, (k, t) => { if (t) notes[k] = t; else delete notes[k]; });
   animateRings(box); countUp(box);
 }
 

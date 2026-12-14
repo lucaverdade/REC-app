@@ -131,3 +131,6 @@ O Luca pode **mover, trocar ou pular** treinos planejados direto no app (Treino 
 - Treino pulado fica no arquivo com `"pulado": true` (o app mostra riscado e não conta no previsto). Para trazer de volta, o Luca toca em "Voltar".
 - Mover para outra semana escreve nos dois arquivos.
 - **Decisão do Luca: mantenha as mudanças dele.** Ao reescrever a semana, parta do arquivo atual (já com as mudanças) e ajuste o resto em volta; não desfaça sem perguntar. O relatório traz a lista em "Mudanças que o Luca fez no plano".
+
+## Comentários do Luca (14/12)
+O app tem um campo "Comentário para o treinador" em cada treino feito, em cada dia (Treino → Semana) e um recado da semana. Tudo entra no relatório (`relatorio/ultimo.md`), na seção "Comentários do Luca (7 dias)", publicada de novo assim que ele salva.

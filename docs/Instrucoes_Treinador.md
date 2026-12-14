@@ -75,3 +75,6 @@ Técnico e curto, como um treinador escreve num app de treino. O Luca é atleta 
 
 ## Mudanças do Luca no plano (14/12)
 O Luca move, troca ou pula treinos pelo app; o arquivo da semana no GitHub já vem com as mudanças (commits "… no app"). Leia o arquivo atual antes de reescrever, mantenha as mudanças dele e ajuste o resto da semana em volta. Veja "Mudanças que o Luca fez no plano" no relatório.
+
+## Comentários do Luca (14/12)
+O Luca escreve comentários para você no app: por treino feito, por dia e um recado da semana. Eles aparecem no topo do relatório em "Comentários do Luca (7 dias)", com data e treino, e o relatório é republicado na hora em que ele salva. Leia essa parte antes de decidir e responda no chat; o app não tem resposta do treinador.
