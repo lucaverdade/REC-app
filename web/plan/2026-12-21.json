@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-21",
   "fase": "Base, semana 2 de 12 (18 km), viagem",
-  "notas": "Viagem: só corrida e academia, sem natação e sem bike; a corrida não sobe para compensar. O circuito de terça depende da academia: o Luca confirma na chegada (19/12) e o chat ajusta. Volta sábado 26/12. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. Academia: os 4 cards (Peito + Tríceps, Costas + Bíceps, Upper, Pernas força) quando houver academia; Pernas nunca na véspera do longo. Sem barra ou leg press: agachamento com halteres, avanço e panturrilha unipodal. No calor, corra cedo ou à noite e hidrate.",
+  "notas": "Viagem: só corrida e academia, sem natação e sem bike; a corrida não sobe para compensar. O circuito de terça depende da academia: o Luca confirma na chegada (19/12) e o chat ajusta. Volta sábado 26/12. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. Academia todo dia (academia do hotel): peito e costas 3× na semana, Pernas 1× (quarta, longe do longo). Sem o aparelho, troque pelo equivalente com halter, elástico ou peso do corpo (ex.: supino → flexão com pés elevados; puxada → remada com halter; agachamento → goblet ou búlgaro com halter). Corridas na esteira a 1%, se não houver rua boa. No calor, corra cedo ou à noite e hidrate.",
   "dias": {
     "2026-12-21": [
       {
@@ -14,6 +14,22 @@
         ],
         "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
         "chave": false
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Peito + Tríceps",
+        "minutos": 50,
+        "zona": "Z1",
+        "blocos": [
+          "Supino reto 4×6–8",
+          "Supino inclinado halteres 3×8–10",
+          "Crucifixo ou crossover 2×12–15",
+          "Elevação lateral 3×12–15",
+          "Tríceps na polia 3×10–12",
+          "Tríceps francês ou testa 2×10–12"
+        ],
+        "chave": false,
+        "nota": "RIR 1–2 (sobram 1–2 reps); fechou o topo da faixa em todas as séries, sobe a carga."
       }
     ],
     "2026-12-22": [
@@ -29,6 +45,22 @@
         ],
         "chave": false,
         "nota": "RPE ≤6 = moderado, entre o LT1 e o LT2; sem estresse de limiar."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Costas + Bíceps",
+        "minutos": 50,
+        "zona": "Z1",
+        "blocos": [
+          "Barra fixa ou puxada 4×6–10",
+          "Remada curvada ou cavalinho 3×8–10",
+          "Remada unilateral halter 3×10–12",
+          "Face pull ou crucifixo inverso 3×12–15",
+          "Rosca direta 3×8–12",
+          "Rosca martelo 2×10–12"
+        ],
+        "chave": false,
+        "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
       }
     ],
     "2026-12-23": [
@@ -42,6 +74,39 @@
         ],
         "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
         "chave": false
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Pernas (força)",
+        "minutos": 35,
+        "zona": "Z1",
+        "blocos": [
+          "Agachamento livre 4×4–6 (RIR 2)",
+          "Stiff ou levantamento romeno 3×5–6",
+          "Mesa flexora ou hip thrust 3×6–8",
+          "Panturrilha unipodal 3×8 (3\" sobe, 3\" desce)",
+          "Pulo no caixote 3×5"
+        ],
+        "chave": false,
+        "nota": "Carga alta e poucas reps; nunca na véspera do longo."
+      }
+    ],
+    "2026-12-24": [
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Upper",
+        "minutos": 45,
+        "zona": "Z1",
+        "blocos": [
+          "Supino inclinado halteres 3×8–10",
+          "Puxada ou barra 3×8–10",
+          "Desenvolvimento halteres 3×8–10",
+          "Remada baixa 3×10–12",
+          "Elevação lateral 2×15",
+          "Rosca + tríceps em bi-set 2×12"
+        ],
+        "chave": false,
+        "nota": "2º estímulo da semana de peito, costas, ombro e braço."
       }
     ],
     "2026-12-25": [
@@ -55,6 +120,38 @@
         ],
         "nota": "Abaixo do LT1: RPE 3–4 manda, FC só freio.",
         "chave": false
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Ombro + Braços + Core",
+        "minutos": 40,
+        "zona": "Z1",
+        "blocos": [
+          "Desenvolvimento 3×8–10",
+          "Elevação lateral 3×12–15",
+          "Crucifixo inverso 3×12–15",
+          "Rosca + tríceps em bi-set 3×10–12",
+          "Prancha 3×40\" + prancha lateral 2×30\"/lado"
+        ],
+        "chave": false
+      }
+    ],
+    "2026-12-26": [
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Peito + Tríceps",
+        "minutos": 50,
+        "zona": "Z1",
+        "blocos": [
+          "Supino reto 4×6–8",
+          "Supino inclinado halteres 3×8–10",
+          "Crucifixo ou crossover 2×12–15",
+          "Elevação lateral 3×12–15",
+          "Tríceps na polia 3×10–12",
+          "Tríceps francês ou testa 2×10–12"
+        ],
+        "chave": false,
+        "nota": "2º treino de peito da semana (o Upper de quinta foi o 1º estímulo depois de segunda)."
       }
     ],
     "2026-12-27": [
@@ -68,6 +165,22 @@
         ],
         "nota": "Longo abaixo do LT1. Piso macio e plano; com sono ruim ou perna pesada, corta para 40'.",
         "chave": true
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Costas + Bíceps",
+        "minutos": 50,
+        "zona": "Z1",
+        "blocos": [
+          "Barra fixa ou puxada 4×6–10",
+          "Remada curvada ou cavalinho 3×8–10",
+          "Remada unilateral halter 3×10–12",
+          "Face pull ou crucifixo inverso 3×12–15",
+          "Rosca direta 3×8–12",
+          "Rosca martelo 2×10–12"
+        ],
+        "chave": false,
+        "nota": "Depois do longo."
       }
     ]
   }

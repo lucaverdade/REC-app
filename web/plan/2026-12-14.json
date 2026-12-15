@@ -159,6 +159,19 @@
         "chave": false,
         "nota": "2º estímulo da semana de peito, costas, ombro e braço."
       }
+    ],
+    "2026-12-20": [
+      {
+        "modalidade": "corrida",
+        "titulo": "Corrida solta (opcional)",
+        "minutos": 20,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "20' FC ≤145, esteira a 1%"
+        ],
+        "chave": false,
+        "nota": "Só para soltar a perna da viagem de carro."
+      }
     ]
   }
 }
