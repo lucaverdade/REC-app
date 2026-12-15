@@ -37,7 +37,8 @@
         "blocos": [
           "30' Z1 contínuo"
         ],
-        "chave": false
+        "chave": false,
+        "pulado": true
       },
       {
         "modalidade": "hyrox",
