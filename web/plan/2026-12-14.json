@@ -50,9 +50,7 @@
         ],
         "chave": false,
         "nota": "Dia duro da semana; RPE livre, sem falha técnica."
-      }
-    ],
-    "2026-12-16": [
+      },
       {
         "modalidade": "bike",
         "titulo": "Bike aeróbica Z2",
@@ -64,7 +62,9 @@
           "10' Z1"
         ],
         "chave": false
-      },
+      }
+    ],
+    "2026-12-16": [
       {
         "modalidade": "academia",
         "titulo": "Academia: Pernas (força)",
