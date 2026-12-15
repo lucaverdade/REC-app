@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-28",
   "fase": "Base, semana 3 de 12 (22 km, bike ~4 h)",
-  "notas": "Semana 3 da base v2: 22 km em 4 corridas, primeiros strides, bike volta a ~4 h (perto do seu recorde de out/26, ~6 h, sem passar). Testes de deriva do LT1: corrida no longo de sábado (plano, fresco) e bike no dia de endurance de domingo; compare a 1ª e a 2ª metade (pace ou velocidade na mesma FC). 31/12 e 01/01 leves de propósito. Freios: FC de repouso >42 e HRV <95 na mesma manhã tiram a corrida do dia (vira bike solta); HRV 7 noites e FC de repouso ruins juntos repetem a semana; dor ≥3/10 vira fácil em piso macio, dor ≥5, aguda, no osso ou à noite para tudo. Natação 3× de seg a sex; academia 3× (A perna pesada, B e C superiores), nunca em dia de natação, a perna pesada nunca na véspera do longo; os cards podem ser arrastados, uma academia no fim de semana. Zonas (01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 (Z2 131–147; dia de volume 125–140).",
+  "notas": "Semana 3 da base v2: 22 km em 4 corridas, primeiros strides, bike volta a ~4 h (perto do seu recorde de out/26, ~6 h, sem passar). Testes de deriva do LT1: corrida no longo de sábado (plano, fresco) e bike no dia de endurance de domingo; compare a 1ª e a 2ª metade (pace ou velocidade na mesma FC). 31/12 e 01/01 leves de propósito. Freios: FC de repouso >42 e HRV <95 na mesma manhã tiram a corrida do dia (vira bike solta); HRV 7 noites e FC de repouso ruins juntos repetem a semana; dor ≥3/10 vira fácil em piso macio, dor ≥5, aguda, no osso ou à noite para tudo. Natação 3× de seg a sex; academia 4 cards: Peito + Tríceps, Costas + Bíceps, Upper (2º estímulo de cada músculo de cima) e Pernas (força, curta: o Hyrox já cobre o resto da perna); ≥48 h entre estímulos do mesmo músculo; nunca em dia de natação; Pernas nunca na véspera do longo; os cards podem ser arrastados, uma academia no fim de semana. Zonas (01/12): corrida LT1 ~5:35/km e FC ~150, LT2 ~4:25–4:30/km e FC ~168; bike LT1 ~150, LT2 ~165 (Z2 131–147; dia de volume 125–140).",
   "dias": {
     "2026-12-28": [
       {
@@ -46,20 +46,19 @@
       },
       {
         "modalidade": "academia",
-        "titulo": "Academia A: perna pesada",
-        "minutos": 50,
+        "titulo": "Academia: Upper",
+        "minutos": 45,
         "zona": "Z1",
         "blocos": [
-          "Agachamento ou leg press 3×5 RPE 7",
-          "Stiff 3×5",
-          "Avanço ou step-up 3×6/perna",
-          "Panturrilha unipodal 3×8 (3\" sobe, 3\" desce)",
-          "Quadril lateral 2×12",
-          "Saltitos 2×20\" + pulo no caixote 3×5",
-          "Superiores livre"
+          "Supino inclinado halteres 3×8–10",
+          "Puxada ou barra 3×8–10",
+          "Desenvolvimento halteres 3×8–10",
+          "Remada baixa 3×10–12",
+          "Elevação lateral 2×15",
+          "Rosca + tríceps em bi-set 2×12"
         ],
         "chave": false,
-        "nota": "Nunca em dia de natação nem na véspera do longo."
+        "nota": "2º estímulo da semana de peito, costas, ombro e braço."
       }
     ],
     "2026-12-30": [
@@ -123,18 +122,19 @@
       },
       {
         "modalidade": "academia",
-        "titulo": "Academia B: superiores",
-        "minutos": 45,
+        "titulo": "Academia: Peito + Tríceps",
+        "minutos": 50,
         "zona": "Z1",
         "blocos": [
-          "Supino 3×8",
-          "Remada 3×8",
-          "Desenvolvimento 3×8",
-          "Puxada 3×8",
-          "Core 3×30\""
+          "Supino reto 4×6–8",
+          "Supino inclinado halteres 3×8–10",
+          "Crucifixo ou crossover 2×12–15",
+          "Elevação lateral 3×12–15",
+          "Tríceps na polia 3×10–12",
+          "Tríceps francês ou testa 2×10–12"
         ],
         "chave": false,
-        "nota": "Nunca em dia de natação."
+        "nota": "RIR 1–2 (sobram 1–2 reps); fechou o topo da faixa em todas as séries, sobe a carga."
       }
     ],
     "2027-01-02": [
@@ -154,16 +154,19 @@
       },
       {
         "modalidade": "academia",
-        "titulo": "Academia C: superiores + core",
-        "minutos": 40,
+        "titulo": "Academia: Costas + Bíceps",
+        "minutos": 50,
         "zona": "Z1",
         "blocos": [
-          "Superiores livre",
-          "Panturrilha unipodal 2×10",
-          "Core e quadril 3×30\""
+          "Barra fixa ou puxada 4×6–10",
+          "Remada curvada ou cavalinho 3×8–10",
+          "Remada unilateral halter 3×10–12",
+          "Face pull ou crucifixo inverso 3×12–15",
+          "Rosca direta 3×8–12",
+          "Rosca martelo 2×10–12"
         ],
         "chave": false,
-        "nota": "Nunca em dia de natação."
+        "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
       }
     ],
     "2027-01-03": [
@@ -191,6 +194,21 @@
         ],
         "chave": false,
         "nota": "Logo depois da bike."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Pernas (força)",
+        "minutos": 35,
+        "zona": "Z1",
+        "blocos": [
+          "Agachamento livre 4×4–6 (RIR 2)",
+          "Stiff ou levantamento romeno 3×5–6",
+          "Mesa flexora ou hip thrust 3×6–8",
+          "Panturrilha unipodal 3×8 (3\" sobe, 3\" desce)",
+          "Pulo no caixote 3×5"
+        ],
+        "chave": false,
+        "nota": "Carga alta e poucas reps; nunca na véspera do longo."
       }
     ]
   }
