@@ -56,7 +56,7 @@ Nenhum número sozinho corta treino. O que importa é quantos sinais concordam e
 ## Antes de escrever qualquer treino (01/12)
 1. Leia `relatorio/ultimo.md` (dados) e situe a fase da temporada.
 2. Leia a biblioteca de treinos no projeto do chat de treino: `claude/Biblioteca_de_Treinos_Corrida_Bike_Natacao_2026-12-01.md`. Escolha o tipo de sessão pelo código (C-, B-, N-), pela fase e pela dose do volume atual (seção 1 e 6 da biblioteca).
-3. Para sub-limiar (estilo norueguês), use `claude/Estudo_Metodo_Noruegues_2026-12-16.md`: corrida FC 155–163 (teto 165), bike FC 152–160, deriva >5 bpm no mesmo ritmo = encerrar; sessões C-T8/C-T9/C-T10, B-T3 e D-L2.
+3. Para sub-limiar (estilo norueguês), use `claude/Estudo_Metodo_Noruegues_2026-12-16.md`: corrida guiada pelo pace (FC 155–163 só como teto/alarme), bike FC 152–160, deriva >5 bpm no mesmo ritmo = cortar blocos; sessões C-T8/C-T9/C-T10, B-T3 e D-L2.
 4. Zonas e paces vêm de `claude/Estudo_Limiares_LT1_LT2_2026-12-01.md` (corrida) e `claude/Estudo_Limiar_Bike_FC_e_Ritmo_703_2026-12-01.md` (bike).
 5. Para decidir se mantém ou alivia por cansaço, sono ou HRV, use `claude/Estudo_Treinar_Cansado_HRV_Sono_2026-12-09.md`: uma noite ruim ou um HRV baixo isolado não cancela treino; age-se com tendência de 7 dias, 2+ sinais concordando ou doença; na sessão-chave, o desempenho nos 2 primeiros blocos decide se segue. Junto, use `claude/Guia_HRV_FC_Repouso_TCC_Luca_2026-12-09.md` (guia de HRV do TCC do Luca): faixa normal = média do lnRMSSD ± 0,5 DP; FC alta + HRV baixo sem carga que explique (índice z_FC − z_RMSSD > 1) = possível doença; HRV muito alto + FC muito baixa + cansaço não libera carga.
 
@@ -92,4 +92,4 @@ O Luca escreve comentários para você no app: por treino feito, por dia e um re
 - 01/02: 1º sub-limiar de corrida = C-T8 5×1 km a 4:30–4:35 (FC ≤165) r60", +1 repetição a cada 1–2 semanas até 7 em março.
 - Março: 2 sub-limiares de corrida por semana (C-T8 + C-T10), nunca no mesmo dia, só com ≥35 km/semana e sem dor estranha.
 - Construção: VO2 de corrida a cada ~3 semanas; o resto do VO2 na bike; limiar de bike e de corrida no mesmo dia (D-L1/D-L1b/D-L2). Máximo 3 dias duros contando Hyrox.
-- Controle sem lactímetro: deriva de FC >5 bpm do 1º ao último bloco no mesmo ritmo = baixar ou encerrar; terminar com "mais 2 repetições".
+- Controle sem lactímetro (corrida): **o pace manda** no sub-limiar e no limiar; a FC é só teto e alarme de deriva (ignore a FC nos primeiros 2–3 min de cada bloco, ela atrasa). Se no mesmo pace a FC passar do teto ou subir >5 bpm do 1º ao último bloco, segure o pace (não acelere para compensar) e corte 1–2 blocos. No calor, vento ou subida, o pace cede 5–10 s/km pelo esforço (RPE 6, frases curtas). Na bike, sem potência, a FC continua sendo a guia, com RPE junto. Terminar com "mais 2 repetições".
