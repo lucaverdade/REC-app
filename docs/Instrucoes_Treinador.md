@@ -105,3 +105,8 @@ Em toda sessão de limiar, sub-limiar ou T2 com blocos (C-T*, B-T*, B-L*, D-L*),
 
 ## Alimentação (16/12)
 O relatório traz a seção "Alimentação (14 dias)": comido (registro do Luca no app), gasto total da Garmin, saldo, proteína/carbo/gordura em g e g/kg, saldo médio, meta configurada no app e peso. As regras de nutrição combinadas estão em `Regras_Nutricao.md` (valem a partir de 04/01/2027). Para mudar meta ou macros, diga ao Luca o que mudar; o app aplica as regras desse arquivo.
+
+## Percurso do 70.3 Goiânia (16/12; inscrição feita)
+- Natação no Lago Engopa (Senador Canedo); bike de 90 km até o Autódromo Ayrton Senna (T2), **~1.083 m de subida segundo o Strava, com uma subida forte no fim, chegando no autódromo**; corrida de 21,1 km em 3 voltas dentro do complexo do autódromo. Percurso oficial ainda não publicado: confirmar quando sair o guia do atleta.
+- Treino específico: **D-S1** = bike 2h–2h30 Z2 (FC 130–145) terminando com **20–30' de subida contínua a FC 150–155, sentado, cadência ≥75** + transição rápida + **corrida 20–40' com os primeiros 10' a 5:20–5:30 (FC ≤158)**, depois ritmo de 70.3 (pace manda, FC teto 162). A cada ~2 semanas no Específico 1 e 2, alternando com D-L1b. Na Construção, B-F2 (subidas 6–8 × 3–5') em rota com subida.
+- Ritmo de prova na subida final: FC 150–155, não passar de 158; a corrida começa ali.
