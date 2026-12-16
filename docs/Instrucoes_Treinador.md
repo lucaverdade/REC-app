@@ -93,3 +93,9 @@ O Luca escreve comentários para você no app: por treino feito, por dia e um re
 - Março: 2 sub-limiares de corrida por semana (C-T8 + C-T10), nunca no mesmo dia, só com ≥35 km/semana e sem dor estranha.
 - Construção: VO2 de corrida a cada ~3 semanas; o resto do VO2 na bike; limiar de bike e de corrida no mesmo dia (D-L1/D-L1b/D-L2). Máximo 3 dias duros contando Hyrox.
 - Controle sem lactímetro (corrida): **o pace manda** no sub-limiar e no limiar; a FC é só teto e alarme de deriva (ignore a FC nos primeiros 2–3 min de cada bloco, ela atrasa). Se no mesmo pace a FC passar do teto ou subir >5 bpm do 1º ao último bloco, segure o pace (não acelere para compensar) e corte 1–2 blocos. No calor, vento ou subida, o pace cede 5–10 s/km pelo esforço (RPE 6, frases curtas). Na bike, sem potência, a FC continua sendo a guia, com RPE junto. Terminar com "mais 2 repetições".
+
+## Nota obrigatória nas sessões de limiar e sub-limiar (pedido do Luca, 16/12)
+Em toda sessão de limiar, sub-limiar ou T2 com blocos (C-T*, B-T*, B-L*, D-L*), a `nota` traz a regra de controle, mesmo passando de 1 frase. Modelos:
+- **Corrida:** "Pace manda; FC é teto. Ignore a FC nos 2–3 primeiros min de cada bloco. Se no mesmo pace a FC passar de 165 (blocos curtos; 163 nos de 6', 160 nos de 10') ou subir >5 bpm do 1º ao último bloco, segure o pace e corte 1–2 blocos. Calor, vento ou subida: o pace cede 5–10 s/km, esforço 6/10. Termine com vontade de fazer mais 2."
+- **Bike (sem potência):** "FC + esforço mandam (FC 152–160, esforço 6/10, frases curtas). Se a FC passar de 162 ou subir >5 bpm do 1º ao último bloco no mesmo esforço, alivie e corte 1 bloco. Termine com vontade de fazer mais 2."
+- **Medidor de potência:** o Luca terá a partir de 2027 e avisa quando chegar. Até lá, bike por FC + esforço; depois, potência manda e a FC vira teto/alarme, igual à corrida (refazer o teste de 30 min com potência).
