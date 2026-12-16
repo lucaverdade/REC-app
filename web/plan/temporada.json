@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-14",
+  "atualizado": "2026-12-16",
   "fases": [
     {
       "tipo": "recuperacao",
@@ -12,26 +12,26 @@
       "tipo": "base",
       "nome": "Base de corrida",
       "semanas": 12,
-      "objetivo": "Corrida de ~12 para 40 km por semana (+3–4 km/semana, semana leve a cada 3), de 3 para 5–6 corridas; sem intensidade até 01/02 (strides a partir de 28/12, hill sprints a partir de 18/01). Bike de 4 para 5 h por semana (2 Z2 + dia de endurance no fim de semana); natação 3×; academia 3×; Hyrox 1×, 2× a partir de 11/01. Viagem de 19 a 26/12 só com corrida e academia. Testes: deriva do LT1 (corrida e bike) em 02–03/01, 30 min de bike em 08/01, 30 min de corrida na última semana. Total de esporte 9 → ~13 h (Z1–Z2 é o que cresce)."
+      "objetivo": "Corrida de ~12 para 40 km por semana (+3–4 km/semana, semana leve a cada 3), de 3 para 5–6 corridas; strides a partir de 28/12, hill sprints a partir de 18/01; 1º sub-limiar de corrida em 01/02 no estilo norueguês (C-T8 5×1 km a 4:30–4:35, FC ≤165 → 7×1 km). Bike de 4 para 5 h (2 Z2 + dia de endurance), com sub-limiar de bike B-T3 1×/semana a partir de 18/01 (4×8' → 5×10' a FC 152–160). Natação 3×; academia 4 cards; Hyrox 1×, 2× a partir de 11/01. Testes: deriva do LT1 (corrida e bike) em 02–03/01, 30 min de bike em 08/01, 30 min de corrida na última semana. Total de esporte 9 → ~13 h (Z1–Z2 é o que cresce)."
     },
     {
       "tipo": "base",
       "nome": "Base de triathlon",
       "inicio": "2027-03-08",
       "semanas": 4,
-      "objetivo": "Corrida segura em ~35–40 km com 1 limiar por semana; a bike sobe de 5,5 para 6,5 h (longos Z2 de 2h30 a 3h com nutrição, tempo 2×20'); natação 3× com teste de CSS; academia 3×."
+      "objetivo": "Corrida segura em ~35–40 km com 2 sub-limiares por semana (C-T8 + C-T10, nunca no mesmo dia, só sem dor); bike sobe de 5,5 para 6,5 h com B-T3 1× e longos Z2 de 2h30 a 3h; natação 3× com teste de CSS; academia 4 cards."
     },
     {
       "tipo": "construcao",
       "nome": "Construção 1: limiar",
       "semanas": 5,
-      "objetivo": "Corrida ~40 km com 1 limiar; bike 6,5–7 h com 1 limiar (sweet spot/limiar), 4×8' a cada 10–14 dias, subidas (B-F2) e longo de 3 h em rota com subida; CSS na natação; força vira manutenção."
+      "objetivo": "Método norueguês: corrida ~40 km com C-T8/C-T9 + T2 (D-L2 ou D-L1) levando o sub-limiar de bike e de corrida no mesmo dia; VO2 de corrida a cada ~3 semanas, o resto do VO2 na bike (B-V1); bike 6,5–7 h com subidas (B-F2) e longo de 3 h com subida; CSS na natação; força vira manutenção. No máximo 3 dias duros contando Hyrox."
     },
     {
       "tipo": "construcao",
       "nome": "Construção 2: VO2 e limiar",
       "semanas": 4,
-      "objetivo": "Corrida 40–45 km alternando VO2 e limiar; bike 7–7,5 h com duplo limiar (D-L1/D-L1b) a cada ~2 semanas e longo de 3h–3h30 com ~10 m/km de subida (perfil de Goiânia); Red Mist na natação."
+      "objetivo": "Corrida 40–45 km com sub-limiar (C-T9/C-T10) e D-L1/D-L1b a cada ~2 semanas; VO2 principalmente na bike (B-V1/B-V3); bike 7–7,5 h com longo de 3h–3h30 e ~10 m/km de subida (perfil de Goiânia); Red Mist na natação."
     },
     {
       "tipo": "especifico",

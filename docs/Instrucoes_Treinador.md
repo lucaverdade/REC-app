@@ -86,3 +86,10 @@ O Luca escreve comentários para você no app: por treino feito, por dia e um re
 - **Bike por fase** (regras: começa perto do recorde dele de ~6 h/semana sem passar, teto histórico de 11–12 h totais, só uma variável subindo por vez, semana leve a cada 3): base de corrida 4 → 5 h (a corrida é quem sobe); base de triathlon 5,5 → 6,5 h; construção 1 6,5 → 7 h (limiar + subidas); construção 2 7 → 7,5 h (D-L1/D-L1b, longo de 3h–3h30 com ~10 m/km de subida); específico 7,5 → 8 h (simulados com subida). Total de esporte (bike + corrida + natação + Hyrox, sem academia): ~9 h em 28/12 → ~13 h no fim da base → 14–15 h no build → 15–16 h no pico do específico. Acima do teto histórico dele (11–12 h): o crescimento é quase todo Z1–Z2 de bike, no máximo +1 h por semana, e só segue se HRV 7 noites e FC de repouso estiverem na faixa normal e o sono ≥7 h; senão, repete a semana.
 - Com 2 Hyrox por semana no build, o limiar de bike e o de corrida vão no mesmo dia (D-L1/D-L1b) ou um Hyrox fica moderado: no máximo 3 dias duros.
 - Detalhes em `claude/Plano_Base_v2_Mais_Forte_2026-12-10.md` no projeto do chat de treino.
+
+## Método norueguês aplicado (decisão do Luca, 16/12)
+- 18/01 em diante: B-T3 (bike sub-limiar 4×8' → 5×10' a FC 152–160 r1–2') 1×/semana, no lugar do B-T1 curto.
+- 01/02: 1º sub-limiar de corrida = C-T8 5×1 km a 4:30–4:35 (FC ≤165) r60", +1 repetição a cada 1–2 semanas até 7 em março.
+- Março: 2 sub-limiares de corrida por semana (C-T8 + C-T10), nunca no mesmo dia, só com ≥35 km/semana e sem dor estranha.
+- Construção: VO2 de corrida a cada ~3 semanas; o resto do VO2 na bike; limiar de bike e de corrida no mesmo dia (D-L1/D-L1b/D-L2). Máximo 3 dias duros contando Hyrox.
+- Controle sem lactímetro: deriva de FC >5 bpm do 1º ao último bloco no mesmo ritmo = baixar ou encerrar; terminar com "mais 2 repetições".
