@@ -23,21 +23,21 @@
     },
     {
       "tipo": "construcao",
-      "nome": "Construção 1: limiar",
+      "nome": "Construção: limiar e VO2",
       "semanas": 5,
-      "objetivo": "Método norueguês: corrida ~40 km com C-T8/C-T9 + T2 (D-L2 ou D-L1) levando o sub-limiar de bike e de corrida no mesmo dia; VO2 de corrida a cada ~3 semanas, o resto do VO2 na bike (B-V1); bike 6,5–7 h com subidas (B-F2) e longo de 3 h com subida; CSS na natação; força vira manutenção. No máximo 3 dias duros contando Hyrox."
-    },
-    {
-      "tipo": "construcao",
-      "nome": "Construção 2: VO2 e limiar",
-      "semanas": 4,
-      "objetivo": "Corrida 40–45 km com sub-limiar (C-T9/C-T10) e D-L1/D-L1b a cada ~2 semanas; VO2 principalmente na bike (B-V1/B-V3); bike 7–7,5 h com longo de 3h–3h30 e ~10 m/km de subida (perfil de Goiânia); Red Mist na natação."
+      "objetivo": "Bloco de intensidade concentrado (05/04 → 09/05), com volume ainda moderado: corrida ~40 km com sub-limiar (C-T8/C-T9) + 1 VO2 a cada 10–14 dias; bike 6,5–7 h com limiar (B-T3/B-L1), VO2 (B-V1/B-V3) e subidas (B-F2); T2 com limiar de bike e corrida no mesmo dia (D-L2/D-L1); CSS na natação; força vira manutenção. No máximo 3 dias duros contando Hyrox."
     },
     {
       "tipo": "especifico",
-      "nome": "Específico 70.3",
+      "nome": "Específico 1: longo em ritmo",
       "semanas": 4,
-      "objetivo": "Bike 7,5–8 h: simulados com subida a FC 148–153 + corrida em ritmo de 70.3, maior longo de 3h30 a ~5 semanas da prova; longo de corrida com final em ritmo; natação contínua de 1900–2500 m; nutrição de prova; simulado a ~3 semanas. Total de esporte 15–16 h no pico (2–3 semanas), só com HRV 7 noites e FC de repouso dentro do normal."
+      "objetivo": "Periodização reversa (16/12): os 2 últimos meses são longo em ritmo firme. Bike 7–7,5 h com longos de 2h30–3h30 e blocos a FC 148–153 nas subidas (~10 m/km, perfil de Goiânia); T2 com corrida em ritmo de 70.3; longo de corrida com final em ritmo de prova (C-P3); D-L1/D-L1b alternando; VO2 só manutenção a cada ~3 semanas; Red Mist e contínuo longo na natação."
+    },
+    {
+      "tipo": "especifico",
+      "nome": "Específico 2: ritmo de prova",
+      "semanas": 4,
+      "objetivo": "Bike 7,5–8 h: simulados com subida a FC 148–153 + corrida em ritmo de 70.3, maior longo de 3h30 a ~5 semanas da prova; longo de corrida com final em ritmo; natação contínua de 1900–2500 m; nutrição de prova; simulado a ~3 semanas; tiros até o limite só aqui. Total 15–16 h só com HRV 7 noites e FC de repouso dentro do normal."
     },
     {
       "tipo": "polimento",
