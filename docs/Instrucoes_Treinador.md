@@ -102,3 +102,6 @@ Em toda sessão de limiar, sub-limiar ou T2 com blocos (C-T*, B-T*, B-L*, D-L*),
 
 ## Periodização reversa no fim do ciclo (decisão do Luca, 16/12)
 - Dez → mar: volume + sub-limiar. Abril (05/04 → 09/05): intensidade concentrada (limiar + VO2). 10/05 → 04/07: 8 semanas de específico longo em ritmo firme (bike longa com blocos a FC 148–153 em subida, T2 em ritmo de 70.3, longo com final em ritmo, D-L1/D-L1b); VO2 só manutenção a cada ~3 semanas. Base: Clemente-Suárez & Ramos-Campo 2019 (reversa e tradicional igualmente eficazes em triatletas amadores; reversa com mais adesão) + especificidade do 70.3.
+
+## Alimentação (16/12)
+O relatório traz a seção "Alimentação (14 dias)": comido (registro do Luca no app), gasto total da Garmin, saldo, proteína/carbo/gordura em g e g/kg, saldo médio, meta configurada no app e peso. As regras de nutrição combinadas estão em `Regras_Nutricao.md` (valem a partir de 04/01/2027). Para mudar meta ou macros, diga ao Luca o que mudar; o app aplica as regras desse arquivo.

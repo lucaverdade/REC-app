@@ -897,6 +897,40 @@ async function coachReport(env: Env, req: Request) {
       ...day.executed.filter((e: any) => !e.matched).map((e: any) => `${e.label} ${Math.round(e.min ?? 0)}′ fora do plano (Strain ${fs21(e.strain)})`)];
     if (items.length) L.push(`- ${day.date.slice(8)}/${day.date.slice(5, 7)}: ${items.join('; ')}`);
   }
+  // 16/12: alimentação para o treinador (ele passa a cuidar da dieta): comido × gasto da Garmin, macros e peso, 14 dias
+  try {
+    const n0 = addDays(today, -13);
+    const [ins, outs, nu] = await Promise.all([
+      env.DB.prepare('SELECT date, SUM(kcal) kcal, SUM(p) p, SUM(c) c, SUM(g) g, COUNT(*) n FROM meals WHERE date BETWEEN ?1 AND ?2 GROUP BY date').bind(n0, today).all<{ date: string; kcal: number; p: number | null; c: number | null; g: number | null; n: number }>(),
+      env.DB.prepare('SELECT date, kcal_total FROM daily_metrics WHERE date BETWEEN ?1 AND ?2').bind(n0, today).all<{ date: string; kcal_total: number | null }>(),
+      nutritionPayload(env, today, req),
+    ]);
+    const inBy = new Map(ins.results.map((r) => [r.date, r])), outBy = new Map(outs.results.map((r) => [r.date, r.kcal_total]));
+    const paused = await pausedDays(env);
+    const kg = nu.weight?.last?.kg ?? null;
+    const gk = (g: number | null | undefined) => (g == null || !kg ? '–' : (Math.round((g / kg) * 10) / 10).toFixed(1).replace('.', ','));
+    const rows: string[] = []; const bals: number[] = [];
+    for (let d = n0; d <= today; d = addDays(d, 1)) {
+      const i = inBy.get(d), o = outBy.get(d) ?? null, part = d === today;
+      if (!i && o == null) continue;
+      // hoje o gasto da Garmin ainda está pela metade: mostra o previsto do dia e não calcula saldo
+      const bal = i && o != null && !part ? Math.round(i.kcal - o) : null;
+      const oTxt = part ? (nu.plan?.projected != null ? `~${Math.round(nu.plan.projected)} previsto` : '–') : o == null ? '–' : String(Math.round(o));
+      if (bal != null && !part && !paused(d)) bals.push(bal);
+      rows.push(`| ${d.slice(8)}/${d.slice(5, 7)}${part ? ' (até agora)' : ''}${paused(d) ? ' (pausa)' : ''} | ${i ? Math.round(i.kcal) : 'sem registro'} | ${oTxt} | ${bal == null ? '–' : (bal > 0 ? '+' : '') + bal} | ${i?.p == null ? '–' : `${Math.round(i.p)} (${gk(i.p)})`} | ${i?.c == null ? '–' : `${Math.round(i.c)} (${gk(i.c)})`} | ${i?.g == null ? '–' : Math.round(i.g)} |`);
+    }
+    if (rows.length) {
+      const g = nu.plan?.goal, mac = nu.plan?.macros;
+      L.push('', '## Alimentação (14 dias)', '');
+      L.push('Comido = o que o Luca registra no app (pode faltar refeição em dia sem registro completo). Gasto = total da Garmin (metabolismo basal + ativo, com os treinos). Saldo negativo = déficit. Entre parênteses, g/kg.', '');
+      L.push('| Dia | Comido (kcal) | Gasto (kcal) | Saldo | Proteína g | Carbo g | Gordura g |', '|---|---|---|---|---|---|---|', ...rows, '');
+      const avg = bals.length >= 3 ? Math.round(bals.reduce((a, b) => a + b, 0) / bals.length) : null;
+      L.push(`- **Saldo médio** (dias completos com registro, sem pausa): ${avg == null ? 'poucos dias' : `${avg > 0 ? '+' : ''}${avg} kcal/dia em ${bals.length} dias`}.`);
+      if (g) L.push(`- **Meta no app:** ${g.mode === 'deficit' ? 'déficit' : g.mode === 'superavit' ? 'superávit' : 'manter'}${g.delta ? ` (${g.delta > 0 ? '+' : ''}${g.delta} kcal/dia sobre o gasto previsto)` : ''}${nu.plan?.target != null ? `; hoje ${nu.plan.target} kcal` : ''}${mac ? `; macros ${mac.p} g proteína (${mac.pPerKg.toFixed(1).replace('.', ',')} g/kg), ${mac.c ?? '–'} g carbo, ${mac.g} g gordura` : ''}.`);
+      if (nu.weight?.last) L.push(`- **Peso:** ${String(nu.weight.last.kg).replace('.', ',')} kg em ${nu.weight.last.date.slice(8)}/${nu.weight.last.date.slice(5, 7)}${nu.weight.change4w != null ? `; ${nu.weight.change4w > 0 ? '+' : ''}${String(nu.weight.change4w).replace('.', ',')} kg em ~4 semanas` : ''}.`);
+    }
+  } catch { /* sem dados de nutrição */ }
+
   L.push('', '---', 'Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). O Strain do DIA soma o movimento fora de treino (0,025 de carga por kcal ativa) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão)/50), entre 0,8 e 1,5; o de cada treino é só o treino. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.');
   return L.join('\n') + '\n';
 }
@@ -2186,7 +2220,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-14b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-16a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
