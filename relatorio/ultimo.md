@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-16
 
-Gerado 08:28 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 150.
+Gerado 20:00 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 150.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -66,6 +66,31 @@ Carga 150 de 242 prevista; 3,8 h de 8,8 h; intensidade leve 72% · média 6% · 
 - 18/12: Bike aeróbica Z2 90′: previsto (Strain previsto 7,0)
 - 19/12: Longo 45' 45′: previsto (Strain previsto 8,8); Academia: Upper 45′: previsto (Strain previsto 0,3)
 - 20/12: Corrida solta (opcional) 20′: previsto (Strain previsto 4,6)
+
+## Alimentação (14 dias)
+
+Comido = o que o Luca registra no app (pode faltar refeição em dia sem registro completo). Gasto = total da Garmin (metabolismo basal + ativo, com os treinos). Saldo negativo = déficit. Entre parênteses, g/kg.
+
+| Dia | Comido (kcal) | Gasto (kcal) | Saldo | Proteína g | Carbo g | Gordura g |
+|---|---|---|---|---|---|---|
+| 03/12 | sem registro | 2156 | – | – | – | – |
+| 04/12 | sem registro | 2084 | – | – | – | – |
+| 05/12 | sem registro | 1999 | – | – | – | – |
+| 06/12 | sem registro | 2000 | – | – | – | – |
+| 07/12 | sem registro | 2116 | – | – | – | – |
+| 08/12 | sem registro | 2249 | – | – | – | – |
+| 09/12 | sem registro | 1989 | – | – | – | – |
+| 10/12 | sem registro | 1976 | – | – | – | – |
+| 11/12 | sem registro | 2148 | – | – | – | – |
+| 12/12 | sem registro | 2650 | – | – | – | – |
+| 13/12 | sem registro | 2375 | – | – | – | – |
+| 14/12 | sem registro | 2642 | – | – | – | – |
+| 15/12 | sem registro | 2663 | – | – | – | – |
+| 16/12 (até agora) | sem registro | ~2397 previsto | – | – | – | – |
+
+- **Saldo médio** (dias completos com registro, sem pausa): poucos dias.
+- **Meta no app:** manter; hoje 2397 kcal; macros 131 g proteína (2,0 g/kg), 336 g carbo, 59 g gordura.
+- **Peso:** 65,5 kg em 30/11; +0,3 kg em ~4 semanas.
 
 ---
 Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). O Strain do DIA soma o movimento fora de treino (0,025 de carga por kcal ativa) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão)/50), entre 0,8 e 1,5; o de cada treino é só o treino. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.
