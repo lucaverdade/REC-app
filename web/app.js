@@ -700,7 +700,7 @@ function vitalsHtml(d) {
   const ring = (href, o, lab) => `<a class="vt-ring" href="${href}">${heroRing({ size: 'xs', ...o })}<span class="vt-lab">${lab}</span></a>`;
   const rings = `<div class="vt-rings">
     ${ring(`#rec/${d.date}`, { frac: (rec ?? 0) / 100, text: rec ?? '–', count: rec, color: rec == null ? 'var(--mute)' : readyColor(rec), empty: rec == null }, 'REC')}
-    ${ring(`#strain/${d.date}`, { frac: s21(st) / 21, text: fs21(st), color: 'var(--strain)' }, t ? `Strain · meta ${fs21(t)}` : 'Strain')}
+    ${ring(`#strain/${d.date}`, { frac: s21(st) / 21, text: fs21(st), color: 'var(--strain)', mark: t ? s21(t) / 21 : null }, t ? `Strain · meta ${fs21(t)}` : 'Strain')}
     ${ring(`#sono/${d.date}`, { frac: n?.hours == null ? 0 : Math.min(1, n.hours / need), text: n?.hours == null ? '–' : hcomp(n.hours), color: 'var(--sleep)', empty: n?.hours == null }, `Sono · base ${hcomp(need)}`)}
   </div>`;
   const C = Object.fromEntries((d.contributors ?? []).map((c) => [c.key, c]));

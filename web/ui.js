@@ -70,7 +70,7 @@ export function readyColor(v) {
 
 /** Anel herói (05/11): arco em degradê até o valor, ponta luminosa, brilho que respira e número que conta.
  *  stops: cores ao longo do arco (do início ao fim); frac 0–1. animateRings(root) dispara a animação. */
-export function heroRing({ id = '', frac = 0, text = '–', count = null, dec = 0, unit = '', stops = null, color = 'var(--mute)', sub = '', aria = '', size = '', attrs = '', empty = false }) {
+export function heroRing({ id = '', frac = 0, text = '–', count = null, dec = 0, unit = '', stops = null, color = 'var(--mute)', sub = '', aria = '', size = '', attrs = '', empty = false, mark = null }) {
   const f = empty ? 0 : Math.max(0.015, Math.min(1, frac));
   const cs = stops ?? [`color-mix(in srgb, ${color} 45%, transparent)`, color];
   const g = cs.map((c, i) => `${c} calc(var(--p) * ${(i / (cs.length - 1)).toFixed(3)} * 1turn)`).join(', ');
@@ -81,6 +81,7 @@ export function heroRing({ id = '', frac = 0, text = '–', count = null, dec = 
     <span class="hr-ring">
       <span class="hr-glow"></span><span class="hr-track"></span><span class="hr-arc"></span>
       ${empty ? '' : '<span class="hr-cap"></span><span class="hr-start"></span>'}
+      ${mark != null && mark > 0 ? `<span class="hr-mark" style="--m:${Math.min(1, mark).toFixed(4)}"></span>` : ''}
       <span class="hr-val"><span><span${count != null ? ` data-count="${count}" data-dec="${dec}"` : ''}>${text}</span>${unit && !empty ? `<small>${unit}</small>` : ''}</span></span>
     </span>
     ${sub ? `<span class="rt-sub">${sub}</span>` : ''}

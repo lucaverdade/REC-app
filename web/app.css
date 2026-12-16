@@ -2153,3 +2153,7 @@ html, body { overflow-x: clip; }
 .dn-l { margin: 8px 0 0; font-size: var(--t-m); color: var(--text-2); }
 .done-card .cn { margin-top: 12px; }
 .dn-open { display: inline-block; margin-top: 10px; font-size: var(--t-m); color: var(--accent); text-decoration: none; }
+
+/* 16/12: tracinho da meta no anel (Strain): mostra onde está a meta e quanto passou */
+.hr-ring > .hr-mark { transform: rotate(calc(var(--m) * 1turn)); pointer-events: none; z-index: 2; }
+.hr-mark::before { content: ''; position: absolute; left: 50%; top: -2px; width: 2px; height: calc(var(--w) + 4px); margin-left: -1px; border-radius: 1px; background: var(--text); box-shadow: 0 0 0 1px var(--bg); }
