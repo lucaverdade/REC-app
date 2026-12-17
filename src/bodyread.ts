@@ -19,12 +19,13 @@ export interface ReadIn {
   acwr: number | null;              // carga de 7 dias ÷ média semanal de 4 semanas
   sleepH: number | null; sleepBase: number | null; debtH: number | null;
   tagsYesterday: string[];
+  bedLateMin?: number | null; wakeEarlyMin?: number | null; bedAt?: string | null; // 17/12: horário da noite × o seu normal
   prev?: { date: string; hrvPct: number | null; rhrDiff: number | null }[]; // 2 dias anteriores (mais antigo primeiro)
 }
 export interface ReadOut { state: ReadState; title: string; tone: 'ok' | 'atencao' | 'alerta'; lines: string[]; causes: string[] }
 
 const TITLE: Record<ReadState, string> = {
-  recuperado: 'Recuperado.', normal: 'Corpo no normal.', cansaco: 'Cansaço de treino.', acumulada: 'Carga acumulada.',
+  recuperado: 'Recuperado.', normal: 'Corpo no normal.', cansaco: 'Provável cansaço de treino.', acumulada: 'Carga acumulada.',
   noite: 'Noite ruim.', estresse: 'Estresse fora do treino.', doenca: 'Possível doença.', fora: 'Sinais abaixo do normal.',
 };
 const WD = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -76,26 +77,38 @@ export function bodyRead(i: ReadIn): ReadOut {
       why: `${i.hrv7 === 'fadiga' || i.hrv7 === 'risco' ? `HRV de 7 noites caindo há ${i.hrv7Days} ${i.hrv7Days === 1 ? 'dia' : 'dias'}, com ` : ''}a semana ${pct != null && pct > 0 ? `${pct}% acima` : 'acima'} do seu normal`,
       expect: 'Volta com uma semana mais leve.', days: 7 });
   }
-  if (i.sleepH != null && i.sleepBase != null && i.sleepH < i.sleepBase - 1) {
-    const m = Math.round((i.sleepBase - i.sleepH) * 60);
-    C.push({ k: 'sono', score: 1.4 + Math.min(1, (m - 60) / 90), why: `a noite foi ${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')} mais curta que a sua base`, expect: 'Uma noite boa costuma resolver.', days: 1 });
+  // 17/12 (Luca): sono curto sozinho já derruba HRV e sobe a FC de repouso. Vem antes do treino: só dá para culpar o
+  // treino quando a noite foi normal (até 30 min abaixo da base) e não há nada no registro.
+  const shortMin = i.sleepH != null && i.sleepBase != null ? Math.round((i.sleepBase - i.sleepH) * 60) : 0;
+  if (shortMin >= 30) {
+    const m = shortMin, sh = i.sleepH as number;
+    C.push({ k: 'sono', score: 4 + Math.min(1, (m - 30) / 90), why: `você dormiu ${Math.floor(sh)}h${String(Math.round((sh % 1) * 60)).padStart(2, '0')}, ${m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`} abaixo da sua base`, expect: 'Uma noite normal costuma resolver.', days: 1 });
   } else if (i.debtH != null && i.debtH >= 5) {
     C.push({ k: 'sono', score: 1.2, why: `o sono está ${Math.round(i.debtH)} h atrasado nas últimas 2 semanas`, expect: 'Volta com algumas noites acima da base.', days: 4 });
   }
   const T = new Set(i.tagsYesterday);
-  if (T.has('alcool')) C.push({ k: 'alcool', score: 2.6, why: 'você marcou álcool ontem', expect: 'Costuma ser só essa noite.', days: 1 });
-  if (T.has('saida')) C.push({ k: 'saida', score: 1.4, why: 'você saiu à noite ontem', expect: 'Costuma ser só essa noite.', days: 1 });
+  if (T.has('alcool')) C.push({ k: 'alcool', score: 4.4, why: 'você marcou álcool ontem', expect: 'Costuma ser só essa noite.', days: 1 });
+  if (T.has('saida')) C.push({ k: 'saida', score: 3.8, why: 'você saiu à noite ontem', expect: 'Costuma ser só essa noite.', days: 1 });
   if (T.has('estresse') || (i.z.stress ?? 0) <= -1) C.push({ k: 'estresse', score: T.has('estresse') ? 1.8 : 1.2, why: T.has('estresse') ? 'você marcou estresse alto ontem' : 'o estresse de ontem ficou acima do seu normal',
     expect: 'Passa quando o dia acalma; treino forte por cima pesa mais.', days: 2 });
-  if (T.has('viagem')) C.push({ k: 'viagem', score: 1.6, why: 'você marcou viagem', expect: 'Fuso, cama e horário costumam mexer por 1–2 noites.', days: 2 });
-  if (T.has('calor')) C.push({ k: 'calor', score: 1.2, why: 'você marcou calor', expect: 'Noite quente costuma afetar só aquela noite.', days: 1 });
-  if (T.has('jantar') || T.has('jantar_pesado')) C.push({ k: 'jantar', score: 1.0, why: `jantar ${T.has('jantar_pesado') ? 'pesado' : 'tarde'} ontem`, expect: 'Costuma ser só essa noite.', days: 1 });
+  if (T.has('viagem')) C.push({ k: 'viagem', score: 3.6, why: 'você marcou viagem', expect: 'Fuso, cama e horário costumam mexer por 1–2 noites.', days: 2 });
+  if (T.has('calor')) C.push({ k: 'calor', score: 3.2, why: 'você marcou calor', expect: 'Noite quente costuma afetar só aquela noite.', days: 1 });
+  if (T.has('jantar') || T.has('jantar_pesado')) C.push({ k: 'jantar', score: 3.0, why: `jantar ${T.has('jantar_pesado') ? 'pesado' : 'tarde'} ontem`, expect: 'Costuma ser só essa noite.', days: 1 });
+  // 17/12: o que você marcou em "Noite passada" e no dia anterior que mexe no sono vem antes do treino
+  const NIGHT: Record<string, string> = { demorei: 'demorou para pegar no sono', xixi: 'acordou para fazer xixi', acordei: 'acordou várias vezes', barulho: 'barulho ou luz', quarto_quente: 'quarto quente',
+    fora: 'dormiu fora de casa', despertador: 'despertador cedo', dormi_tarde: 'dormiu tarde', acordei_cedo: 'acordou antes da hora', sono_agitado: 'sono agitado', sede: 'acordou com sede', dor_noite: 'dor ou desconforto à noite', quarto_frio: 'quarto frio',
+    cafeina: 'cafeína depois das 16 h', tela: 'celular até tarde', liquido: 'muito líquido à noite', treino_noite: 'treino à noite' };
+  const nt = Object.keys(NIGHT).filter((k) => T.has(k));
+  if (nt.length) C.push({ k: 'noite_reg', score: 3.4 + 0.2 * Math.min(3, nt.length - 1), why: `você marcou ${join(nt.map((k) => NIGHT[k]))}`, expect: 'Costuma ser só essa noite.', days: 1 });
+  if (i.bedLateMin != null && i.bedLateMin >= 60 && !T.has('dormi_tarde')) C.push({ k: 'horario', score: 3.3, why: `você foi dormir ${i.bedAt ? `às ${i.bedAt}, ` : ''}${Math.floor(i.bedLateMin / 60)}h${String(i.bedLateMin % 60).padStart(2, '0')} mais tarde que o seu normal`, expect: 'Horário fora do normal costuma afetar só essa noite.', days: 1 });
+  else if (i.wakeEarlyMin != null && i.wakeEarlyMin >= 60 && !T.has('despertador') && !T.has('acordei_cedo')) C.push({ k: 'horario', score: 3.1, why: `você acordou ${Math.floor(i.wakeEarlyMin / 60)}h${String(i.wakeEarlyMin % 60).padStart(2, '0')} mais cedo que o seu normal`, expect: 'Costuma ser só essa noite.', days: 1 });
   if (T.has('doente')) C.push({ k: 'doente', score: 3.5, why: 'você marcou "Doente"', expect: 'Treino leve ou nada até os sinais voltarem.', days: 7 });
   C.sort((a, b) => b.score - a.score);
 
   // ---- estado ----
   const loadCause = C.find((c) => c.k === 'pesado' || c.k === 'ontem' || c.k === 'acumulada');
-  const lifeCause = C.find((c) => ['alcool', 'saida', 'sono', 'jantar', 'calor', 'viagem'].includes(c.k));
+  const LIFE = ['alcool', 'saida', 'sono', 'jantar', 'calor', 'viagem', 'noite_reg', 'horario'];
+  const lifeCause = C.find((c) => LIFE.includes(c.k));
   let state: ReadState;
   if (!off) {
     state = zh >= 0.7 && zr > -0.3 ? 'recuperado' : 'normal';
@@ -103,7 +116,7 @@ export function bodyRead(i: ReadIn): ReadOut {
     state = 'doenca';
   } else if (C.length && C[0].score >= 1.2) {
     const k = C[0].k;
-    state = k === 'pesado' || k === 'ontem' ? 'cansaco' : k === 'acumulada' ? 'acumulada' : k === 'estresse' ? 'estresse' : 'noite';
+    state = lifeCause ? 'noite' : k === 'pesado' || k === 'ontem' ? 'cansaco' : k === 'acumulada' ? 'acumulada' : k === 'estresse' ? 'estresse' : 'noite';
   } else state = 'fora';
 
   // ---- frases ----
@@ -155,8 +168,27 @@ export function bodyRead(i: ReadIn): ReadOut {
     return { state, title: TITLE[state], tone, lines, causes: [] };
   }
   // cansaço, carga acumulada, noite ruim, estresse: sinais + as 1–2 causas mais fortes
-  const whys = top.map((c, k) => (k === 0 ? c.why : c.why.charAt(0).toLowerCase() + c.why.slice(1)));
+  const main0 = () => top[0];
+  const low = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)); // não vira "hRV"
+  if (state === 'noite' && lifeCause) {
+    const lifes = C.filter((c) => LIFE.includes(c.k)).slice(0, 2);
+    lines.push(`${sigTxt}: ${join(lifes.map((c, k) => (k === 0 ? c.why : low(c.why))))}. Isso sozinho já mexe no HRV e na FC de repouso.`);
+    if (loadCause) lines.push(`O treino também pode somar (${loadCause.why}), mas com ${lifeCause.k === 'sono' ? 'a noite curta' : lifeCause.k === 'horario' || lifeCause.k === 'noite_reg' ? 'a noite atrapalhada' : 'isso no meio'} não dá para separar.`);
+    if (i.offStreak > 2) { tone = 'alerta'; lines.push(`Já são ${nd(i.offStreak)} fora do normal: se continuar depois de uma noite normal, aí aponta para o treino ou para doença.`); }
+    else lines.push(`${lifeCause.expect} Se os sinais continuarem depois de uma noite normal, aí sim aponta para o treino.`);
+    return { state, title: lifeCause.k === 'sono' ? 'Noite curta.' : lifeCause.k === 'noite_reg' || lifeCause.k === 'horario' ? 'Noite fora do normal.' : lifeCause.k === 'alcool' ? 'Efeito do álcool.' : TITLE.noite, tone, lines, causes: lifes.map((c) => c.k) };
+  }
+  if (state === 'cansaco') {
+    // 17/12 (Luca): a ligação entre UM dia de treino e o HRV/FC de repouso dos dias seguintes é fraca nos estudos; não afirma
+    lines.push(`${sigTxt}, com a noite normal e nada no registro.`);
+    lines.push(`O treino pode ter relação (${main0().why}), mas um dia de treino sozinho raramente explica isso; estresse, algo que atrapalhou a noite sem você notar ou começo de doença também mexem. Se algo atrapalhou, marque em "Noite passada".`);
+    if (i.offStreak > 3) { tone = 'alerta'; lines.push(`Já são ${nd(i.offStreak)} fora do normal: vale olhar estresse e sinais de doença.`); }
+    else lines.push('Se amanhã, depois de uma noite normal, continuar, vale aliviar a intensidade.');
+    return { state, title: tone === 'alerta' ? 'Fora do normal há dias.' : 'Sinais abaixo do normal.', tone, lines, causes: top.map((c) => c.k) };
+  }
+  const whys = top.map((c, k) => (k === 0 ? c.why : low(c.why)));
   lines.push(`${sigTxt}: ${join(whys)}.`);
+  if (state === 'acumulada') lines.push('A noite foi normal e não há nada no registro; a queda do HRV de 7 noites junto com a semana acima do normal é o sinal mais confiável de carga acumulada.');
   // o que esperar: a causa principal manda; se já passou do tempo dela, avisa
   const main = top[0];
   const since = main.k === 'pesado' && big ? big.n : main.k === 'ontem' ? 1 : null;
@@ -165,6 +197,6 @@ export function bodyRead(i: ReadIn): ReadOut {
   else if (top.some((c) => c.k === 'pesado') && top.some((c) => c.k === 'ontem')) lines.push('As duas cargas se somam: conte com 2–3 dias até voltar.');
   else lines.push(main.expect);
   // título: quando o tempo já passou do esperado, o nome do estado vira o que de fato importa
-  const title = tone !== 'alerta' ? TITLE[state] : since != null && i.offStreak > since + 1 ? 'Fora do normal há dias.' : state === 'cansaco' ? 'Recuperação mais lenta que o normal.' : TITLE[state];
+  const title = tone !== 'alerta' ? TITLE[state] : since != null && i.offStreak > since + 1 ? 'Fora do normal há dias.' : TITLE[state];
   return { state, title, tone, lines, causes: top.map((c) => c.k) };
 }

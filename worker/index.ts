@@ -1655,10 +1655,18 @@ async function todayPayload(env: Env, date: string, req?: Request) {
     const { results: ty } = await env.DB.prepare("SELECT tag FROM habit_tags WHERE date = ?1 OR (date = ?2 AND tag = 'doente')").bind(addDays(date, -1), date).all<{ tag: string }>();
     const ht = await hrvTrendOn(env, date);
     const v = t.value, b = t.base;
+    // 17/12: horário de deitar e acordar desta noite × a mediana de 30 noites (minutos depois das 18 h, para passar da meia-noite)
+    const { results: hrs } = await env.DB.prepare('SELECT date, sleep_start s, sleep_end e FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 AND sleep_start IS NOT NULL').bind(addDays(date, -30), date).all<{ date: string; s: string | null; e: string | null }>();
+    const mm = (x: string | null, from: number) => { if (!x || x.length < 16) return null; const m = Number(x.slice(11, 13)) * 60 + Number(x.slice(14, 16)); return (m - from + 1440) % 1440; };
+    const md = (xs: (number | null)[]) => { const a = xs.filter((x): x is number => x != null).sort((p, q) => p - q); return a.length >= 7 ? a[Math.floor(a.length / 2)] : null; };
+    const tn = hrs.find((r) => r.date === date), past = hrs.filter((r) => r.date !== date);
+    const bedM = md(past.map((r) => mm(r.s, 18 * 60))), wakeM = md(past.map((r) => mm(r.e, 0)));
+    const bedLateMin = tn && bedM != null && mm(tn.s, 18 * 60) != null ? (mm(tn.s, 18 * 60) as number) - bedM : null;
+    const wakeEarlyMin = tn && wakeM != null && mm(tn.e, 0) != null ? wakeM - (mm(tn.e, 0) as number) : null;
     return bodyRead({ date, z: { hrv: t.z.hrv, rhr: t.z.rhr, resp: t.z.resp, sleep: t.z.sleep, stress: t.z.stress },
       hrvPct: v.hrv != null && b.hrv ? (v.hrv / b.hrv - 1) * 100 : null, rhrDiff: v.rhr != null && b.rhr != null ? v.rhr - b.rhr : null,
       hrv7: (ht?.cls as any) ?? null, hrv7Days: ht?.days ?? 0, offStreak: off, illness: illnessNow,
-      loads: last7, typical, maxYear, max90, acwr, sleepH: lastNight?.sleep_h ?? null, sleepBase: sb.hours, debtH: debt ?? null, tagsYesterday: ty.map((x) => x.tag),
+      loads: last7, typical, maxYear, max90, acwr, sleepH: lastNight?.sleep_h ?? null, sleepBase: sb.hours, debtH: debt ?? null, tagsYesterday: ty.map((x) => x.tag), bedLateMin, wakeEarlyMin, bedAt: tn?.s ? tn.s.slice(11, 16) : null,
       // 11/12: os 2 dias anteriores, para dizer se está melhorando ou se teve recaída
       prev: rows.slice(-3, -1).map((r) => ({ date: r.date, hrvPct: r.value.hrv != null && r.base.hrv ? (r.value.hrv / r.base.hrv - 1) * 100 : null, rhrDiff: r.value.rhr != null && r.base.rhr != null ? r.value.rhr - r.base.rhr : null })) });
   })();

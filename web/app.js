@@ -1021,7 +1021,11 @@ function render(d) {
     // a noite pertence ao dia anterior (o efeito é no REC desta manhã)
     const date = b.dataset.night === 'true' ? addDaysIso(todayIso, -1) : todayIso;
     if (on) try { const u = JSON.parse(localStorage.getItem('rec.tagUse') || '{}'); u[b.dataset.tag] = (u[b.dataset.tag] ?? 0) + 1; localStorage.setItem('rec.tagUse', JSON.stringify(u)); } catch {}
-    try { await api('/api/tags', { method: 'POST', body: JSON.stringify({ date, tag: b.dataset.tag, on }) }); }
+    try {
+      await api('/api/tags', { method: 'POST', body: JSON.stringify({ date, tag: b.dataset.tag, on }) });
+      // 17/12: o que você marca da noite passada entra na leitura do corpo desta manhã; recarrega para refazer a frase
+      if (b.dataset.night === 'true' && d.isToday) { clearTimeout(window._recTagT); window._recTagT = setTimeout(() => { todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} load(); }, 1200); }
+    }
     catch { b.setAttribute('aria-pressed', String(!on)); }
   }));
 
