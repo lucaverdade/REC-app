@@ -199,3 +199,20 @@ export function zone(rec: number | null): 'red' | 'yellow' | 'green' | null {
   const r = Math.round(rec);
   return r <= 33 ? 'red' : r <= 66 ? 'yellow' : 'green';
 }
+
+/**
+ * 17/12: REC do dia com o cochilo somado ao sono da noite (crédito até 90 min). O REC da manhã não muda; este valor
+ * só serve de teto e de "corpo" para a Prontidão ao longo do dia. HRV, FC de repouso, respiração e estresse ficam os da noite.
+ */
+export function recWithNap(row: Pick<RecResult, 'z' | 'value'>, napH: number | null, sick = false): number | null {
+  const sl = row.value.sleep;
+  if (!isNum(sl) || !isNum(napH) || napH < 0.25) return null;
+  let zs = clip((Math.min(sl + Math.min(napH, 1.5), 9) - SLEEP_NEED_H) / 1.0, -3, 1.5);
+  if (sick && zs > 0) zs = 0;
+  let num = 0, wsum = 0;
+  for (const k of Object.keys(WEIGHTS) as Contributor[]) {
+    const v = k === 'sleep' ? zs : row.z[k];
+    if (v != null) { num += WEIGHTS[k] * v; wsum += WEIGHTS[k]; }
+  }
+  return wsum ? phi(num / wsum) * 100 : null;
+}

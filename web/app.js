@@ -176,13 +176,14 @@ async function fillWeekBits(d) {
 }
 
 function readyPartsHtml(r) {
+  const napLine = r?.nap ? `<p class="note">Cochilo de ${r.nap.min} min${r.nap.min > r.nap.credit ? ` (contam ${r.nap.credit})` : ''} somado à noite: o teto da Prontidão passou de ${r.nap.rec} (REC da manhã) para ${r.nap.recNap}. O REC continua ${r.nap.rec}: ele é a foto da noite.</p>` : '';
   if (!r) return '';
   const W = { corpo: 55, carga: 20, ontem: 10, sono: 15 };
   return `<ul>${r.parts.map((p) => {
     const w = p.z == null ? 0 : Math.min(Math.abs(p.z) / 2.5, 1) * 50;
     const bar = p.z == null ? '' : p.z >= 0 ? `<span style="left:50%;width:${w}%"></span>` : `<span class="down" style="right:50%;width:${w}%"></span>`;
     return `<li><span class="label">${esc(p.label)}</span><span class="value ${p.z == null ? 'missing' : ''}">${W[p.key]}%</span><span class="bar" aria-hidden="true">${bar}</span><span class="base rp-d">${esc(p.detail)}</span></li>`;
-  }).join('')}</ul>${r.cap ? `<p class="comment">${esc(r.cap)}</p>` : ''}<p class="comment rp-note">Cada parte comparada com o seu normal; barra para a direita ajuda, para a esquerda pesa. O número é fixo desde a manhã: o treino de hoje entra na Prontidão de amanhã.</p>`;
+  }).join('')}</ul>${napLine}${r.cap ? `<p class="comment">${esc(r.cap)}</p>` : ''}<p class="comment rp-note">Cada parte comparada com o seu normal; barra para a direita ajuda, para a esquerda pesa. O número é fixo desde a manhã: o treino de hoje entra na Prontidão de amanhã.</p>`;
 }
 
 const ZN = ['Abaixo da Z1', 'Z1', 'Z2', 'Z3', 'Z4', 'Z5'];
@@ -873,7 +874,7 @@ function render(d) {
       const shownV = sc ?? wait;
       return `<section class="hero${wait != null ? ' is-wait' : ''}" aria-label="Estou pronto hoje?">
       ${heroReady(shownV, {
-        sub: wait != null ? 'de ontem · esperando a noite' : sc == null && d.isToday ? 'a noite ainda não chegou' : '',
+        sub: wait != null ? 'de ontem · esperando a noite' : sc == null && d.isToday ? 'a noite ainda não chegou' : r?.nap ? `+ cochilo de ${r.nap.min} min` : '',
         aria: wait != null ? `Ontem, ${wait}%. A noite de hoje ainda não chegou.` : shownV == null ? 'Sem número hoje.' : `${shownV}% pronto para hoje. Toque para ver o que entrou na conta.` })}
       ${partsRing(sc == null ? null : r)}
     </section>

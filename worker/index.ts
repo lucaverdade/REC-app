@@ -1,5 +1,5 @@
 // REC — Worker: API + rotina da manhã. Os arquivos do app (web/) são servidos como assets estáticos.
-import { computeRec, WEIGHTS, phi, type Contributor, type DailyInput } from '../src/rec.ts';
+import { recWithNap, computeRec, WEIGHTS, phi, type Contributor, type DailyInput } from '../src/rec.ts';
 import { alerts, comment, contributors, type RecRow } from '../src/today.ts';
 import { SPORT_LABEL, sportOf, type Sport } from '../src/sports.ts';
 import { acwr, formZone, pmc, strainHR, ZONE_FALLBACK } from '../src/load.ts';
@@ -1610,7 +1610,12 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   const empty: RecRow = { date, rec: null, z: {} as RecRow['z'], value: {} as RecRow['value'], base: {} as RecRow['base'] };
   for (const k of K) { empty.z[k] = null; empty.value[k] = null; empty.base[k] = null; }
   const t = today ?? empty;
-  const ready = await readyOn(env, date, t.rec);
+  // 17/12 (Luca): cochilo do dia soma ao sono no teto da Prontidão (o REC da manhã não muda)
+  const napToday = lastNight?.nap_h ?? null;
+  const sickToday = !!(await readyFlags(env, date, date)).get(date)?.sick;
+  const recNap = t.rec != null ? recWithNap(t, napToday, sickToday) : null;
+  const ready0 = await readyOn(env, date, recNap != null && recNap > (t.rec as number) ? recNap : t.rec);
+  const ready = recNap != null && recNap > (t.rec as number) ? { ...ready0, nap: { min: Math.round((napToday as number) * 60), credit: Math.round(Math.min(napToday as number, 1.5) * 60), recNap: Math.round(recNap), rec: Math.round(t.rec as number) } } : ready0;
   // Strain do dia (01/12): treinos + movimento fora deles, pesado pela Prontidão da manhã (sem ela, a de ontem)
   const mv = await moveKcalBy(env, addDays(date, -14), date);
   const moveToday = mv.get(date) ?? null;
