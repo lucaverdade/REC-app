@@ -874,7 +874,7 @@ function render(d) {
       const shownV = sc ?? wait;
       return `<section class="hero${wait != null ? ' is-wait' : ''}" aria-label="Estou pronto hoje?">
       ${heroReady(shownV, {
-        sub: wait != null ? 'de ontem · esperando a noite' : sc == null && d.isToday ? 'a noite ainda não chegou' : r?.nap ? `+ cochilo de ${r.nap.min} min` : '',
+        sub: wait != null ? 'de ontem · esperando a noite' : sc == null && d.isToday ? 'a noite ainda não chegou' : '',
         aria: wait != null ? `Ontem, ${wait}%. A noite de hoje ainda não chegou.` : shownV == null ? 'Sem número hoje.' : `${shownV}% pronto para hoje. Toque para ver o que entrou na conta.` })}
       ${partsRing(sc == null ? null : r)}
     </section>
