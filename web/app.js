@@ -150,7 +150,8 @@ async function fillWeekBits(d) {
   if (strip) {
     const days = Array.from({ length: 7 }, (_, i) => addIso(today, i - 6));
     strip.innerHTML = days.map((iso) => {
-      const x = by.get(iso), v = x?.ready ?? null, on = iso === d.date;
+      // 17/12: o dia aberto usa a Prontidão da tela (com cochilo), não a da série calculada de manhã
+      const x = by.get(iso), on = iso === d.date, v = on && d.ready?.score != null ? Math.round(d.ready.score) : x?.ready ?? null;
       const wd = new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'narrow' });
       return `<button type="button" class="ws-d${on ? ' on' : ''}" data-iso="${iso}" aria-label="${iso}${v != null ? `, ${v}%` : ''}"><small>${wd}</small><i style="--c:${v == null ? 'var(--line)' : readyColor(v)}">${v ?? ''}</i></button>`;
     }).join('');
