@@ -110,3 +110,6 @@ O relatório traz a seção "Alimentação (14 dias)": comido (registro do Luca 
 - Natação no Lago Engopa (Senador Canedo); bike de 90 km até o Autódromo Ayrton Senna (T2), **~1.083 m de subida segundo o Strava, com uma subida forte no fim, chegando no autódromo**; corrida de 21,1 km em 3 voltas dentro do complexo do autódromo. Percurso oficial ainda não publicado: confirmar quando sair o guia do atleta.
 - Treino específico: **D-S1** = bike 2h–2h30 Z2 (FC 130–145) terminando com **20–30' de subida contínua a FC 150–155, sentado, cadência ≥75** + transição rápida + **corrida 20–40' com os primeiros 10' a 5:20–5:30 (FC ≤158)**, depois ritmo de 70.3 (pace manda, FC teto 162). A cada ~2 semanas no Específico 1 e 2, alternando com D-L1b. Na Construção, B-F2 (subidas 6–8 × 3–5') em rota com subida.
 - Ritmo de prova na subida final: FC 150–155, não passar de 158; a corrida começa ali.
+
+## Bike no rolo (18/12)
+- No rolo a FC fica ~10 bpm abaixo da rua no mesmo esforço. Enquanto o Luca pedala no rolo, escrever as zonas de bike com a faixa do rolo e o esforço: Z2 = FC ~120–135, esforço 3–4/10 (conversa fácil); sub-limiar = FC ~142–150, esforço 6/10. O esforço manda; não forçar para a FC subir.
