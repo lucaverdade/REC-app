@@ -1583,7 +1583,21 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // depois de Aracaju a aba Prova vira Provas
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // 18/12: versão nova publicada → o app se atualiza sozinho ao voltar para ele (sem precisar fechar e abrir)
+  const hadCtrl = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.register('/sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtrl || reloaded) return;
+    const typing = document.activeElement?.matches?.('input, textarea, select');
+    const go = () => { if (reloaded) return; reloaded = true; location.reload(); };
+    if (document.visibilityState === 'hidden') go();
+    else if (!typing) setTimeout(go, 300);
+    else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') go(); }, { once: true });
+  });
+}
 route();
 
 // análises do arquivo do relógio (01/12): alguns treinos novos por abertura do app, sem atrapalhar a tela
