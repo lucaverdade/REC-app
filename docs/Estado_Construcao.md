@@ -60,3 +60,11 @@ Regras em `src/verdict.ts`, sem IA. Usa os z do REC (cada sinal contra o normal 
 - Motivos: até 2 sinais que mais puxaram para baixo (peso × z ≤ −0,4) e o que mais ajudou, com os números do Luca.
 - Carga: cruza o nível com a faixa da Forma e os dias com Fadiga acima do Fitness. Respiração + FC acima do normal 2 dias seguidos = padrão de início de doença.
 - Recalcula a cada noite nova.
+
+## Revisão da noite de 18/12 (sem mudança de produto)
+- Varredura com Playwright em todas as telas (390, 360 e 430 px), cliques em todos os botões, 234 dias × 5 rotas no servidor, 65 semanas, 150 atividades, modo sem internet: sem erro de JavaScript nem resposta 500.
+- Corrigido: comentário para o treinador em atividade com ":" no id; refeição sem números; formulário de Experimentos e filtros do Progresso passando da tela; cartões da Prova em tela estreita; descrição antiga de Aracaju nos Ajustes.
+- Desempenho: módulos baixam em paralelo (modulepreload, ~11% mais rápido até o anel com rede lenta); aba Hoje no servidor com consultas em paralelo e memória por requisição (antes ~70 consultas ao D1, várias repetidas); respostas comparadas iguais às de antes.
+- Robustez: service worker só guarda resposta boa (fim do app sem estilo); sem internet, cada tela mostra a última resposta guardada com "Sem internet · dados de HH:MM"; erro do servidor vem como JSON com o motivo; o app se atualiza sozinho quando sai versão nova.
+- Hoje: cartão "Treino feito" some 4 h depois do treino; áreas de toque maiores no "i", fechar e setas de dia; leitura da noite cita no máximo 3 marcações; cochilo do dia sincroniza sozinho de hora em hora (10–22 h).
+- Nutrição nova (regras do treinador) continua no ramo `nutricao-v2`, sem publicar.
