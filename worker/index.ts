@@ -233,6 +233,21 @@ async function morningRoutine(env: Env, trigger: 'cron' | 'manual' | 'open') {
           if (Math.round(prev?.kcal_total ?? -1) !== Math.round(k.total)) changed = true;
         }
       } catch { /* sem resumo: fica o último */ }
+      // 18/12: cochilo do dia (o Garmin põe no registro de sono de hoje). Busca de hora em hora, das 10 h às 22 h.
+      try {
+        const hr = Number(new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 13));
+        const last = await env.DB.prepare("SELECT value FROM settings WHERE key = 'nap_check_at'").first<{ value: string }>();
+        if (hr >= 10 && hr < 22 && (!last || Date.now() - Number(last.value) > 55 * 60e3)) {
+          await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('nap_check_at', ?1) ON CONFLICT(key) DO UPDATE SET value = ?1").bind(String(Date.now())).run();
+          const prev = await env.DB.prepare('SELECT nap_h FROM daily_metrics WHERE date = ?1').bind(today).first<{ nap_h: number | null }>();
+          const { days } = await fetchDays(env, today, today);
+          const nap = days.find((x) => x.date === today)?.nap_h ?? null;
+          if (nap != null && Math.round((prev?.nap_h ?? 0) * 60) !== Math.round(nap * 60)) {
+            await env.DB.prepare('UPDATE daily_metrics SET nap_h = ?2 WHERE date = ?1').bind(today, nap).run();
+            changed = true;
+          }
+        }
+      } catch { /* cochilo é extra */ }
     } else {
       const from = addDays(today, -2);
       const { days } = await fetchDays(env, from, today);
@@ -2233,7 +2248,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-16a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-18a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
