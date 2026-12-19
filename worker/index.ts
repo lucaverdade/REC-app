@@ -302,18 +302,36 @@ const SPORTS: Sport[] = ['bike', 'corrida', 'natacao', 'hyrox', 'academia', 'out
 const mondayOf = (d: string) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
 const r1 = (x: number | null | undefined) => (x == null ? null : Math.round(x * 10) / 10);
 
+// 18/12: memória por requisição (só em GET). A aba Hoje fazia ~70 consultas ao D1, várias repetidas
+// (configurações, Strain diário, plano da semana, marcação de doente); agora cada uma sai uma vez por requisição.
+let RQ: Map<string, unknown> | null = null;
+function memo<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  if (!RQ) return fn();
+  if (!RQ.has(key)) { const p = fn(); RQ.set(key, p); p.catch(() => RQ?.delete(key)); }
+  return RQ.get(key) as Promise<T>;
+}
+
 /** Strain diário contínuo (0 em dia sem treino). */
 async function dailyLoads(env: Env, from: string, to: string) {
-  const { results } = await env.DB.prepare(`SELECT date, SUM(COALESCE(${STRAIN_SQL}, 0)) load FROM activities WHERE date BETWEEN ?1 AND ?2 GROUP BY date`)
-    .bind(from, to).all<{ date: string; load: number }>();
-  const m = new Map(results.map((r) => [r.date, r.load]));
+  // uma consulta cobre todos os intervalos da requisição: guarda o maior já lido e recorta
+  let m: Map<string, number>;
+  const c = RQ?.get('loads') as { from: string; to: string; m: Map<string, number> } | undefined;
+  if (c && from >= c.from && to <= c.to) m = c.m;
+  else {
+    const f = c ? (from < c.from ? from : c.from) : from, t = c ? (to > c.to ? to : c.to) : to;
+    const { results } = await env.DB.prepare(`SELECT date, SUM(COALESCE(${STRAIN_SQL}, 0)) load FROM activities WHERE date BETWEEN ?1 AND ?2 GROUP BY date`)
+      .bind(f, t).all<{ date: string; load: number }>();
+    m = new Map(results.map((r) => [r.date, r.load]));
+    RQ?.set('loads', { from: f, to: t, m });
+  }
   const out: { date: string; load: number }[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) out.push({ date: d, load: m.get(d) ?? 0 });
   return out;
 }
 
 // doença na Prontidão (08/12): "Doente" marcado no dia, ou o mesmo padrão do alerta de doença nos sinais do REC (hoje e ontem)
-async function readyFlags(env: Env, from: string, to: string) {
+async function readyFlags(env: Env, from: string, to: string) { return memo(`rf:${from}:${to}`, () => readyFlags0(env, from, to)); }
+async function readyFlags0(env: Env, from: string, to: string) {
   const { results: tg } = await env.DB.prepare("SELECT date FROM habit_tags WHERE tag = 'doente' AND date BETWEEN ?1 AND ?2").bind(addDays(from, -1), to).all<{ date: string }>();
   const tagged = new Set(tg.map((r) => r.date));
   const { results: zr } = await env.DB.prepare('SELECT date, z_hrv, z_rhr, z_resp, z_stress FROM rec_daily WHERE date BETWEEN ?1 AND ?2').bind(addDays(from, -1), to)
@@ -1189,6 +1207,11 @@ interface Plan { semana: string; fase?: string; notas?: string; dias?: Record<st
 // 14/12: treinos movidos/pulados no app. O app edita o arquivo da semana no GitHub; até o Cloudflare publicar
 // (~1 min), usa a cópia que acabou de gravar (válida por 15 min). Sessão com "pulado": true sai de dias e vai para pulados.
 async function readPlan(env: Env, req: Request, monday: string): Promise<Plan | null> {
+  // cópia por requisição: quem altera o resultado (marca _i, separa pulados) recebe um clone
+  const p0 = await memo(`plan:${monday}`, () => readPlan0(env, req, monday));
+  return p0 ? (structuredClone(p0) as Plan) : null;
+}
+async function readPlan0(env: Env, req: Request, monday: string): Promise<Plan | null> {
   let p: Plan | null = null;
   try {
     const o = await env.DB.prepare('SELECT json, at FROM plan_override WHERE week = ?1').bind(monday).first<{ json: string; at: string }>().catch(() => null);
@@ -1336,10 +1359,11 @@ async function weekPayload(env: Env, req: Request, offset: number) {
 
 // --- previsões de prova (corrida) ---
 async function getSetting<T>(env: Env, key: string): Promise<T | null> {
-  const r = await env.DB.prepare('SELECT value FROM settings WHERE key = ?1').bind(key).first<{ value: string }>();
+  const r = await memo(`set:${key}`, () => env.DB.prepare('SELECT value FROM settings WHERE key = ?1').bind(key).first<{ value: string }>());
   try { return r ? (JSON.parse(r.value) as T) : null; } catch { return null; }
 }
 async function setSetting(env: Env, key: string, value: unknown) {
+  RQ?.delete(`set:${key}`);
   await env.DB.prepare(`INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`)
     .bind(key, JSON.stringify(value)).run();
 }
@@ -2248,7 +2272,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-18a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-18b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2296,6 +2320,7 @@ let ctxRef: ExecutionContext | null = null; // 14/12: para publicar o relatório
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     ctxRef = ctx;
+    RQ = req.method === 'GET' ? new Map() : null;
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     // volta do Strava (30/11): o navegador chega aqui sem o código do app; vale o "state" de uso único criado em /api/strava/start
@@ -2320,6 +2345,7 @@ export default {
     return res;
   },
   async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
+    RQ = null; // memória por requisição não vale na rotina
     ctx.waitUntil((async () => { await ensureSchema(env); await illSync(env).catch(() => {}); const r = await morningRoutine(env, 'cron'); if (r.changed) { await bumpData(env); await warm(env); } await monthlyCalib(env).catch(() => {}); await coachCron(env).catch(() => {}); await icuSync(env, new Request('https://rec.internal/')).catch(() => {}); })());
   },
 } satisfies ExportedHandler<Env>;
