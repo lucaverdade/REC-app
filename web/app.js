@@ -27,9 +27,31 @@ function api(path, opts = {}) {
   if (opts.method || opts.raw || !path.startsWith('/api/')) return apiOne(path, opts);
   return new Promise((resolve, reject) => {
     if (!batchQ) { batchQ = []; setTimeout(flushBatch, 0); }
-    batchQ.push({ path, resolve, reject });
+    batchQ.push({ path, resolve: (v) => { keepCopy(path, v); resolve(v); }, reject: (e) => fromCopy(path, e).then(resolve, reject) });
   });
 }
+// 18/12: sem internet, cada leitura usa a última resposta boa guardada no aparelho e um aviso discreto mostra de quando é
+const OFF_CACHE = 'rec-api-v1';
+const isNetErr = (e) => e instanceof TypeError || /failed to fetch|load failed|network/i.test(String(e?.message));
+function keepCopy(path, v) {
+  try { caches.open(OFF_CACHE).then((c) => c.put(path, new Response(JSON.stringify({ at: Date.now(), v }), { headers: { 'content-type': 'application/json' } }))).catch(() => {}); } catch { /* sem Cache API */ }
+}
+async function fromCopy(path, e) {
+  if (!isNetErr(e)) throw e;
+  try {
+    const r = await (await caches.open(OFF_CACHE)).match(path);
+    if (r) { const { at, v } = await r.json(); offlineNote(at); return v; }
+  } catch { /* sem cópia */ }
+  throw new Error('Sem conexão com a internet. Os dados aparecem quando ela voltar.');
+}
+function offlineNote(at) {
+  let el = document.getElementById('offline-note');
+  if (!el) { el = document.createElement('p'); el.id = 'offline-note'; el.setAttribute('role', 'status'); document.body.append(el); }
+  const t = new Date(at), today = t.toDateString() === new Date().toDateString();
+  el.textContent = `Sem internet · dados de ${today ? '' : t.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }) + ', '}${t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  el.hidden = false;
+}
+addEventListener('online', () => { const el = document.getElementById('offline-note'); if (el) el.hidden = true; });
 async function flushBatch() {
   const q = batchQ; batchQ = null;
   if (q.length === 1) { apiOne(q[0].path).then(q[0].resolve, q[0].reject); return; }
@@ -45,10 +67,11 @@ async function flushBatch() {
   }
 }
 async function apiOne(path, opts = {}) {
-  const res = await fetch(path, {
+  let res;
+  try { res = await fetch(path, {
     ...opts,
     headers: { 'content-type': 'application/json', ...(store.get() ? { authorization: `Bearer ${store.get()}` } : {}), ...(opts.headers || {}) },
-  });
+  }); } catch (e) { if (opts.method && isNetErr(e)) throw new Error('sem conexão com a internet'); throw e; }
   if (res.status === 401) { const had = store.get(); store.clear(); renderGate(had ? 'Código não aceito. Confira e entre de novo.' : ''); throw new Error('401'); }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

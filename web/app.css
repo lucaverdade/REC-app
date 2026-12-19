@@ -2157,3 +2157,8 @@ html, body { overflow-x: clip; }
 /* 16/12: tracinho da meta no anel (Strain): mostra onde está a meta e quanto passou */
 .hr-ring > .hr-mark { transform: rotate(calc(var(--m) * 1turn)); pointer-events: none; z-index: 2; }
 .hr-mark::before { content: ''; position: absolute; left: 50%; top: -2px; width: 2px; height: calc(var(--w) + 4px); margin-left: -1px; border-radius: 1px; background: var(--text); box-shadow: 0 0 0 1px var(--bg); }
+
+/* 18/12: aviso de sem internet (dados guardados no aparelho) */
+#offline-note { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); transform: translateX(-50%); z-index: 60; margin: 0;
+  padding: 6px 14px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 12%, var(--bg)); color: var(--text-2); font-size: var(--t-s);
+  box-shadow: 0 4px 16px rgb(0 0 0 / .4); white-space: nowrap; }
