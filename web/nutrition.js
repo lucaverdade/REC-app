@@ -156,6 +156,7 @@ function draw(screen, api, d, isToday) {
     form.querySelector('.nu-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(AI_PROMPT); msg.textContent = 'Pedido copiado. Cole na IA junto com a foto.'; } catch { msg.textContent = AI_PROMPT; } });
     form.querySelector('.nu-cancel').addEventListener('click', () => { form.hidden = true; form.innerHTML = ''; });
     form.querySelector('.nu-save').addEventListener('click', async (e) => {
+      if (!['kcal', 'p', 'c', 'g'].some((k) => String(q(k).value).trim() !== '')) { msg.textContent = 'Preencha ao menos as calorias ou um macro.'; q('kcal').focus(); return; }
       e.target.disabled = true;
       try { await api('/api/meal', { method: 'POST', body: JSON.stringify({ id: m?.id, date: d.date, time: q('time').value, name: q('name').value, kcal: q('kcal').value, p: q('p').value, c: q('c').value, g: q('g').value }) });
         renderNutrition(screen, api, d.date); } catch (er) { msg.textContent = `Não salvou: ${er.message}`; e.target.disabled = false; }

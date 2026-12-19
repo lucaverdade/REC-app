@@ -2418,7 +2418,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
     }
     if (url.pathname === '/api/coach-notes' && req.method === 'POST') {
       const b = await req.json<{ key?: string; date?: string; title?: string; text?: string }>().catch(() => ({}) as { key?: string; date?: string; title?: string; text?: string });
-      if (!b.key || !/^(act:[\w.-]{1,80}|day:\d{4}-\d{2}-\d{2}|week:\d{4}-\d{2}-\d{2})$/.test(b.key) || !isDate(b.date ?? null)) return json({ error: 'invalido' }, 400);
+      if (!b.key || !/^(act:[\w.:-]{1,80}|day:\d{4}-\d{2}-\d{2}|week:\d{4}-\d{2}-\d{2})$/.test(b.key) || !isDate(b.date ?? null)) return json({ error: 'invalido' }, 400);
       const text = String(b.text ?? '').trim().slice(0, 800);
       if (!text) await env.DB.prepare('DELETE FROM coach_notes WHERE key = ?1').bind(b.key).run();
       else await env.DB.prepare(`INSERT INTO coach_notes (key, date, title, text, at) VALUES (?1, ?2, ?3, ?4, ?5)

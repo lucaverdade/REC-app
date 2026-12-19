@@ -1666,7 +1666,7 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .hb[data-night="true"][aria-pressed="true"] { background: color-mix(in srgb, var(--sleep) 22%, transparent); border-color: var(--sleep); }
 
 /* progresso por semana (estilo Strava) */
-.pg-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.pg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pg-chips button { flex: none; padding: 7px 13px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); background: none; color: var(--text); font: 500 var(--t-sm) var(--font-ui, system-ui); }
 .pg-chips button[aria-pressed="true"] { border-color: #ff8a4c; color: #ff8a4c; }
 .pg-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin: 18px 0 6px; }
@@ -1966,9 +1966,9 @@ details.how[open] > :not(summary) { animation: rise .35s ease both; }
 .ex-pre { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .ex-pre .chip { border: 1px solid var(--line); background: none; color: var(--text); border-radius: var(--r-pill); padding: 6px 12px; font: inherit; font-size: var(--t-sm); }
 .ex-pre .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.ex-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ex-form label { display: grid; gap: 4px; font-size: var(--t-s); color: var(--text-2); }
-.ex-form select { font: inherit; font-size: var(--t-m); color: var(--text); background: var(--track); border: 0; border-radius: var(--r-m); padding: 8px; }
+.ex-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.ex-form label { display: grid; gap: 4px; font-size: var(--t-s); color: var(--text-2); min-width: 0; }
+.ex-form select { font: inherit; font-size: var(--t-m); color: var(--text); background: var(--track); border: 0; border-radius: var(--r-m); padding: 8px; width: 100%; min-width: 0; }
 .ex-form .btn { grid-column: 1 / -1; }
 .ex-past { border-top: 1px solid var(--line); padding: 10px 0; }
 .ex-past summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
