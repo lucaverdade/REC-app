@@ -1354,7 +1354,7 @@ function renderSettings() {
     <p class="set-h">Métricas</p>
     <nav class="card set-list">
       <a href="#tend/calib"><i class="set-ic" style="background:#d2764a">${ICON.smile}</i><span><b>O REC acerta?</b><small>Calibração × como me sinto</small></span><em>›</em></a>
-      <a href="#prova"><i class="set-ic" style="background:#ffd166">${ICON.flag}</i><span><b>Provas</b><small>Relatório de Aracaju, previsões e próxima prova</small></span><em>›</em></a>
+      <a href="#prova"><i class="set-ic" style="background:#ffd166">${ICON.flag}</i><span><b>Provas</b><small>Relatórios de prova, previsões e próxima prova</small></span><em>›</em></a>
     </nav>
     <p class="set-h">App</p>
     <nav class="card set-list">
