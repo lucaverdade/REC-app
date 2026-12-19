@@ -2323,12 +2323,7 @@ async function warm(env: Env) {
   }
 }
 
-let ctxRef: ExecutionContext | null = null; // 14/12: para publicar o relatório em segundo plano
-
-export default {
-  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    ctxRef = ctx;
-    RQ = req.method === 'GET' ? new Map() : null;
+async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     // volta do Strava (30/11): o navegador chega aqui sem o código do app; vale o "state" de uso único criado em /api/strava/start
@@ -2351,6 +2346,17 @@ export default {
     const res = await handle(req, env);
     if (req.method === 'POST' && res.status < 400 && url.pathname !== '/api/act-metrics') { await bumpData(env); if (url.pathname === '/api/refresh') await warm(env); }
     return res;
+}
+
+let ctxRef: ExecutionContext | null = null; // 14/12: para publicar o relatório em segundo plano
+
+export default {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    ctxRef = ctx;
+    RQ = req.method === 'GET' ? new Map() : null;
+    // 18/12: erro inesperado vira JSON com mensagem (antes: página HTML "Internal server error" e o app só mostrava "HTTP 500")
+    try { return await route(req, env, ctx); }
+    catch (e) { console.error('erro', new URL(req.url).pathname, e); return json({ error: `erro no servidor (${String((e as Error)?.message ?? e).slice(0, 120)})` }, 500); }
   },
   async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
     RQ = null; // memória por requisição não vale na rotina
