@@ -346,7 +346,8 @@ async function readyFlags0(env: Env, from: string, to: string) {
 }
 
 // Prontidão de um dia qualquer (mesma conta da aba Hoje): REC do dia + carga, véspera e sono até a véspera
-async function readyOn(env: Env, date: string, rec?: number | null) {
+async function readyOn(env: Env, date: string, rec?: number | null) { return memo(`ro:${date}:${rec === undefined ? 'u' : rec}`, () => readyOn0(env, date, rec)); }
+async function readyOn0(env: Env, date: string, rec?: number | null) {
   if (rec === undefined) rec = (await env.DB.prepare('SELECT rec FROM rec_daily WHERE date = ?1').bind(date).first<{ rec: number | null }>())?.rec ?? null;
   const ls = (await dailyLoads(env, addDays(date, -400), addDays(date, -1))).map((x) => x.load);
   const { results: nights } = await env.DB.prepare('SELECT date, sleep_h, nap_h, sleep_start, sleep_end FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 ORDER BY date').bind(addDays(date, -140), date).all<SleepNight>();
@@ -754,7 +755,8 @@ async function zonesDist(env: Env, sport: string, days: number) {
 // --- séries para Corpo e Treino → Evolução (04/11) ---
 /** Prontidão de cada dia num intervalo, numa passada só (mesma conta da aba Hoje). */
 /** Calorias ativas fora de treino por dia (ativo do dia da Garmin − ativo dos treinos). Só dias com o ativo do dia. */
-async function moveKcalBy(env: Env, from: string, to: string) {
+async function moveKcalBy(env: Env, from: string, to: string) { return memo(`mk:${from}:${to}`, () => moveKcalBy0(env, from, to)); }
+async function moveKcalBy0(env: Env, from: string, to: string) {
   const [{ results: dm }, { results: ac }] = await Promise.all([
     env.DB.prepare('SELECT date, kcal_active FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 AND kcal_active IS NOT NULL').bind(from, to).all<{ date: string; kcal_active: number }>(),
     env.DB.prepare('SELECT date, SUM(COALESCE(kcal, 0) - COALESCE(kcal_bmr, 0)) k FROM activities WHERE date BETWEEN ?1 AND ?2 GROUP BY date').bind(from, to).all<{ date: string; k: number }>(),
@@ -1073,7 +1075,8 @@ async function coachCron(env: Env) {
 }
 
 /** Fitness/Fadiga/Forma e Strain de um dia (aba Hoje). */
-async function loadOn(env: Env, date: string) {
+async function loadOn(env: Env, date: string) { return memo(`lo:${date}`, () => loadOn0(env, date)); }
+async function loadOn0(env: Env, date: string) {
   const loads = await dailyLoads(env, addDays(date, -400), date);
   const p = pmc(loads);
   const t = p[p.length - 1];
@@ -1244,7 +1247,8 @@ async function readPlan0(env: Env, req: Request, monday: string): Promise<Plan |
  * 3) Senão: minutos × Strain/min típico da zona (v3: Z1 0,15 … Z5 1,8; sem zona = Z2).
  */
 type Rates = Map<string, number[]>;
-async function strainRates(env: Env, today: string): Promise<Rates> {
+async function strainRates(env: Env, today: string): Promise<Rates> { return memo(`sr:${today}`, () => strainRates0(env, today)); }
+async function strainRates0(env: Env, today: string): Promise<Rates> {
   const { results } = await env.DB.prepare(
     `SELECT sport, min, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain FROM activities
      WHERE date BETWEEN ?1 AND ?2 AND min >= 10 AND (z1 IS NOT NULL OR z2 IS NOT NULL OR z3 IS NOT NULL)`,
@@ -1591,17 +1595,19 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   const hist = rows.filter((r) => r.date < date);
   const yesterday = hist.find((r) => r.date === addDays(date, -1));
 
-  const acts = await env.DB.prepare(`SELECT id, time, type, sport, COALESCE(s_name, name) name, s_desc, min, km, avghr, maxhr, rpe, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`)
-    .bind(date).all<{ id: string; time: string; type: string; sport: Sport; min: number; km: number; avghr: number; maxhr: number | null; rpe: number | null; strain: number | null; z1: number | null; z2: number | null; z3: number | null; z4: number | null; z5: number | null }>();
-  const feel = await env.DB.prepare('SELECT value FROM feel_notes WHERE date = ?1').bind(date).first<{ value: number }>();
+  // 18/12: leituras independentes saem juntas (antes, uma depois da outra)
+  const [acts, feel, { results: tagAll }, lastSync, ln, phase, exRow] = await Promise.all([
+    env.DB.prepare(`SELECT id, time, type, sport, COALESCE(s_name, name) name, s_desc, min, km, avghr, maxhr, rpe, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain FROM activities WHERE date = ?1 ORDER BY time`)
+    .bind(date).all<{ id: string; time: string; type: string; sport: Sport; min: number; km: number; avghr: number; maxhr: number | null; rpe: number | null; strain: number | null; z1: number | null; z2: number | null; z3: number | null; z4: number | null; z5: number | null }>(),
+    env.DB.prepare('SELECT value FROM feel_notes WHERE date = ?1').bind(date).first<{ value: number }>(),
+    env.DB.prepare('SELECT date, tag FROM habit_tags WHERE date IN (?1, ?2)').bind(date, addDays(date, -1)).all<{ date: string; tag: string }>(),
+    env.DB.prepare('SELECT at, status, detail FROM sync_log ORDER BY id DESC LIMIT 1').first(),
+    loadOn(env, date),
+    req ? readPlan(env, req, mondayOf(date)).then((p) => p?.fase ?? null) : Promise.resolve(null),
+    env.DB.prepare("SELECT habit, mode, start, days FROM experiments WHERE stopped IS NULL AND start <= ?1 AND date(start, '+' || (days - 1) || ' days') >= ?1 ORDER BY id DESC LIMIT 1").bind(date).first<{ habit: string; mode: string; start: string; days: number }>().catch(() => null),
+  ]);
   // tags do dia (gravadas hoje) + tags da noite passada (gravadas ontem)
-  const { results: tagAll } = await env.DB.prepare('SELECT date, tag FROM habit_tags WHERE date IN (?1, ?2)').bind(date, addDays(date, -1)).all<{ date: string; tag: string }>();
   const tagRows = tagAll.filter((t) => (NIGHT_KEYS.has(t.tag) ? t.date === addDays(date, -1) : t.date === date));
-  const lastSync = await env.DB.prepare('SELECT at, status, detail FROM sync_log ORDER BY id DESC LIMIT 1').first();
-  const ln = await loadOn(env, date);
-  const phase = req ? (await readPlan(env, req, mondayOf(date)))?.fase ?? null : null;
-  // experimento em andamento (01/12): uma linha no Hoje
-  const exRow = await env.DB.prepare("SELECT habit, mode, start, days FROM experiments WHERE stopped IS NULL AND start <= ?1 AND date(start, '+' || (days - 1) || ' days') >= ?1 ORDER BY id DESC LIMIT 1").bind(date).first<{ habit: string; mode: string; start: string; days: number }>().catch(() => null);
   const experiment = exRow ? { habit: exRow.habit, mode: exRow.mode, label: HABITS.find((h) => h.key === exRow.habit)?.label ?? exRow.habit, day: daysBetween(exRow.start, date) + 1, days: exRow.days } : null;
   // fase da temporada para a frase do dia (30/11)
   let seasonNow: { tipo: string; name: string; weekStrain: number | null; band: [number, number] | null } | null = null;
@@ -1832,7 +1838,8 @@ async function weatherPayload(env: Env) {
 
 // --- base de sono pela resposta do HRV (refeita uma vez por mês, guardada em settings) ---
 type SleepBase = { month: string; hours: number; n: number; fallback: boolean; below7: number | null; above7: number | null };
-async function sleepBase(env: Env, date: string): Promise<SleepBase> {
+async function sleepBase(env: Env, date: string): Promise<SleepBase> { return memo(`sb:${date}`, () => sleepBase0(env, date)); }
+async function sleepBase0(env: Env, date: string): Promise<SleepBase> {
   const month = date.slice(0, 7);
   const c = await getSetting<SleepBase>(env, 'sleep_base');
   if (c && c.month === month) return c;
@@ -2145,7 +2152,8 @@ async function timelinePayload(env: Env, date: string) {
 }
 
 // --- tendência do HRV (A2) ---
-async function hrvTrendOn(env: Env, date: string) {
+async function hrvTrendOn(env: Env, date: string) { return memo(`ht:${date}`, () => hrvTrendOn0(env, date)); }
+async function hrvTrendOn0(env: Env, date: string) {
   const from = addDays(date, -140);
   const { results } = await env.DB.prepare('SELECT date, hrv FROM daily_metrics WHERE date BETWEEN ?1 AND ?2').bind(from, date).all<{ date: string; hrv: number | null }>();
   const m = new Map(results.map((r) => [r.date, r.hrv]));
@@ -2272,7 +2280,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-18b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-18c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
