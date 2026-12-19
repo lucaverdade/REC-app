@@ -13,6 +13,27 @@
   <link rel="icon" href="/icon-192.png">
   <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
+  <!-- 18/12: baixa os módulos em paralelo (antes: app → trends → race → legfit → fit, um depois do outro) -->
+  <link rel="modulepreload" href="/app.js">
+  <link rel="modulepreload" href="/trends.js">
+  <link rel="modulepreload" href="/train.js">
+  <link rel="modulepreload" href="/nutrition.js">
+  <link rel="modulepreload" href="/race.js">
+  <link rel="modulepreload" href="/review.js">
+  <link rel="modulepreload" href="/share.js">
+  <link rel="modulepreload" href="/ui.js">
+  <link rel="modulepreload" href="/activity.js">
+  <link rel="modulepreload" href="/experiments.js">
+  <link rel="modulepreload" href="/analyze.js">
+  <link rel="modulepreload" href="/coachnote.js">
+  <link rel="modulepreload" href="/views.js">
+  <link rel="modulepreload" href="/zones.js">
+  <link rel="modulepreload" href="/charts.js">
+  <link rel="modulepreload" href="/evo_run.js">
+  <link rel="modulepreload" href="/legfit.js">
+  <link rel="modulepreload" href="/fit.js">
+  <link rel="modulepreload" href="/fitmetrics.js">
+  <link rel="modulepreload" href="/season.js">
   <script>
     // tema escolhido (guardado no aparelho), aplicado antes de pintar a tela
     try { var t = localStorage.getItem('rec.theme'); if (t && t !== 'preto') document.documentElement.dataset.theme = t; } catch (e) {}

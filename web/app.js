@@ -578,6 +578,8 @@ function doneHtml(d) {
   if (!d.isToday || !d.activities?.length) return '';
   const a = [...d.activities].sort((x, y) => String(y.time ?? '').localeCompare(String(x.time ?? '')))[0];
   if (!a?.id || ls.get('rec.done') === a.id) return '';
+  // 18/12: o fechamento vale nas 4 h depois do treino; depois disso o treino continua no cartão "Treinos de hoje"
+  if (a.time && /^\d{2}:\d{2}/.test(a.time)) { const [hh, mm] = a.time.split(':').map(Number), now = new Date(); if (now.getHours() * 60 + now.getMinutes() > hh * 60 + mm + (a.min ?? 0) + 240) return ''; }
   const p = (d.planned ?? []).find((x) => x.sport === a.sport) ?? null;
   const title = p ? (p.titulo || p.label) : (a.name || a.label);
   const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m ?? 0)} min`);
