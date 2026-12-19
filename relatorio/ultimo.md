@@ -1,6 +1,6 @@
-# REC · relatório para o treinador · 2026-12-18
+# REC · relatório para o treinador · 2026-12-19
 
-Gerado 20:01 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 176.
+Gerado 07:15 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 176.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -14,24 +14,24 @@ Gerado 20:01 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
 
 ## Hoje (manhã)
 
-- **Prontidão:** 44%
-  - Corpo (REC): REC 44 (z 0)
-  - Carga de 7 dias: 1,37× a sua média de 4 semanas: mais pesada que o seu normal (z 0)
-  - Treino de ontem: Strain 14; seu treino típico é 41 (z +1)
+- **Prontidão:** 51%
+  - Corpo (REC): REC 51 (z 0)
+  - Carga de 7 dias: 1,46× a sua média de 4 semanas: mais pesada que o seu normal (z -1)
+  - Treino de ontem: Strain 12; seu treino típico é 40 (z +1)
   - Sono acumulado: sem dívida de sono (z +1)
-- **REC:** 44 (REC subiu desde ontem)
-  - HRV da noite: 94 ms (base 106 ms); média de 7 noites 80 (Risco de má adaptação)
-  - FC de repouso: 41 bpm (base 38 bpm)
-  - Sono: 8 h 10 (base 7 h 30)
-  - Respiração: 13,0 rpm (base 14,7 rpm)
-  - Estresse de ontem: 29 (base 27)
-- **Sono:** 8h10 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
-- **Carga:** Fitness 29, Fadiga 23, Forma +16% (Descansado); Strain hoje até agora 4,1 de 21 (carga dos treinos 12, movimento fora de treino 57 kcal); meta do dia Strain 3,4 (carga 9)
+- **REC:** 51 (REC subindo há 2 dias)
+  - HRV da noite: 98 ms (base 106 ms); média de 7 noites 82 (Risco de má adaptação)
+  - FC de repouso: 38 bpm (base 38 bpm)
+  - Sono: 7 h 53 (base 7 h 30)
+  - Respiração: 14,0 rpm (base 14,6 rpm)
+  - Estresse de ontem: 21 (base 27)
+- **Sono:** 7h53 (base 7h30); dívida 14 dias 0h00; regularidade 0/100
+- **Carga:** Fitness 28, Fadiga 20, Forma +21% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 3,2 (carga 9)
 - **Status de treino:** Carga sem resposta — Treinando no ritmo de costume, mas o HRV e a recuperação da semana mostram fadiga: o corpo não está absorvendo bem a carga. (HRV 7 noites: Risco de má adaptação)
 - **Estresse acumulado 31 dias:** Alto
+- **Alerta:** Carga dos últimos 7 dias 46% acima da sua média semanal de 4 semanas (razão 1,46; faixa usual 0,8–1,4).
 - **Alerta:** Volume de corrida da semana acima do normal.
-- **Como me sinto hoje:** 7/10
-- **Dor (7 dias):** 13/12 muscular, forte; 14/12 muscular, forte; 15/12 muscular, leve; 16/12 muscular, leve; 17/12 muscular, forte; 18/12 muscular, forte
+- **Dor (7 dias):** 13/12 muscular, forte; 14/12 muscular, forte; 15/12 muscular, leve; 16/12 muscular, leve; 17/12 muscular, forte; 18/12 muscular, forte; 19/12 muscular (outra), forte
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
 - **Revisão de 3 dias:** última em 2026-12-18; próxima em 2026-12-21
@@ -41,7 +41,8 @@ Gerado 20:01 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| sex 18/12 | 44 | 44 | 94 (106) | 41 (38) | 8h10 | 4,2 (12) | Bike 67′ Strain 3,6 | 7 | – |
+| sáb 19/12 | 51 | 51 | 98 (106) | 38 (38) | 7h53 | 0 | – | – | Dor muscular |
+| sex 18/12 | 44 | 44 | 94 (106) | 41 (38) | 8h10 | 4,3 (12) | Bike 67′ Strain 3,6 | 7 | Acordei antes da hora, Dormi tarde, Quarto quente |
 | qui 17/12 | 27 | 27 | 99 (106) | 40 (38) | 6h07 | 5,8 (14) | Corrida 32′ Strain 3,9, Academia 16′ Strain 0,3 | 4 | Calor, Dor ou desconforto, Dormi tarde, Jantar tarde, Treino à noite |
 | qua 16/12 | 54 | 56 | 102 (106) | 39 (38) | 8h22 | 9,2 (36) | Hyrox 38′ Strain 8,9 | 7 | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Dor muscular, Dormi tarde, Quarto quente, Acordei para fazer xixi |
 | ter 15/12 | 43 | 43 | 97 (106) | 40 (38) | 8h16 | 16,6 (93) | Hyrox 37′ Strain 15,6, Bike 41′ Strain 1,5 | 6 | Acordei antes da hora, Dor muscular, Treino à noite, Acordei para fazer xixi |
@@ -54,7 +55,6 @@ Gerado 20:01 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
 | ter 08/12 | 29 | 29 | 93 (108) | 44 (38) | 8h07 | 3,5 (8) | Bike 40′ Strain 2,5 | 4 | Acordei várias vezes, Acordei antes da hora, Doente, Acordei para fazer xixi |
 | seg 07/12 | 28 | 28 | 92 (108) | 41 (38) | 10h01 | 1,3 (2) | Academia 48′ Strain 0,7 | – | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Doente, Dormi tarde, Quarto quente, Sono agitado ou sonhos, Acordei para fazer xixi |
 | dom 06/12 | 10 | 10 | 86 (108) | 42 (38) | 8h33 | 0,4 (0) | – | 5 | Acordei várias vezes, Acordei antes da hora, Doente, Quarto quente, Sono agitado ou sonhos, Viagem, Acordei para fazer xixi |
-| sáb 05/12 | 1 | 1 | 69 (109) | 49 (38) | 4h21 | 0,4 (0) | – | 3 | Álcool, Barulho ou luz, Dormi tarde, Dormi fora de casa, Viagem |
 
 ## Semana atual (2026-12-14 a 2026-12-20)
 
@@ -74,7 +74,6 @@ Comido = o que o Luca registra no app (pode faltar refeição em dia sem registr
 
 | Dia | Comido (kcal) | Gasto (kcal) | Saldo | Proteína g | Carbo g | Gordura g |
 |---|---|---|---|---|---|---|
-| 05/12 | sem registro | 1999 | – | – | – | – |
 | 06/12 | sem registro | 2000 | – | – | – | – |
 | 07/12 | sem registro | 2116 | – | – | – | – |
 | 08/12 | sem registro | 2249 | – | – | – | – |
@@ -87,10 +86,11 @@ Comido = o que o Luca registra no app (pode faltar refeição em dia sem registr
 | 15/12 | sem registro | 2663 | – | – | – | – |
 | 16/12 | sem registro | 2476 | – | – | – | – |
 | 17/12 | sem registro | 2381 | – | – | – | – |
-| 18/12 (até agora) | sem registro | ~2354 previsto | – | – | – | – |
+| 18/12 | sem registro | 2355 | – | – | – | – |
+| 19/12 (até agora) | sem registro | ~2029 previsto | – | – | – | – |
 
 - **Saldo médio** (dias completos com registro, sem pausa): poucos dias.
-- **Meta no app:** manter; hoje 2354 kcal; macros 131 g proteína (2,0 g/kg), 325 g carbo, 59 g gordura.
+- **Meta no app:** manter; hoje 2029 kcal; macros 131 g proteína (2,0 g/kg), 244 g carbo, 59 g gordura.
 - **Peso:** 65,5 kg em 30/11; +0,3 kg em ~4 semanas.
 
 ---
