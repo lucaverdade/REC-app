@@ -305,8 +305,9 @@ const r1 = (x: number | null | undefined) => (x == null ? null : Math.round(x * 
 // 18/12: memória por requisição (só em GET). A aba Hoje fazia ~70 consultas ao D1, várias repetidas
 // (configurações, Strain diário, plano da semana, marcação de doente); agora cada uma sai uma vez por requisição.
 let RQ: Map<string, unknown> | null = null;
+let WRITES = 0; // escrita em andamento no mesmo isolate: memória desligada até ela acabar (nada de ler valor antigo)
 function memo<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  if (!RQ) return fn();
+  if (!RQ || WRITES > 0) return fn();
   if (!RQ.has(key)) { const p = fn(); RQ.set(key, p); p.catch(() => RQ?.delete(key)); }
   return RQ.get(key) as Promise<T>;
 }
@@ -2354,9 +2355,12 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     ctxRef = ctx;
     RQ = req.method === 'GET' ? new Map() : null;
+    const w = req.method !== 'GET' && req.method !== 'HEAD';
+    if (w) WRITES++;
     // 18/12: erro inesperado vira JSON com mensagem (antes: página HTML "Internal server error" e o app só mostrava "HTTP 500")
     try { return await route(req, env, ctx); }
     catch (e) { console.error('erro', new URL(req.url).pathname, e); return json({ error: `erro no servidor (${String((e as Error)?.message ?? e).slice(0, 120)})` }, 500); }
+    finally { if (w) { WRITES--; RQ = null; } }
   },
   async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
     RQ = null; // memória por requisição não vale na rotina
