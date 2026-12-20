@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-21",
   "fase": "Base, semana 2 de 12 (18 km), viagem",
-  "notas": "Viagem: só corrida e academia, sem natação e sem bike; a corrida não sobe para compensar. O circuito de terça depende da academia: o Luca confirma na chegada (19/12) e o chat ajusta. Volta sábado 26/12. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. Academia todo dia (academia do hotel): peito e costas 3× na semana, Pernas 1× (quarta, longe do longo). Sem o aparelho, troque pelo equivalente com halter, elástico ou peso do corpo (ex.: supino → flexão com pés elevados; puxada → remada com halter; agachamento → goblet ou búlgaro com halter). Corridas na esteira a 1%, se não houver rua boa. No calor, corra cedo ou à noite e hidrate.",
+  "notas": "Viagem: só corrida e academia, sem natação e sem bike; a corrida não sobe para compensar. O circuito de terça depende da academia: o Luca confirma na chegada (19/12) e o chat ajusta. Volta sábado 26/12. FC de repouso >42 ou HRV <95 tira a corrida do dia; HRV <90 corta o dia; dor ≥3/10 vira corrida fácil em piso macio; dor ≥5, aguda, no osso ou à noite para tudo. Academia todo dia (academia do hotel): peito e costas 3× na semana, Pernas 1× (quarta, longe do longo). Academia do lugar (vídeo de 20/12): Smith com crossover/cabos, barra fixa no pórtico, banco ajustável, torre de halteres, anilhas, espaldar e esteira; os exercícios já estão adaptados a ela. Corridas na esteira a 1%, se não houver rua boa. No calor, corra cedo ou à noite e hidrate.",
   "dias": {
     "2026-12-21": [
       {
@@ -21,12 +21,12 @@
         "minutos": 50,
         "zona": "Z1",
         "blocos": [
-          "Supino reto 4×6–8",
-          "Supino inclinado halteres 3×8–10",
-          "Crucifixo ou crossover 2×12–15",
-          "Elevação lateral 3×12–15",
-          "Tríceps na polia 3×10–12",
-          "Tríceps francês ou testa 2×10–12"
+          "Supino reto no Smith 4×6–8",
+          "Supino inclinado halteres (banco ajustável) 3×8–10",
+          "Crossover no cabo 2×12–15",
+          "Elevação lateral halter 3×12–15",
+          "Tríceps corda no cabo 3×10–12",
+          "Tríceps francês halter 2×10–12"
         ],
         "chave": false,
         "nota": "RIR 1–2 (sobram 1–2 reps); fechou o topo da faixa em todas as séries, sobe a carga."
@@ -52,11 +52,11 @@
         "minutos": 50,
         "zona": "Z1",
         "blocos": [
-          "Barra fixa ou puxada 4×6–10",
-          "Remada curvada ou cavalinho 3×8–10",
+          "Barra fixa no topo do pórtico 4×6–10 (sem conseguir: puxada no cabo alto)",
+          "Remada curvada no Smith 3×8–10",
           "Remada unilateral halter 3×10–12",
-          "Face pull ou crucifixo inverso 3×12–15",
-          "Rosca direta 3×8–12",
+          "Face pull na corda 3×12–15",
+          "Rosca direta (barra ou halter) 3×8–12",
           "Rosca martelo 2×10–12"
         ],
         "chave": false,
@@ -81,11 +81,12 @@
         "minutos": 35,
         "zona": "Z1",
         "blocos": [
-          "Agachamento livre 4×4–6 (RIR 2)",
-          "Stiff ou levantamento romeno 3×5–6",
-          "Mesa flexora ou hip thrust 3×6–8",
-          "Panturrilha unipodal 3×8 (3\" sobe, 3\" desce)",
-          "Pulo no caixote 3×5"
+          "Agachamento no Smith 4×4–6 (RIR 2)",
+          "Stiff com barra ou halteres 3×5–6",
+          "Flexão nórdica no espaldar (pés presos) 3×4–6, descida lenta",
+          "Hip thrust no Smith com banco 3×6–8",
+          "Panturrilha unipodal com halter num degrau 3×8 (3\" sobe, 3\" desce)",
+          "Salto vertical 3×5"
         ],
         "chave": false,
         "nota": "Carga alta e poucas reps; nunca na véspera do longo."
@@ -99,11 +100,11 @@
         "zona": "Z1",
         "blocos": [
           "Supino inclinado halteres 3×8–10",
-          "Puxada ou barra 3×8–10",
-          "Desenvolvimento halteres 3×8–10",
-          "Remada baixa 3×10–12",
-          "Elevação lateral 2×15",
-          "Rosca + tríceps em bi-set 2×12"
+          "Puxada no cabo alto ou barra 3×8–10",
+          "Desenvolvimento halteres sentado 3×8–10",
+          "Remada baixa no cabo 3×10–12",
+          "Elevação lateral no cabo 2×15",
+          "Rosca no cabo + tríceps corda em bi-set 2×12"
         ],
         "chave": false,
         "nota": "2º estímulo da semana de peito, costas, ombro e braço."
@@ -127,11 +128,12 @@
         "minutos": 40,
         "zona": "Z1",
         "blocos": [
-          "Desenvolvimento 3×8–10",
-          "Elevação lateral 3×12–15",
-          "Crucifixo inverso 3×12–15",
-          "Rosca + tríceps em bi-set 3×10–12",
-          "Prancha 3×40\" + prancha lateral 2×30\"/lado"
+          "Desenvolvimento no Smith 3×8–10",
+          "Elevação lateral no cabo 3×12–15",
+          "Crucifixo inverso no cabo 3×12–15",
+          "Rosca + tríceps no cabo em bi-set 3×10–12",
+          "Elevação de pernas no espaldar 3×10",
+          "Prancha 3×40\""
         ],
         "chave": false
       }
@@ -143,12 +145,12 @@
         "minutos": 50,
         "zona": "Z1",
         "blocos": [
-          "Supino reto 4×6–8",
-          "Supino inclinado halteres 3×8–10",
-          "Crucifixo ou crossover 2×12–15",
-          "Elevação lateral 3×12–15",
-          "Tríceps na polia 3×10–12",
-          "Tríceps francês ou testa 2×10–12"
+          "Supino reto no Smith 4×6–8",
+          "Supino inclinado halteres (banco ajustável) 3×8–10",
+          "Crossover no cabo 2×12–15",
+          "Elevação lateral halter 3×12–15",
+          "Tríceps corda no cabo 3×10–12",
+          "Tríceps francês halter 2×10–12"
         ],
         "chave": false,
         "nota": "2º treino de peito da semana (o Upper de quinta foi o 1º estímulo depois de segunda)."
@@ -172,11 +174,11 @@
         "minutos": 50,
         "zona": "Z1",
         "blocos": [
-          "Barra fixa ou puxada 4×6–10",
-          "Remada curvada ou cavalinho 3×8–10",
+          "Barra fixa no topo do pórtico 4×6–10 (sem conseguir: puxada no cabo alto)",
+          "Remada curvada no Smith 3×8–10",
           "Remada unilateral halter 3×10–12",
-          "Face pull ou crucifixo inverso 3×12–15",
-          "Rosca direta 3×8–12",
+          "Face pull na corda 3×12–15",
+          "Rosca direta (barra ou halter) 3×8–12",
           "Rosca martelo 2×10–12"
         ],
         "chave": false,
