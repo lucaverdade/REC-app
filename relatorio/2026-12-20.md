@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-20
 
-Gerado 06:15 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 216.
+Gerado 20:01 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga esperada por semana 198–283, feita nesta semana 216.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -26,11 +26,12 @@ Gerado 06:15 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
   - Respiração: 14,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 28 (base 27)
 - **Sono:** 5h52 (base 7h30); dívida 14 dias 0h10; regularidade 0/100
-- **Carga:** Fitness 29, Fadiga 22, Forma +13% (Descansado); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 4,1 (carga 9)
+- **Carga:** Fitness 29, Fadiga 22, Forma +13% (Descansado); Strain hoje até agora 0,3 de 21 (carga dos treinos 0, movimento fora de treino 31 kcal); meta do dia Strain 4,1 (carga 9)
 - **Status de treino:** Perdendo forma — Fitness caindo há semanas com carga baixa. (HRV 7 noites: Estável)
 - **Estresse acumulado 31 dias:** Alto
 - **Alerta:** Volume de corrida da semana acima do normal.
-- **Dor (7 dias):** 14/12 muscular, forte; 15/12 muscular, leve; 16/12 muscular, leve; 17/12 muscular, forte; 18/12 muscular, forte; 19/12 muscular (outra), forte
+- **Como me sinto hoje:** 4/10
+- **Dor (7 dias):** 14/12 muscular, forte; 15/12 muscular, leve; 16/12 muscular, leve; 17/12 muscular, forte; 18/12 muscular, forte; 19/12 muscular (outra), forte; 20/12 muscular, forte
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
 - **Revisão de 3 dias:** última em 2026-12-18; próxima em 2026-12-21
@@ -40,8 +41,8 @@ Gerado 06:15 (Brasília). Fase: Base de corrida (base), semana 1 de 12; carga es
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| dom 20/12 | 22 | 22 | 96 (106) | 40 (38) | 5h52 | 0 | – | – | – |
-| sáb 19/12 | 51 | 51 | 98 (106) | 38 (38) | 7h53 | 10,5 (40) | Corrida 44′ Strain 9,3, Academia 38′ Strain 0,7 | 7 | Dor muscular |
+| dom 20/12 | 22 | 22 | 96 (106) | 40 (38) | 5h52 | 0,3 (0) | – | 4 | – |
+| sáb 19/12 | 51 | 51 | 98 (106) | 38 (38) | 7h53 | 10,5 (40) | Corrida 44′ Strain 9,3, Academia 38′ Strain 0,7 | 7 | Dor muscular, Dormi tarde |
 | sex 18/12 | 44 | 44 | 94 (106) | 41 (38) | 8h10 | 4,3 (12) | Bike 67′ Strain 3,6 | 7 | Acordei antes da hora, Dormi tarde, Quarto quente |
 | qui 17/12 | 27 | 27 | 99 (106) | 40 (38) | 6h07 | 5,8 (14) | Corrida 32′ Strain 3,9, Academia 16′ Strain 0,3 | 4 | Calor, Dor ou desconforto, Dormi tarde, Jantar tarde, Treino à noite |
 | qua 16/12 | 54 | 56 | 102 (106) | 39 (38) | 8h22 | 9,2 (36) | Hyrox 38′ Strain 8,9 | 7 | Acordei várias vezes, Acordei antes da hora, Demorei para pegar no sono, Dor muscular, Dormi tarde, Quarto quente, Acordei para fazer xixi |
@@ -86,10 +87,10 @@ Comido = o que o Luca registra no app (pode faltar refeição em dia sem registr
 | 17/12 | sem registro | 2381 | – | – | – | – |
 | 18/12 | sem registro | 2355 | – | – | – | – |
 | 19/12 | sem registro | 2706 | – | – | – | – |
-| 20/12 (até agora) | sem registro | ~2033 previsto | – | – | – | – |
+| 20/12 (até agora) | sem registro | ~2006 previsto | – | – | – | – |
 
 - **Saldo médio** (dias completos com registro, sem pausa): poucos dias.
-- **Meta no app:** manter; hoje 2033 kcal; macros 131 g proteína (2,0 g/kg), 245 g carbo, 59 g gordura.
+- **Meta no app:** manter; hoje 2006 kcal; macros 131 g proteína (2,0 g/kg), 238 g carbo, 59 g gordura.
 - **Peso:** 65,5 kg em 30/11; +0,3 kg em ~4 semanas.
 
 ---
