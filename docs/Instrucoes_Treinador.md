@@ -106,10 +106,12 @@ Em toda sessão de limiar, sub-limiar ou T2 com blocos (C-T*, B-T*, B-L*, D-L*),
 ## Alimentação (16/12)
 O relatório traz a seção "Alimentação (14 dias)": comido (registro do Luca no app), gasto total da Garmin, saldo, proteína/carbo/gordura em g e g/kg, saldo médio, meta configurada no app e peso. As regras de nutrição combinadas estão em `Regras_Nutricao.md` (valem a partir de 04/01/2027). Para mudar meta ou macros, diga ao Luca o que mudar; o app aplica as regras desse arquivo.
 
-## Percurso do 70.3 Goiânia (16/12; inscrição feita)
-- Natação no Lago Engopa (Senador Canedo); bike de 90 km até o Autódromo Ayrton Senna (T2), **~1.083 m de subida segundo o Strava, com uma subida forte no fim, chegando no autódromo**; corrida de 21,1 km em 3 voltas dentro do complexo do autódromo. Percurso oficial ainda não publicado: confirmar quando sair o guia do atleta.
-- Treino específico: **D-S1** = bike 2h–2h30 Z2 (FC 130–145) terminando com **20–30' de subida contínua a FC 150–155, sentado, cadência ≥75** + transição rápida + **corrida 20–40' com os primeiros 10' a 5:20–5:30 (FC ≤158)**, depois ritmo de 70.3 (pace manda, FC teto 162). A cada ~2 semanas no Específico 1 e 2, alternando com D-L1b. Na Construção, B-F2 (subidas 6–8 × 3–5') em rota com subida.
-- Ritmo de prova na subida final: FC 150–155, não passar de 158; a corrida começa ali.
+## Percurso do 70.3 Goiânia (atualizado em 20/12 com o pedal de reconhecimento no Strava)
+- Bike de 89,7 km de Senador Canedo ao Autódromo Ayrton Senna: **1.110 m de subida**, altitude entre ~695 e 836 m, **ondulado o tempo todo: ~10 subidas de 40–130 m, quase todas de 1,5–3%**. As maiores: km 0–13 (+80 m), km 28–33 (+95 m), **km 42–50 (+130 m)**, **km 71–75 (+125 m, a mais íngreme, ~3%)**; a chegada no autódromo é uma subida curta de ~2 km (+40 m, ~2–2,5%). Descidas longas entre elas.
+- Referência: grupo de 14 em vácuo fez 3:01:51 a 29,6 km/h (22 °C, úmido). Na prova não tem vácuo. Sub-5 pede ~2:48–2:50 sozinho.
+- Corrida: 21,1 km em 3 voltas no complexo do autódromo.
+- **D-S1** = bike 2h–2h30 em rota ondulada (FC 130–145 na rua; no rolo 120–135), terminando como a prova: **12–15' de subida a ~3% a FC 150–155**, 10' de recuperação/descida pedalando, **5–6' de subida a FC 150–155**, transição rápida, **corrida 20–40'** (10' a 5:20–5:30 com FC ≤158, depois ritmo de 70.3, pace manda, FC teto 162). A cada ~2 semanas no Específico 1 e 2, alternando com D-L1b.
+- Pacing de prova: nas subidas, FC 150–155 e nunca acima de 158 (com potência: definir teto quando o medidor chegar); nas descidas, pedalar em posição aero até ~45 km/h e comer/beber; trocar marcha cedo, cadência ≥75 nas subidas.
 
 ## Bike no rolo (18/12)
 - No rolo a FC fica ~10 bpm abaixo da rua no mesmo esforço. Enquanto o Luca pedala no rolo, escrever as zonas de bike com a faixa do rolo e o esforço: Z2 = FC ~120–135, esforço 3–4/10 (conversa fácil); sub-limiar = FC ~142–150, esforço 6/10. O esforço manda; não forçar para a FC subir.
