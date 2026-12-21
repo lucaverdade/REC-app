@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-20",
+  "atualizado": "2026-12-21",
   "fases": [
     {
       "tipo": "recuperacao",
@@ -31,7 +31,7 @@
       "tipo": "especifico",
       "nome": "Específico 1: longo em ritmo",
       "semanas": 4,
-      "objetivo": "Periodização reversa (16/12): os 2 últimos meses são longo em ritmo firme. Bike 7–7,5 h com longos de 2h30–3h30 e blocos a FC 148–153 nas subidas (~12 m/km, perfil de Goiânia: 1.110 m em ~10 subidas de 40–130 m a 1,5–3%); T2 com corrida em ritmo de 70.3; longo de corrida com final em ritmo de prova (C-P3); D-L1/D-L1b alternando; VO2 só manutenção a cada ~3 semanas; Red Mist e contínuo longo na natação. A cada ~2 semanas, D-S1: longo ondulado terminando como a prova (subida de 12–15' a ~3% a FC 150–155, 10' de recuperação, subida final de 5–6' a FC 150–155) e corrida logo depois (T2)."
+      "objetivo": "Periodização reversa (16/12): os 2 últimos meses são longo em ritmo firme. Bike 7–7,5 h com longos de 2h30–3h30 e blocos a FC 148–153 nas subidas (~12 m/km, perfil de Goiânia: 1.110 m, ondulado; maior subida 8,6 km a 2% (km 41–50), mais dura 3,7 km a 4,4% com 500 m a 8,3% (km 71,6–75,3)); T2 com corrida em ritmo de 70.3; longo de corrida com final em ritmo de prova (C-P3); D-L1/D-L1b alternando; VO2 só manutenção a cada ~3 semanas; Red Mist e contínuo longo na natação. A cada ~2 semanas, D-S1: longo ondulado terminando como a prova (12–14' de subida a ~4% com 1–2' a ~8%, 8–10' de descida, 2 subidas curtas de 3–4') e corrida logo depois (T2)."
     },
     {
       "tipo": "especifico",
