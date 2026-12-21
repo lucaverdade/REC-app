@@ -2166,3 +2166,11 @@ html, body { overflow-x: clip; }
 /* 18/12: área de toque de ~44 pt nos botões pequenos de fechar, "i" e setas de dia (desenho igual) */
 .info-btn, .mr-close, .tmr-close, [data-day] { position: relative; }
 .info-btn::after, .mr-close::after, .tmr-close::after, [data-day]::after { content: ''; position: absolute; inset: -11px; }
+
+/* 21/12: marcar várias e salvar de uma vez */
+.hb-save { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  margin-top: var(--sp-3); padding: 8px 8px 8px 16px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 10%, var(--bg)); box-shadow: 0 6px 20px rgb(0 0 0 / .45); }
+.hb-save[hidden] { display: none; }
+.hb-n { font-size: var(--t-m); color: var(--text-2); }
+.hb-go { border: 0; border-radius: var(--r-pill); padding: 9px 20px; background: var(--text); color: var(--bg); font: 600 var(--t-m) var(--font); min-height: 36px; }
+.hb-go:disabled { opacity: .6; }

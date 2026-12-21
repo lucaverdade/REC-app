@@ -94,12 +94,7 @@ export function bodyRead(i: ReadIn): ReadOut {
   if (T.has('viagem')) C.push({ k: 'viagem', score: 3.6, why: 'você marcou viagem', expect: 'Fuso, cama e horário costumam mexer por 1–2 noites.', days: 2 });
   if (T.has('calor')) C.push({ k: 'calor', score: 3.2, why: 'você marcou calor', expect: 'Noite quente costuma afetar só aquela noite.', days: 1 });
   if (T.has('jantar') || T.has('jantar_pesado')) C.push({ k: 'jantar', score: 3.0, why: `jantar ${T.has('jantar_pesado') ? 'pesado' : 'tarde'} ontem`, expect: 'Costuma ser só essa noite.', days: 1 });
-  // 17/12: o que você marcou em "Noite passada" e no dia anterior que mexe no sono vem antes do treino
-  const NIGHT: Record<string, string> = { demorei: 'demorou para pegar no sono', xixi: 'acordou para fazer xixi', acordei: 'acordou várias vezes', barulho: 'barulho ou luz', quarto_quente: 'quarto quente',
-    fora: 'dormiu fora de casa', despertador: 'despertador cedo', dormi_tarde: 'dormiu tarde', acordei_cedo: 'acordou antes da hora', sono_agitado: 'sono agitado', sede: 'acordou com sede', dor_noite: 'dor ou desconforto à noite', quarto_frio: 'quarto frio',
-    cafeina: 'cafeína depois das 16 h', tela: 'celular até tarde', liquido: 'muito líquido à noite', treino_noite: 'treino à noite' };
-  const nt = Object.keys(NIGHT).filter((k) => T.has(k));
-  if (nt.length) C.push({ k: 'noite_reg', score: 3.4 + 0.2 * Math.min(3, nt.length - 1), why: `você marcou ${join(nt.slice(0, 3).map((k) => NIGHT[k]))}${nt.length > 3 ? ` e mais ${nt.length - 3}` : ''}`, expect: 'Costuma ser só essa noite.', days: 1 });
+  // 21/12 (Luca): o que ele marca em "Noite passada" é só registro; não vira causa na frase
   if (i.bedLateMin != null && i.bedLateMin >= 60 && !T.has('dormi_tarde')) C.push({ k: 'horario', score: 3.3, why: `você foi dormir ${i.bedAt ? `às ${i.bedAt}, ` : ''}${Math.floor(i.bedLateMin / 60)}h${String(i.bedLateMin % 60).padStart(2, '0')} mais tarde que o seu normal`, expect: 'Horário fora do normal costuma afetar só essa noite.', days: 1 });
   else if (i.wakeEarlyMin != null && i.wakeEarlyMin >= 60 && !T.has('despertador') && !T.has('acordei_cedo')) C.push({ k: 'horario', score: 3.1, why: `você acordou ${Math.floor(i.wakeEarlyMin / 60)}h${String(i.wakeEarlyMin % 60).padStart(2, '0')} mais cedo que o seu normal`, expect: 'Costuma ser só essa noite.', days: 1 });
   if (T.has('doente')) C.push({ k: 'doente', score: 3.5, why: 'você marcou "Doente"', expect: 'Treino leve ou nada até os sinais voltarem.', days: 7 });
@@ -172,7 +167,7 @@ export function bodyRead(i: ReadIn): ReadOut {
   const low = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)); // não vira "hRV"
   if (state === 'noite' && lifeCause) {
     const lifes = C.filter((c) => LIFE.includes(c.k)).slice(0, 2);
-    lines.push(`${sigTxt}: ${join(lifes.map((c, k) => (k === 0 ? c.why : low(c.why))))}. Isso sozinho já mexe no HRV e na FC de repouso.`);
+    lines.push(`${sigTxt}: ${join(lifes.map((c, k) => (k === 0 ? c.why : low(c.why))))}. Isso costuma mexer no HRV e na FC de repouso.`);
     if (loadCause) lines.push(`O treino também pode somar (${loadCause.why}), mas com ${lifeCause.k === 'sono' ? 'a noite curta' : lifeCause.k === 'horario' || lifeCause.k === 'noite_reg' ? 'a noite atrapalhada' : 'isso no meio'} não dá para separar.`);
     if (i.offStreak > 2) { tone = 'alerta'; lines.push(`Já são ${nd(i.offStreak)} fora do normal: se continuar depois de uma noite normal, aí aponta para o treino ou para doença.`); }
     else lines.push(`${lifeCause.expect} Se os sinais continuarem depois de uma noite normal, aí sim aponta para o treino.`);

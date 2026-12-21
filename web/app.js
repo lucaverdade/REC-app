@@ -938,7 +938,8 @@ function render(d) {
           const onXs = xs.filter((h) => d.habits.on.includes(h.key)), on = onXs.length, open = d.isToday && !on && (g === 'noite' ? hr < 14 : g === 'dia' ? hr >= 14 : false);
           return `<details class="hb-g"${open ? ' open' : ''}><summary class="hb-h">${t}${on ? `<span class="hb-sum">${onXs.map((h) => `<i>${esc(h.label)}</i>`).join('')}</span>` : ''}</summary><div class="hb-list">${xs.map((h, i) => `<button type="button" class="hb${i >= 6 && !d.habits.on.includes(h.key) ? ' hb-extra' : ''}" data-tag="${h.key}" data-g="${g}" data-night="${g === 'noite'}" aria-pressed="${d.habits.on.includes(h.key)}">${esc(h.label)}</button>`).join('')}${xs.filter((h, i) => i >= 6 && !d.habits.on.includes(h.key)).length ? `<button type="button" class="hb hb-more" data-hbmore>Mais ${xs.filter((h, i) => i >= 6 && !d.habits.on.includes(h.key)).length}</button>` : ''}</div></details>`;
         };
-        return grp('noite', d.isToday ? 'Noite passada' : 'Noite anterior') + grp('dia', d.isToday ? 'Hoje' : 'No dia') + grp('cuidado', 'Recuperação');
+        return grp('noite', d.isToday ? 'Noite passada' : 'Noite anterior') + grp('dia', d.isToday ? 'Hoje' : 'No dia') + grp('cuidado', 'Recuperação')
+          + '<div class="hb-save" hidden><span class="hb-n"></span><button type="button" class="hb-go">Salvar</button></div>';
       })() : ''}
     </section>`,
     }[k] ?? '')).join('\n')}
@@ -1042,19 +1043,42 @@ function render(d) {
   // diário de hábitos
   // 14/12 (U2): os 6 mais usados de cada grupo aparecem; o resto fica em "Mais"
   screen.querySelectorAll('[data-hbmore]').forEach((b) => b.addEventListener('click', () => { b.closest('.hb-list').classList.add('show-all'); b.remove(); }));
-  screen.querySelectorAll('.hb:not(.hb-more)').forEach((b) => b.addEventListener('click', async () => {
-    const on = b.getAttribute('aria-pressed') !== 'true';
-    b.setAttribute('aria-pressed', String(on));
-    // a noite pertence ao dia anterior (o efeito é no REC desta manhã)
-    const date = b.dataset.night === 'true' ? addDaysIso(todayIso, -1) : todayIso;
-    if (on) try { const u = JSON.parse(localStorage.getItem('rec.tagUse') || '{}'); u[b.dataset.tag] = (u[b.dataset.tag] ?? 0) + 1; localStorage.setItem('rec.tagUse', JSON.stringify(u)); } catch {}
+  // 21/12 (Luca): marca várias e salva de uma vez; nada recarrega a tela no meio
+  const pend = new Map(); // tag → { date, on }
+  const bar = screen.querySelector('.hb-save'), barN = bar?.querySelector('.hb-n'), goBtn = bar?.querySelector('.hb-go');
+  const showBar = () => { if (!bar) return; bar.hidden = !pend.size; barN.textContent = `${pend.size} ${pend.size === 1 ? 'mudança' : 'mudanças'}`; goBtn.disabled = false; goBtn.textContent = 'Salvar'; };
+  screen.querySelectorAll('.hb:not(.hb-more)').forEach((b) => {
+    b.dataset.was = b.getAttribute('aria-pressed') === 'true' ? 'true' : 'false';
+    b.addEventListener('click', () => {
+      const was = b.dataset.was === 'true';
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      // a noite pertence ao dia anterior
+      const date = b.dataset.night === 'true' ? addDaysIso(todayIso, -1) : todayIso;
+      if (on === was) pend.delete(b.dataset.tag); else pend.set(b.dataset.tag, { date, tag: b.dataset.tag, on });
+      showBar();
+    });
+  });
+  const flush = async (keepalive = false) => {
+    if (!pend.size) return true;
+    const items = [...pend.values()];
     try {
-      await api('/api/tags', { method: 'POST', body: JSON.stringify({ date, tag: b.dataset.tag, on }) });
-      // 17/12: o que você marca da noite passada entra na leitura do corpo desta manhã; recarrega para refazer a frase
-      if (b.dataset.night === 'true' && d.isToday) { clearTimeout(window._recTagT); window._recTagT = setTimeout(() => { todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} load(); }, 1200); }
-    }
-    catch { b.setAttribute('aria-pressed', String(!on)); }
-  }));
+      await api('/api/tags/batch', { method: 'POST', body: JSON.stringify({ items }), ...(keepalive ? { keepalive: true } : {}) });
+      try { const u = JSON.parse(localStorage.getItem('rec.tagUse') || '{}'); for (const x of items) if (x.on) u[x.tag] = (u[x.tag] ?? 0) + 1; localStorage.setItem('rec.tagUse', JSON.stringify(u)); } catch {}
+      for (const x of items) { const el = screen.querySelector(`.hb[data-tag="${x.tag}"]`); if (el) el.dataset.was = String(x.on); }
+      pend.clear(); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {}
+      return true;
+    } catch { return false; }
+  };
+  goBtn?.addEventListener('click', async () => {
+    goBtn.disabled = true; goBtn.textContent = 'Salvando…';
+    if (await flush()) { barN.textContent = 'Salvo'; goBtn.hidden = true; setTimeout(() => { bar.hidden = true; goBtn.hidden = false; }, 1500); }
+    else { goBtn.disabled = false; goBtn.textContent = 'Tentar de novo'; }
+  });
+  // saiu da tela ou do app sem salvar: salva sozinho para não perder o que marcou
+  const autoSave = () => { if (pend.size) flush(true); };
+  window.removeEventListener('hashchange', window._recHbSave || (() => {})); window._recHbSave = autoSave; window.addEventListener('hashchange', autoSave);
+  document.removeEventListener('visibilitychange', window._recHbVis || (() => {})); window._recHbVis = () => { if (document.visibilityState === 'hidden') autoSave(); }; document.addEventListener('visibilitychange', window._recHbVis);
 
   // atualizar
   const sync = screen.querySelector('.sync');

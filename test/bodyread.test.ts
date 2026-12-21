@@ -25,6 +25,6 @@ const base17 = { date: '2026-12-17', z: { hrv: -0.8, rhr: -0.9, resp: 0, sleep: 
   loads: [{ date: '2026-12-11', load: 80 }, { date: '2026-12-12', load: 90 }, { date: '2026-12-13', load: 60 }, { date: '2026-12-14', load: 90 }, { date: '2026-12-15', load: 290 }, { date: '2026-12-16', load: 40 }],
   typical: 100, maxYear: 500, max90: 400, acwr: 1.27, sleepH: 6.12, sleepBase: 7.5, debtH: 2, tagsYesterday: [] as string[] };
 const s1 = bodyRead(base17); ok(s1.title === 'Noite curta.' && /6h07/.test(s1.lines[0]), 'noite curta antes do treino');
-const s2 = bodyRead({ ...base17, sleepH: 7.4, tagsYesterday: ['acordei'] }); ok(s2.title === 'Noite fora do normal.' && /acordou várias vezes/.test(s2.lines[0]), 'marcação da noite');
+const s2 = bodyRead({ ...base17, sleepH: 7.4, tagsYesterday: ['acordei', 'quarto_quente'] }); ok(!/acordou|quarto/.test(s2.lines.join(' ')), 'marcação da noite é só registro (21/12)');
 const s3 = bodyRead({ ...base17, sleepH: 7.4, bedLateMin: 85, bedAt: '00:40' }); ok(/00:40/.test(s3.lines[0]), 'dormiu mais tarde');
 console.log('· 17/12 noite curta\n ', s1.title, '|', s1.lines.join(' / '));

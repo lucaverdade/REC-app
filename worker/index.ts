@@ -2281,7 +2281,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-18c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-21a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2497,6 +2497,18 @@ async function handle(req: Request, env: Env): Promise<Response> {
       }
       await recompute(env, today, 35).catch(() => 0); // 11/12: REC dos dias doentes sem crédito de sono longo
       return json({ ok: true, list: await illList(env, addDays(today, -365)) });
+    }
+    // 21/12: várias marcações de uma vez (o app junta e salva no botão Salvar)
+    if (url.pathname === '/api/tags/batch' && req.method === 'POST') {
+      const b = await req.json<{ items?: { date?: string; tag?: string; on?: boolean }[] }>().catch(() => ({}) as { items?: { date?: string; tag?: string; on?: boolean }[] });
+      const items = (b.items ?? []).filter((x) => x.tag && HABIT_KEYS.has(x.tag) && isDate(x.date ?? null)).slice(0, 60);
+      if (!items.length) return json({ error: 'nada_para_salvar' }, 400);
+      await env.DB.batch(items.map((x) => x.on
+        ? env.DB.prepare('INSERT OR IGNORE INTO habit_tags (date, tag) VALUES (?1, ?2)').bind(x.date, x.tag)
+        : env.DB.prepare('DELETE FROM habit_tags WHERE date = ?1 AND tag = ?2').bind(x.date, x.tag)));
+      const sick = items.find((x) => x.tag === 'doente');
+      if (sick) await recompute(env, brtToday(), Math.max(10, daysBetween(sick.date as string, brtToday()) + 2)).catch(() => 0);
+      return json({ ok: true, n: items.length });
     }
     if (url.pathname === '/api/tags' && req.method === 'POST') {
       const body = await req.json<{ date?: string; tag?: string; on?: boolean }>().catch(() => ({}) as { date?: string; tag?: string; on?: boolean });
