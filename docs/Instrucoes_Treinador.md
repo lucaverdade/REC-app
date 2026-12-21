@@ -122,3 +122,6 @@ O relatório traz a seção "Alimentação (14 dias)": comido (registro do Luca 
 
 ## Bike no rolo (18/12)
 - No rolo a FC fica ~10 bpm abaixo da rua no mesmo esforço. Enquanto o Luca pedala no rolo, escrever as zonas de bike com a faixa do rolo e o esforço: Z2 = FC ~120–135, esforço 3–4/10 (conversa fácil); sub-limiar = FC ~142–150, esforço 6/10. O esforço manda; não forçar para a FC subir.
+
+## Academia (21/12)
+O Luca marca no app cada exercício de academia feito e a carga (kg). O relatório traz a seção "Academia (14 dias, marcado pelo Luca)" com exercício e carga por dia. Use para decidir progressão de carga. O app reconhece o exercício pelo nome, então mantenha os nomes estáveis de uma semana para outra (ex.: sempre "Supino reto no Smith"), com séries e reps depois do nome ("4×6–8").
