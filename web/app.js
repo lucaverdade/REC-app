@@ -769,7 +769,11 @@ function loadLine(l, date) {
 function sessionsHtml(pl, acts) {
   const used = new Set();
   const rows = pl.map((p) => {
-    const a = acts.find((x, i) => !used.has(i) && x.sport === p.sport && used.add(i));
+    // 21/12: mesma modalidade; sem nenhuma, um Hyrox/outro planejado aceita uma atividade "outro" (ex.: boxe)
+    const pick = (ok) => acts.findIndex((x, i) => !used.has(i) && ok(x));
+    let i = pick((x) => x.sport === p.sport);
+    if (i < 0 && (p.sport === 'hyrox' || p.sport === 'outro')) i = pick((x) => x.sport === 'outro');
+    const a = i >= 0 ? (used.add(i), acts[i]) : undefined;
     return { p, a };
   });
   acts.forEach((a, i) => { if (!used.has(i)) rows.push({ p: null, a }); });

@@ -1,7 +1,7 @@
 // REC — Worker: API + rotina da manhã. Os arquivos do app (web/) são servidos como assets estáticos.
 import { recWithNap, computeRec, WEIGHTS, phi, type Contributor, type DailyInput } from '../src/rec.ts';
 import { alerts, comment, contributors, type RecRow } from '../src/today.ts';
-import { SPORT_LABEL, sportOf, type Sport } from '../src/sports.ts';
+import { sportFits, SPORT_LABEL, sportOf, type Sport } from '../src/sports.ts';
 import { acwr, formZone, pmc, strainHR, ZONE_FALLBACK } from '../src/load.ts';
 import { DISTANCES, predictAll, vdotFromRun, vdotOn, type DistKey } from '../src/predict.ts';
 import { bedtimeTarget, debtLevel, irregularNights, regularity, regularityScore, responseNeed, sleepDebt, sleepNeedTonight, type SleepNight } from '../src/sleep.ts';
@@ -123,6 +123,7 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS plan_override (week TEXT PRIMARY KEY, json TEXT NOT NULL, at TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS plan_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, kind TEXT, from_date TEXT, to_date TEXT, title TEXT, reason TEXT, before TEXT, after TEXT, undone INTEGER DEFAULT 0)'),
+    env.DB.prepare("UPDATE activities SET sport = 'hyrox' WHERE type IN ('boxing', 'kickboxing', 'mixed_martial_arts', 'hiit') AND sport <> 'hyrox'"),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS gym_log (date TEXT NOT NULL, key TEXT NOT NULL, name TEXT, done INTEGER NOT NULL DEFAULT 0, kg REAL, at TEXT, PRIMARY KEY (date, key))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS coach_notes (key TEXT PRIMARY KEY, date TEXT NOT NULL, title TEXT, text TEXT NOT NULL, at TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS illness (id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL, end TEXT, note TEXT)'),
@@ -1352,7 +1353,7 @@ async function weekPayload(env: Env, req: Request, offset: number) {
       }
       plannedMin += p.minutos ?? 0;
       const est = plannedStrainEst(p, rates), ps = est.v; plannedStrainTot += ps ?? 0;
-      const hit = ex.find((e) => !e.matched && e.sport === sport);
+      const hit = ex.find((e) => !e.matched && sportFits(sport, e.sport as Sport, true)) ?? ex.find((e) => !e.matched && sportFits(sport, e.sport as Sport, false));
       let status: 'feito' | 'parcial' | 'nao_feito' | 'previsto';
       if (hit) { hit.matched = true; status = !p.minutos || (hit.min ?? 0) >= p.minutos * 0.8 ? 'feito' : 'parcial'; }
       else status = date < today ? 'nao_feito' : 'previsto';
@@ -2292,7 +2293,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-21b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-21c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
