@@ -123,6 +123,7 @@ async function ensureSchema(env: Env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS weights (date TEXT PRIMARY KEY, kg REAL, feel TEXT, updated_at TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS plan_override (week TEXT PRIMARY KEY, json TEXT NOT NULL, at TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS plan_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, kind TEXT, from_date TEXT, to_date TEXT, title TEXT, reason TEXT, before TEXT, after TEXT, undone INTEGER DEFAULT 0)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS gym_log (date TEXT NOT NULL, key TEXT NOT NULL, name TEXT, done INTEGER NOT NULL DEFAULT 0, kg REAL, at TEXT, PRIMARY KEY (date, key))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS coach_notes (key TEXT PRIMARY KEY, date TEXT NOT NULL, title TEXT, text TEXT NOT NULL, at TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS illness (id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL, end TEXT, note TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS act_metrics (id TEXT PRIMARY KEY, hrr60 REAL, hrr_n INTEGER, decoup REAL, dur_hra REAL, dur_hrb REAL, dur_min INTEGER, lat REAL, lon REAL, temp REAL, dew REAL, heat_pct REAL, fit_at TEXT, heat_at TEXT)'),
@@ -933,6 +934,16 @@ async function coachReport(env: Env, req: Request) {
       ...day.executed.filter((e: any) => !e.matched).map((e: any) => `${e.label} ${Math.round(e.min ?? 0)}′ fora do plano (Strain ${fs21(e.strain)})`)];
     if (items.length) L.push(`- ${day.date.slice(8)}/${day.date.slice(5, 7)}: ${items.join('; ')}`);
   }
+  // 21/12: academia — o que ele marcou como feito e a carga de cada exercício (14 dias)
+  try {
+    const { results: gl } = await env.DB.prepare('SELECT date, name, done, kg FROM gym_log WHERE date BETWEEN ?1 AND ?2 AND (done = 1 OR kg IS NOT NULL) ORDER BY date, rowid').bind(addDays(today, -13), today).all<{ date: string; name: string; done: number; kg: number | null }>();
+    if (gl.length) {
+      L.push('', '## Academia (14 dias, marcado pelo Luca)', '');
+      const days = [...new Set(gl.map((r) => r.date))];
+      for (const d of days) L.push(`- **${d.slice(8)}/${d.slice(5, 7)}:** ${gl.filter((r) => r.date === d).map((r) => `${r.name}${r.kg != null ? ` ${String(r.kg).replace('.', ',')} kg` : ''}${r.done ? '' : ' (não feito)'}`).join('; ')}.`);
+    }
+  } catch { /* sem academia */ }
+
   // 16/12: alimentação para o treinador (ele passa a cuidar da dieta): comido × gasto da Garmin, macros e peso, 14 dias
   try {
     const n0 = addDays(today, -13);
@@ -1631,12 +1642,12 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   })() : null;
   let hasWeekPlan = false;
   const planned = await (async () => {
-    if (!req) return [] as { fuel?: ReturnType<typeof fuelPlan>; label: string; sport: Sport; titulo: string | null; minutos: number | null; zona: string | null; chave: boolean; strain: number | null; strainSrc: string | null }[];
+    if (!req) return [] as { fuel?: ReturnType<typeof fuelPlan>; label: string; sport: Sport; titulo: string | null; minutos: number | null; zona: string | null; chave: boolean; strain: number | null; strainSrc: string | null; gym?: string | null }[];
     const plan = await readPlan(env, req, mondayOf(date));
     hasWeekPlan = !!plan?.dias;
     const rates = await strainRates(env, date);
     const fu = (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT;
-    return (plan?.dias?.[date] ?? []).map((p) => { const sp = normSport(p.modalidade); const e = plannedStrainEst(p, rates); return { label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: e.v, strainSrc: e.src }; });
+    return (plan?.dias?.[date] ?? []).map((p) => { const sp = normSport(p.modalidade); const e = plannedStrainEst(p, rates); return { gym: sp === 'academia' && Array.isArray(p.blocos) && p.blocos.length ? date : null, label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: e.v, strainSrc: e.src }; });
   })();
   const verdict7 = await (async () => {
     const { results: zr } = await env.DB.prepare('SELECT date, z_hrv, z_rhr, z_sleep, z_resp, z_stress FROM rec_daily WHERE date BETWEEN ?1 AND ?2 ORDER BY date')
@@ -2281,7 +2292,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-21a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-21b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2452,6 +2463,20 @@ async function handle(req: Request, env: Env): Promise<Response> {
       if (!Number.isInteger(v) || v < 1 || v > 10) return json({ error: 'valor_invalido' }, 400);
       await env.DB.prepare(`INSERT INTO feel_notes (date, value) VALUES (?1, ?2)
         ON CONFLICT(date) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`).bind(date, v).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === '/api/gym' && req.method === 'GET') {
+      const date = url.searchParams.get('date');
+      if (!isDate(date)) return json({ error: 'data_invalida' }, 400);
+      return json(await gymPayload(env, req, date as string));
+    }
+    if (url.pathname === '/api/gym' && req.method === 'POST') {
+      const b = await req.json<{ date?: string; key?: string; name?: string; done?: boolean; kg?: number | null }>().catch(() => ({}) as { date?: string; key?: string; name?: string; done?: boolean; kg?: number | null });
+      if (!isDate(b.date ?? null) || !b.key || b.key.length > 60) return json({ error: 'invalido' }, 400);
+      const kg = b.kg == null || !Number.isFinite(Number(b.kg)) ? null : Math.max(0, Math.min(500, Math.round(Number(b.kg) * 10) / 10));
+      await env.DB.prepare(`INSERT INTO gym_log (date, key, name, done, kg, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+        ON CONFLICT(date, key) DO UPDATE SET name = excluded.name, done = excluded.done, kg = excluded.kg, at = excluded.at`)
+        .bind(b.date, b.key, String(b.name ?? '').slice(0, 120), b.done ? 1 : 0, kg, new Date().toISOString()).run();
       return json({ ok: true });
     }
     if (url.pathname === '/api/coach-notes' && req.method === 'GET') {
@@ -3064,6 +3089,37 @@ async function bbRecPayload(env: Env) {
 // ---------- Nutrição e peso (30/11) ----------
 // Gasto: calorias do dia da Garmin (basal + ativas). Consumo: refeições registradas aos poucos (kcal e macros).
 // Peso: registro a cada alguns dias, média de 7 dias e a percepção (secando, estável, engordando).
+
+// ---------- Academia (21/12): marcar exercício feito e a carga, para ir subindo ----------
+const gymKey = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/\(.*?\)/g, ' ').replace(/\d+\s*[x×]\s*\S+/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+function gymParse(b: string) {
+  const sets = b.match(/\d+\s*[x×]\s*[\d–\-"'\u2033]+/)?.[0] ?? null;
+  const name = b.replace(/\s*\d+\s*[x×]\s*[\d–\-"'\u2033]+/, '').replace(/\s+/g, ' ').trim();
+  return { key: gymKey(b), name, sets, note: null as string | null };
+}
+async function gymPayload(env: Env, req: Request, date: string) {
+  const plan = await readPlan(env, req, mondayOf(date));
+  const ses = (((plan?.dias as Record<string, PlanSession[]> | undefined)?.[date] ?? []) as (PlanSession & { blocos?: string[] })[])
+    .filter((x) => normSport(x.modalidade) === 'academia' && Array.isArray(x.blocos) && x.blocos.length);
+  const { results: log } = await env.DB.prepare('SELECT key, done, kg FROM gym_log WHERE date = ?1').bind(date).all<{ key: string; done: number; kg: number | null }>();
+  const by = new Map(log.map((r) => [r.key, r]));
+  const sessions = [];
+  for (const x of ses) {
+    const ex = [];
+    for (const b of x.blocos as string[]) {
+      const e = gymParse(String(b));
+      // última carga: mesmo exercício antes desta data (chave igual, ou uma contém a outra: "supino reto" × "supino reto no smith")
+      const last = await env.DB.prepare(`SELECT date, kg FROM gym_log WHERE date < ?1 AND kg IS NOT NULL AND (key = ?2 OR instr(key, ?2) = 1 OR instr(?2, key) = 1) ORDER BY date DESC LIMIT 1`)
+        .bind(date, e.key).first<{ date: string; kg: number }>();
+      const r = by.get(e.key);
+      ex.push({ ...e, done: !!r?.done, kg: r?.kg ?? null, last: last ?? null });
+    }
+    sessions.push({ title: x.titulo ?? 'Academia', note: (x as { nota?: string }).nota ?? null, ex });
+  }
+  return { date, sessions };
+}
+
 async function nutritionPayload(env: Env, date: string, req?: Request) {
   if (date === brtToday() && hasKey(env)) {
     // pesagens da Garmin (01/12): no máximo a cada 6 h; não sobrescreve peso digitado no app

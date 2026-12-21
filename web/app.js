@@ -783,7 +783,8 @@ function sessionsHtml(pl, acts) {
     // nome e descrição do Strava (30/11): o nome entra quando o treino não tem plano; a descrição aparece em uma linha
     const t2 = !p && a?.name ? a.name : title, desc = a?.desc ? `<em class="ses-desc">${esc(a.desc)}</em>` : '';
     const inner = `<i class="sesc" style="background:var(--${esc(sport)})"></i><span class="st"><b>${esc(t2)}</b><small>${esc(sub)}</small>${desc}</span><span class="sr">${right}</span>`;
-    return `<li>${a?.id ? `<a href="#atv/${encodeURIComponent(a.id)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
+    const gymBtn = sport === 'academia' && p?.gym ? `<button type="button" class="gym-open" data-gym="${p.gym}">Marcar exercícios ›</button>` : '';
+    return `<li>${a?.id ? `<a href="#atv/${encodeURIComponent(a.id)}">${inner}</a>` : `<div>${inner}</div>`}${gymBtn}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -1607,6 +1608,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // depois de Aracaju a aba Prova vira Provas
+// 21/12: academia — abre a tela de exercícios de qualquer cartão com data-gym
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-gym]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  import('./gym.js').then((m) => m.openGym(api, b.dataset.gym));
+});
+
 if ('serviceWorker' in navigator) {
   // 18/12: versão nova publicada → o app se atualiza sozinho ao voltar para ele (sem precisar fechar e abrir)
   const hadCtrl = !!navigator.serviceWorker.controller; let reloaded = false;
