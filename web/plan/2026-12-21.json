@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-21",
   "fase": "Base, semana 2 de 12 (18 km), viagem",
-  "notas": "Ajuste de 22/12 (noite, 2): mãos e antebraços doloridos do boxe (primeira vez) → quarta só corrida-teste; quinta e sexta com cardio na esteira inclinada no lugar do boxe (boxe só com bandagem e luva, se as mãos estiverem boas). Upper saiu. Ajuste de 22/12 à noite: joelho quase sem dor → corrida-teste na quarta (20'), corrida fácil na sexta (25') se a de quarta for limpa (sem corrida em dias seguidos na volta). Sábado sem treino (viagem cedo + festa); domingo só corrida solta opcional no fim da tarde, se estiver bem. Ter: boxe intervalado + Costas e Bíceps feitos. Revisão de 22/12: FC de repouso 39 (corrigida), HRV 7 noites estável; só o sono curto (6h) → boxe intervalado mantido hoje; teste do joelho passa para quarta (Luca ainda sente o joelho ao apertar). Pernas vai para quinta; Upper sai da semana (peito e costas já entram 2× cada). Revisão de 20/12: dor na lateral do joelho (começou na bike indoor de sexta, piorou na corrida de sábado). Corrida sai na segunda; volta por teste (terça 15', quinta 20', domingo longo 40'), sempre condicionada a andar, descer escada e 10 agachamentos numa perna sem dor e parando se doer ≥3/10. Cardio no saco de boxe (aeróbico 8×3' e intervalado 30\"/30\") no lugar da corrida e do circuito; 2 boxes intervalados na semana (ter e sáb), nunca seguidos. Bloco 'Quadril e joelho' 3× (glúteo médio e controle do joelho). Pernas sem saltos e sem avanço. Na volta, conferir altura do selim e posição da taquinha da bike indoor (a dor começou nela). Academia do lugar: Smith com cabos, barra fixa no pórtico, banco ajustável, halteres, espaldar e esteira. Zonas: corrida FC ≤145; boxe aeróbico esforço 4–5/10 (FC ~130–145). Boxe entra no app como modalidade hyrox (cardio funcional) para casar com o Garmin.",
+  "notas": "Ajuste de 22/12 (noite, 2): mãos e antebraços doloridos do boxe (primeira vez) → quarta só corrida-teste; quinta e sexta com cardio na esteira inclinada no lugar do boxe (boxe só com bandagem e luva, se as mãos estiverem boas). Ajuste de 22/12 à noite: joelho quase sem dor → corrida-teste na quarta (20'), corrida fácil na sexta (25') se a de quarta for limpa (sem corrida em dias seguidos na volta). Sábado sem treino (viagem cedo + festa); domingo só corrida solta opcional no fim da tarde, se estiver bem. Ter: boxe intervalado + Costas e Bíceps feitos. Revisão de 22/12: FC de repouso 39 (corrigida), HRV 7 noites estável; só o sono curto (6h) → boxe intervalado mantido hoje; teste do joelho passa para quarta (Luca ainda sente o joelho ao apertar). Pernas vai para quinta; Upper sai da semana (peito e costas já entram 2× cada). Revisão de 20/12: dor na lateral do joelho (começou na bike indoor de sexta, piorou na corrida de sábado). Corrida sai na segunda; volta por teste (terça 15', quinta 20', domingo longo 40'), sempre condicionada a andar, descer escada e 10 agachamentos numa perna sem dor e parando se doer ≥3/10. Cardio no saco de boxe (aeróbico 8×3' e intervalado 30\"/30\") no lugar da corrida e do circuito; 2 boxes intervalados na semana (ter e sáb), nunca seguidos. Bloco 'Quadril e joelho' 3× (glúteo médio e controle do joelho). Pernas sem saltos e sem avanço. Na volta, conferir altura do selim e posição da taquinha da bike indoor (a dor começou nela). Academia do lugar: Smith com cabos, barra fixa no pórtico, banco ajustável, halteres, espaldar e esteira. Zonas: corrida FC ≤145; boxe aeróbico esforço 4–5/10 (FC ~130–145). Boxe entra no app como modalidade hyrox (cardio funcional) para casar com o Garmin.",
   "dias": {
     "2026-12-21": [
       {
@@ -105,6 +105,21 @@
         ],
         "chave": false,
         "nota": "Só corre se andar, descer escada e 10 agachamentos numa perna forem sem dor; para na hora se a lateral do joelho doer ≥3/10. Se não passar, troca por boxe aeróbico 30'."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Upper",
+        "minutos": 45,
+        "zona": "Z1",
+        "blocos": [
+          "Supino inclinado halteres 3×8–10",
+          "Puxada no cabo alto ou barra 3×8–10",
+          "Desenvolvimento halteres sentado 3×8–10",
+          "Remada baixa no cabo 3×10–12",
+          "Elevação lateral no cabo 2×15",
+          "Rosca no cabo + tríceps corda em bi-set 2×12"
+        ],
+        "chave": false
       },
       {
         "modalidade": "academia",
