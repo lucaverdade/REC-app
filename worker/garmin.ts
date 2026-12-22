@@ -266,7 +266,8 @@ export async function fetchDays(env: GarminEnv, from: string, to: string): Promi
     return {
       date: d,
       hrv: hrv.get(d) ?? s?.hrv ?? null,
-      rhr: sum.get(d)?.rhr ?? s?.rhr ?? null,
+      // 22/12: o resumo do dia sai parcial cedo (43 × 39 do Garmin); a FC de repouso é a menor média do dia, então fica a menor das duas fontes
+      rhr: (() => { const a = sum.get(d)?.rhr ?? null, b = s?.rhr ?? null; return a != null && b != null ? Math.min(a, b) : a ?? b; })(),
       sleep_h: s?.sleep_h ?? null,
       sleep_score: s?.sleep_score ?? null,
       nap_h: s?.nap_h ?? null,
