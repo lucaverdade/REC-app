@@ -134,6 +134,22 @@
         ],
         "chave": false,
         "nota": "Glúteo médio e controle do joelho; pode fazer todo dia."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Peito + Tríceps",
+        "minutos": 50,
+        "zona": "Z1",
+        "blocos": [
+          "Supino reto no Smith 4×6–8",
+          "Supino inclinado halteres (banco ajustável) 3×8–10",
+          "Crossover no cabo 2×12–15",
+          "Elevação lateral halter 3×12–15",
+          "Tríceps corda no cabo 3×10–12",
+          "Tríceps francês halter 2×10–12"
+        ],
+        "chave": false,
+        "nota": "2º treino de peito da semana (o Upper de quinta foi o 1º estímulo depois de segunda)."
       }
     ],
     "2026-12-24": [
@@ -203,22 +219,6 @@
         "chave": true,
         "esforco": 45,
         "nota": "No lugar do boxe intervalado; esforço 8/10 nos blocos fortes. Se as mãos estiverem boas, pode voltar ao boxe com bandagem e luva."
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Academia: Peito + Tríceps",
-        "minutos": 50,
-        "zona": "Z1",
-        "blocos": [
-          "Supino reto no Smith 4×6–8",
-          "Supino inclinado halteres (banco ajustável) 3×8–10",
-          "Crossover no cabo 2×12–15",
-          "Elevação lateral halter 3×12–15",
-          "Tríceps corda no cabo 3×10–12",
-          "Tríceps francês halter 2×10–12"
-        ],
-        "chave": false,
-        "nota": "2º treino de peito da semana (o Upper de quinta foi o 1º estímulo depois de segunda)."
       }
     ],
     "2026-12-26": [],
