@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-21",
   "fase": "Base, semana 2 de 12 (18 km), viagem",
-  "notas": "Ajuste de 22/12 (noite, 2): mãos e antebraços doloridos do boxe (primeira vez) → quarta só corrida-teste; quinta e sexta com cardio na esteira inclinada no lugar do boxe (boxe só com bandagem e luva, se as mãos estiverem boas). Ajuste de 22/12 à noite: joelho quase sem dor → corrida-teste na quarta (20'), corrida fácil na sexta (25') se a de quarta for limpa (sem corrida em dias seguidos na volta). Sábado sem treino (viagem cedo + festa); domingo só corrida solta opcional no fim da tarde, se estiver bem. Ter: boxe intervalado + Costas e Bíceps feitos. Revisão de 22/12: FC de repouso 39 (corrigida), HRV 7 noites estável; só o sono curto (6h) → boxe intervalado mantido hoje; teste do joelho passa para quarta (Luca ainda sente o joelho ao apertar). Pernas vai para quinta; Upper sai da semana (peito e costas já entram 2× cada). Revisão de 20/12: dor na lateral do joelho (começou na bike indoor de sexta, piorou na corrida de sábado). Corrida sai na segunda; volta por teste (terça 15', quinta 20', domingo longo 40'), sempre condicionada a andar, descer escada e 10 agachamentos numa perna sem dor e parando se doer ≥3/10. Cardio no saco de boxe (aeróbico 8×3' e intervalado 30\"/30\") no lugar da corrida e do circuito; 2 boxes intervalados na semana (ter e sáb), nunca seguidos. Bloco 'Quadril e joelho' 3× (glúteo médio e controle do joelho). Pernas sem saltos e sem avanço. Na volta, conferir altura do selim e posição da taquinha da bike indoor (a dor começou nela). Academia do lugar: Smith com cabos, barra fixa no pórtico, banco ajustável, halteres, espaldar e esteira. Zonas: corrida FC ≤145; boxe aeróbico esforço 4–5/10 (FC ~130–145). Boxe entra no app como modalidade hyrox (cardio funcional) para casar com o Garmin.",
+  "notas": "Ajuste de 23/12: joelho doeu de novo na corrida (dor estranha 3 dias) → corrida fora até a dor sumir (sem a corrida de sexta e a solta de domingo). Quinta: treinão em circuito (boxe, esteira inclinada, swing, flexão, desenvolvimento, core) + Costas e Bíceps. Sexta: Upper + caminhada inclinada se o joelho deixar. Sábado livre (viagem + festa); domingo descanso. Ajuste de 22/12 (noite, 2): mãos e antebraços doloridos do boxe (primeira vez) → quarta só corrida-teste; quinta e sexta com cardio na esteira inclinada no lugar do boxe (boxe só com bandagem e luva, se as mãos estiverem boas). Ajuste de 22/12 à noite: joelho quase sem dor → corrida-teste na quarta (20'), corrida fácil na sexta (25') se a de quarta for limpa (sem corrida em dias seguidos na volta). Sábado sem treino (viagem cedo + festa); domingo só corrida solta opcional no fim da tarde, se estiver bem. Ter: boxe intervalado + Costas e Bíceps feitos. Revisão de 22/12: FC de repouso 39 (corrigida), HRV 7 noites estável; só o sono curto (6h) → boxe intervalado mantido hoje; teste do joelho passa para quarta (Luca ainda sente o joelho ao apertar). Pernas vai para quinta; Upper sai da semana (peito e costas já entram 2× cada). Revisão de 20/12: dor na lateral do joelho (começou na bike indoor de sexta, piorou na corrida de sábado). Corrida sai na segunda; volta por teste (terça 15', quinta 20', domingo longo 40'), sempre condicionada a andar, descer escada e 10 agachamentos numa perna sem dor e parando se doer ≥3/10. Cardio no saco de boxe (aeróbico 8×3' e intervalado 30\"/30\") no lugar da corrida e do circuito; 2 boxes intervalados na semana (ter e sáb), nunca seguidos. Bloco 'Quadril e joelho' 3× (glúteo médio e controle do joelho). Pernas sem saltos e sem avanço. Na volta, conferir altura do selim e posição da taquinha da bike indoor (a dor começou nela). Academia do lugar: Smith com cabos, barra fixa no pórtico, banco ajustável, halteres, espaldar e esteira. Zonas: corrida FC ≤145; boxe aeróbico esforço 4–5/10 (FC ~130–145). Boxe entra no app como modalidade hyrox (cardio funcional) para casar com o Garmin.",
   "dias": {
     "2026-12-21": [
       {
@@ -139,72 +139,43 @@
     ],
     "2026-12-24": [
       {
-        "modalidade": "corrida",
-        "titulo": "Caminhada inclinada",
+        "modalidade": "hyrox",
+        "titulo": "Treinão de Natal: circuito",
+        "minutos": 60,
+        "zona": "Z3–Z4",
+        "esforco": 70,
+        "chave": true,
+        "blocos": [
+          "Aquecimento 8': 5' esteira a 8% + 3' mobilidade e sombra",
+          "5 voltas (1' de pausa no fim de cada):",
+          "Boxe 2' (1'30 ritmo + 30\" sprint de socos)",
+          "Esteira 2' caminhada forte a 12–15%",
+          "15 swings com halter (joelho reclamou: 12 remadas altas no cabo)",
+          "12–15 flexões",
+          "12 desenvolvimentos com halteres",
+          "20 toques no ombro em prancha + 10 elevações de pernas no espaldar",
+          "Última volta: +1' de sprint de socos se tiver gás"
+        ],
+        "nota": "Esforço 7/10 (FC ~140–165). Bandagem e luva no boxe. Sem corrida, salto ou avanço; doeu na lateral do joelho, a estação vira boxe."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Costas + Bíceps",
         "minutos": 40,
-        "zona": "Z2",
-        "blocos": [
-          "40' esteira a 10–12%, 4,5–5,5 km/h, FC 125–140"
-        ],
-        "chave": false,
-        "nota": "No lugar do boxe (mãos e antebraços doloridos); se o joelho doer, para. Se as mãos estiverem boas, pode ser boxe aeróbico com bandagem e luva."
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Academia: Pernas (força, sem dor)",
-        "minutos": 35,
         "zona": "Z1",
-        "blocos": [
-          "Agachamento no Smith 4×5, só se doer ≤2/10 (senão, sai)",
-          "Stiff com barra ou halteres 3×6",
-          "Flexão nórdica no espaldar 3×4–6, descida lenta",
-          "Hip thrust no Smith com banco 3×8",
-          "Panturrilha unipodal com halter num degrau 3×8 (3\" sobe, 3\" desce)"
-        ],
         "chave": false,
-        "nota": "Sem saltos e sem avanço nesta semana; dor lateral do joelho ≤2/10 durante e não pior no dia seguinte."
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Quadril e joelho",
-        "minutos": 15,
-        "zona": "Z1",
         "blocos": [
-          "Abdução de quadril no cabo baixo 3×15/lado",
-          "Prancha lateral 3×30\"/lado",
-          "Ponte unilateral 3×10/lado",
-          "Agachamento unilateral no banco (sentar e levantar) 2×8/lado, só sem dor"
+          "Barra fixa 4×6–10 (travou: puxada no cabo alto)",
+          "Remada curvada no Smith 3×8",
+          "Remada unilateral halter 3×10–12",
+          "Face pull na corda 3×15",
+          "Rosca direta 3×8–12",
+          "Rosca martelo 3×10–12"
         ],
-        "chave": false,
-        "nota": "Glúteo médio e controle do joelho; pode fazer todo dia."
+        "nota": "Fecha o treinão."
       }
     ],
     "2026-12-25": [
-      {
-        "modalidade": "corrida",
-        "titulo": "Corrida fácil (se o joelho deixar)",
-        "minutos": 25,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "25' FC ≤145, esteira a 1% ou plano"
-        ],
-        "chave": false,
-        "nota": "Só se a de quarta foi sem dor e o joelho acordou bem; senão boxe aeróbico 30'. Para se a lateral do joelho doer ≥3/10."
-      },
-      {
-        "modalidade": "hyrox",
-        "titulo": "Intervalado na esteira inclinada",
-        "minutos": 35,
-        "zona": "Z4",
-        "blocos": [
-          "8' caminhada a 8%",
-          "2 séries × 6× (1' caminhada forte a 12–15% / 1' leve a 5%), 3' entre séries",
-          "5' solto"
-        ],
-        "chave": true,
-        "esforco": 45,
-        "nota": "No lugar do boxe intervalado; esforço 8/10 nos blocos fortes. Se as mãos estiverem boas, pode voltar ao boxe com bandagem e luva."
-      },
       {
         "modalidade": "academia",
         "titulo": "Academia: Upper",
@@ -219,21 +190,20 @@
           "Rosca no cabo + tríceps corda em bi-set 2×12"
         ],
         "chave": false
+      },
+      {
+        "modalidade": "corrida",
+        "titulo": "Caminhada inclinada",
+        "minutos": 35,
+        "zona": "Z2",
+        "chave": false,
+        "blocos": [
+          "30–40' esteira a 10–12%, 4,5–5,5 km/h, FC 125–140"
+        ],
+        "nota": "Só se o joelho não doer; senão, livre."
       }
     ],
     "2026-12-26": [],
-    "2026-12-27": [
-      {
-        "modalidade": "corrida",
-        "titulo": "Corrida solta (opcional)",
-        "minutos": 25,
-        "zona": "Z1",
-        "blocos": [
-          "20–30' FC ≤140, plano"
-        ],
-        "chave": false,
-        "nota": "Só se dormiu razoável, está hidratado e o joelho está bem; senão descanso. Nada forte de ressaca."
-      }
-    ]
+    "2026-12-27": []
   }
 }
