@@ -1,11 +1,14 @@
 # REC · relatório para o treinador · 2026-12-23
 
-Gerado 06:45 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga esperada por semana 198–283, feita nesta semana 54.
+Gerado 10:23 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga esperada por semana 198–283, feita nesta semana 67.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
+**Mudanças que o Luca fez no plano (7 dias; manter e ajustar o resto em volta):** Academia: Peito + Tríceps: 25/12 → 23/12 · Academia: Upper: 23/12 → 25/12.
+
 **Comentários do Luca (7 dias; leia antes de decidir):**
 - qua 16/12 · Hyrox Resistência 38′: 10 Rounds / 10m Sled Push Arms Extended / 15 Wall Ball / 20m Goblet KB Walk / -- Rest 1' --- / -- Individual
+- qua 23/12 · Corrida 19′: senti um tico de dor….
 
 ## Hoje (manhã)
 
@@ -21,10 +24,11 @@ Gerado 06:45 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga es
   - Respiração: 14,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 21 (base 27)
 - **Sono:** 8h23 (base 7h30); dívida 14 dias 1h25; regularidade 0/100
-- **Carga:** Fitness 28, Fadiga 20, Forma +19% (Descansado); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 6,4 (carga 25)
+- **Carga:** Fitness 28, Fadiga 22, Forma +19% (Descansado); Strain hoje até agora 3,6 de 21 (carga dos treinos 13, movimento fora de treino 31 kcal); meta do dia Strain 6,4 (carga 25)
 - **Status de treino:** Perdendo forma — Fitness caindo há semanas com carga baixa. (HRV 7 noites: Estável)
 - **Estresse acumulado 31 dias:** Alto
-- **Dor (7 dias):** 17/12 muscular, forte; 18/12 muscular, forte; 19/12 muscular (outra), forte; 20/12 estranha (corrida), forte; 21/12 estranha (corrida), forte; 22/12 muscular, leve. Dor estranha marcada em 2 dias.
+- **Como me sinto hoje:** 8/10
+- **Dor (7 dias):** 17/12 muscular, forte; 18/12 muscular, forte; 19/12 muscular (outra), forte; 20/12 estranha (corrida), forte; 21/12 estranha (corrida), forte; 22/12 muscular, leve; 23/12 estranha (corrida), leve. Dor estranha marcada em 3 dias, inclusive hoje.
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
 - **Revisão de 3 dias:** última em 2026-12-22; próxima em 2026-12-25
@@ -34,7 +38,7 @@ Gerado 06:45 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga es
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| qua 23/12 | 62 | 65 | 103 (105) | 38 (39) | 8h23 | 0 | – | – | – |
+| qua 23/12 | 62 | 65 | 103 (105) | 38 (39) | 8h23 | 3,7 (13) | Corrida 19′ Strain 3,2, Academia 36′ Strain 0,9 | 8 | – |
 | ter 22/12 | 19 | 24 | 96 (105) | 39 (38,5) | 6h00 | 8,0 (23) | Hyrox 35′ Strain 5,2, Academia 37′ Strain 1,4 | 5 | Calor, Dor muscular, Viagem |
 | seg 21/12 | 43 | 45 | 101 (105) | 38 (38,5) | 7h20 | 8,7 (31) | Hyrox 40′ Strain 7,3, Academia 42′ Strain 1,2 | 7 | Acordei várias vezes, Acordei antes da hora, Barulho ou luz, Demorei para pegar no sono, Dor muscular, Dor ou desconforto, Dormi tarde, Dormi fora de casa, Quarto quente, Viagem, Acordei para fazer xixi |
 | dom 20/12 | 22 | 22 | 96 (106) | 40 (38) | 5h52 | 0,4 (0) | – | 4 | Acordei antes da hora, Dor muscular, Dor ou desconforto, Dormi fora de casa, Quarto quente, Muito tempo sentado, Viagem |
@@ -51,19 +55,20 @@ Gerado 06:45 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga es
 
 ## Semana atual (2026-12-21 a 2026-12-27)
 
-Carga 54 de 191 prevista; 2,6 h de 8,5 h; intensidade leve 60% · média 32% · alta 8%. Fase: Base, semana 2 de 12 (18 km), viagem
+Carga 67 de 191 prevista; 3,5 h de 8,5 h; intensidade leve 68% · média 25% · alta 6%. Fase: Base, semana 2 de 12 (18 km), viagem
 
 - 21/12: Boxe aeróbico 40′: feito (Strain 7,4 de 6,3 previsto); Academia: Peito + Tríceps 50′: feito (Strain 1,3 de 0,3 previsto); Quadril e joelho 15′: não feito (Strain previsto 0,0)
 - 22/12: Boxe intervalado 35′: feito (Strain 5,1 de 10,0 previsto); Academia: Costas + Bíceps 50′: parcial (Strain 1,3 de 0,3 previsto); Quadril e joelho 15′: não feito (Strain previsto 0,0)
-- 23/12: Corrida-teste do joelho 20′: previsto (Strain previsto 4,6); Academia: Upper 45′: previsto (Strain previsto 0,3); Quadril e joelho (opcional) 15′: previsto (Strain previsto 0,0)
+- 23/12: Corrida-teste do joelho 20′: feito (Strain 3,3 de 4,6 previsto); Quadril e joelho (opcional) 15′: feito (Strain 1,0 de 0,0 previsto); Academia: Peito + Tríceps 50′: previsto (Strain previsto 0,3)
 - 24/12: Caminhada inclinada 40′: previsto (Strain previsto 8,6); Academia: Pernas (força, sem dor) 35′: previsto (Strain previsto 0,3); Quadril e joelho 15′: previsto (Strain previsto 0,0)
-- 25/12: Corrida fácil (se o joelho deixar) 25′: previsto (Strain previsto 5,6); Intervalado na esteira inclinada 35′: previsto (Strain previsto 10,0); Academia: Peito + Tríceps 50′: previsto (Strain previsto 0,3)
+- 25/12: Corrida fácil (se o joelho deixar) 25′: previsto (Strain previsto 5,6); Intervalado na esteira inclinada 35′: previsto (Strain previsto 10,0); Academia: Upper 45′: previsto (Strain previsto 0,3)
 - 27/12: Corrida solta (opcional) 25′: previsto (Strain previsto 2,7)
 
 ## Academia (14 dias, marcado pelo Luca)
 
 - **21/12:** Supino reto no Smith; Supino inclinado halteres (banco ajustável); Crossover no cabo; Elevação lateral halter; Tríceps corda no cabo; Tríceps francês halter.
 - **22/12:** Barra fixa no topo do pórtico (sem conseguir: puxada no cabo alto); Remada curvada no Smith; Rosca direta (barra ou halter); Face pull na corda; Remada unilateral halter; Rosca martelo.
+- **23/12:** Supino reto no Smith; Elevação lateral halter; Supino inclinado halteres (banco ajustável); Tríceps corda no cabo; Tríceps francês halter; Crossover no cabo.
 
 ## Alimentação (14 dias)
 
@@ -84,10 +89,10 @@ Comido = o que o Luca registra no app (pode faltar refeição em dia sem registr
 | 20/12 | sem registro | 2006 | – | – | – | – |
 | 21/12 | sem registro | 2498 | – | – | – | – |
 | 22/12 | sem registro | 2458 | – | – | – | – |
-| 23/12 (até agora) | sem registro | ~2033 previsto | – | – | – | – |
+| 23/12 (até agora) | sem registro | ~2343 previsto | – | – | – | – |
 
 - **Saldo médio** (dias completos com registro, sem pausa): poucos dias.
-- **Meta no app:** manter; hoje 2033 kcal; macros 131 g proteína (2,0 g/kg), 245 g carbo, 59 g gordura.
+- **Meta no app:** manter; hoje 2343 kcal; macros 131 g proteína (2,0 g/kg), 322 g carbo, 59 g gordura.
 - **Peso:** 65,5 kg em 30/11; 0 kg em ~4 semanas.
 
 ---
