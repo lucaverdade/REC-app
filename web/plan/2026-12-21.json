@@ -108,21 +108,6 @@
       },
       {
         "modalidade": "academia",
-        "titulo": "Academia: Upper",
-        "minutos": 45,
-        "zona": "Z1",
-        "blocos": [
-          "Supino inclinado halteres 3×8–10",
-          "Puxada no cabo alto ou barra 3×8–10",
-          "Desenvolvimento halteres sentado 3×8–10",
-          "Remada baixa no cabo 3×10–12",
-          "Elevação lateral no cabo 2×15",
-          "Rosca no cabo + tríceps corda em bi-set 2×12"
-        ],
-        "chave": false
-      },
-      {
-        "modalidade": "academia",
         "titulo": "Quadril e joelho (opcional)",
         "minutos": 15,
         "zona": "Z1",
@@ -219,6 +204,21 @@
         "chave": true,
         "esforco": 45,
         "nota": "No lugar do boxe intervalado; esforço 8/10 nos blocos fortes. Se as mãos estiverem boas, pode voltar ao boxe com bandagem e luva."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Upper",
+        "minutos": 45,
+        "zona": "Z1",
+        "blocos": [
+          "Supino inclinado halteres 3×8–10",
+          "Puxada no cabo alto ou barra 3×8–10",
+          "Desenvolvimento halteres sentado 3×8–10",
+          "Remada baixa no cabo 3×10–12",
+          "Elevação lateral no cabo 2×15",
+          "Rosca no cabo + tríceps corda em bi-set 2×12"
+        ],
+        "chave": false
       }
     ],
     "2026-12-26": [],
