@@ -125,3 +125,7 @@ O relatório traz a seção "Alimentação (14 dias)": comido (registro do Luca 
 
 ## Academia (21/12)
 O Luca marca no app cada exercício de academia feito e a carga (kg). O relatório traz a seção "Academia (14 dias, marcado pelo Luca)" com exercício e carga por dia. Use para decidir progressão de carga. O app reconhece o exercício pelo nome, então mantenha os nomes estáveis de uma semana para outra (ex.: sempre "Supino reto no Smith"), com séries e reps depois do nome ("4×6–8").
+
+## Blocos no app (23/12)
+- O app quebra um bloco em itens no " + ": não usar "+" dentro de um bloco (escrever "e").
+- Circuito: um bloco de cabeçalho ("CIRCUITO: 5 voltas das estações A a F, 1' de pausa") e uma linha por estação com letra ("A · Boxe 2'…").
