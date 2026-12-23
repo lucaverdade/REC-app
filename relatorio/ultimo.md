@@ -9,6 +9,7 @@ Gerado 10:23 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga es
 **Comentários do Luca (7 dias; leia antes de decidir):**
 - qua 16/12 · Hyrox Resistência 38′: 10 Rounds / 10m Sled Push Arms Extended / 15 Wall Ball / 20m Goblet KB Walk / -- Rest 1' --- / -- Individual
 - qua 23/12 · Corrida 19′: senti um tico de dor….
+- qua 23/12 · Corrida-teste do joelho + Quadril e joelho (opcional) + Academia: Peito + Trícep: eu fiz esse treino e não o joelho e quadril
 
 ## Hoje (manhã)
 
