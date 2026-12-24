@@ -7,7 +7,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmt = (iso, o = { day: 'numeric', month: 'short' }) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', o).replace('.', '');
 
 export const PHASE = {
-  base: { label: 'Base', color: '#86c3f2',
+  base: { label: 'Base', color: '#c7cbd6',
     txt: 'Muito volume em intensidade baixa (Z1–Z2) para construir o motor aeróbico e a resistência dos músculos e tendões.',
     comer: 'Intensidade baixa: é a fase mais tranquila para um déficit calórico leve, sem cortar carbo dos treinos longos.' },
   forca: { label: 'Força', color: '#b3a7e6',
@@ -40,8 +40,7 @@ export async function renderSeason(box, api) {
   const s = d.season;
   if (!s) {
     box.innerHTML = `<section class="card">${cardHead('flag', 'Temporada')}
-      <p class="empty">Nenhuma temporada publicada ainda. Quando o chat de treino montar as próximas fases, elas aparecem aqui: onde você está, quanto falta em cada uma e o que cada fase pede.</p></section>
-      ${legendHtml()}`;
+      <p class="empty">Nenhuma temporada publicada ainda. Quando o chat de treino montar as próximas fases, elas aparecem aqui: onde você está, quanto falta em cada uma e o que cada fase pede.</p></section>`;
     return;
   }
   const cur = s.current ? s.phases[s.current.index] : null;
@@ -53,7 +52,7 @@ export async function renderSeason(box, api) {
       ${s.race ? `<p class="ss-race">${esc(s.race.name)} · ${s.race.days > 0 ? `em ${s.race.days} dias` : s.race.days === 0 ? 'hoje' : `feita em ${fmt(s.race.date)}`}</p>` : ''}
       ${cur ? `<p class="ss-now">Você está em</p><h2 class="ss-name">${esc(cur.nome !== cur.tipo ? cur.nome : P(cur.tipo).label)}</h2>
         <p class="ss-wk">Semana ${s.current.week} de ${s.current.of}${s.current.left > 1 ? ` · faltam ${s.current.left} semanas` : s.current.left === 1 ? ' · última semana' : ''}</p>
-        ${cur.objetivo ? `<p class="ss-obj">${esc(cur.objetivo)}</p>` : ''}
+        ${cur.objetivo ? `<p class="ss-obj">${esc(cur.objetivo.split(/;\s|\.\s/)[0].replace(/\.$/, ''))}.</p>` : ''}
         ${curBand ? `<p class="ss-band">Carga esperada por semana <b>${curBand[0]}–${curBand[1]}</b>${curWk?.strain != null ? ` · esta semana <b>${curWk.strain}</b>` : ''}</p>` : ''}`
       : `<h2 class="ss-name">${s.status === 'antes' ? `Começa em ${fmt(s.start)}` : 'Temporada encerrada'}</h2>`}
     </section>
@@ -65,16 +64,15 @@ export async function renderSeason(box, api) {
       <div class="ss-ax"><span>${fmt(s.start)}</span>${s.race ? `<span>${esc(s.race.name)} · ${fmt(s.race.date)}</span>` : `<span>${fmt(s.end)}</span>`}</div>
       <p class="ss-cap">Barras: carga feita em cada semana, na cor da fase. Faixa clara: o esperado para a fase${s.normal ? `, a partir da sua semana normal antes da temporada (carga ${s.normal})` : ''}.</p>
     </section>
-    ${fitnessCard(s, d.today)}
-    <section class="card">${cardHead('layers', 'Fases')}
+    <section class="card">${cardHead('layers', 'Fases', { info: legendHtml() })}
       <ul class="ss-list">${s.phases.map((p, i) => {
         const st = p.fim < d.today ? 'feita' : p.inicio > d.today ? 'próxima' : 'agora';
-        return `<li style="--c:${P(p.tipo).color}"><details${st === 'agora' ? ' open' : ''}><summary>
-          <i></i><span><b>${esc(p.nome !== p.tipo ? p.nome : P(p.tipo).label)}</b><small>${esc(P(p.tipo).label)} · ${fmt(p.inicio)} – ${fmt(p.fim)} · ${p.semanas} ${p.semanas === 1 ? 'semana' : 'semanas'}</small></span><em class="st-${st === 'próxima' ? 'prox' : st}">${st}</em></summary>
+        return `<li style="--c:${P(p.tipo).color}"><details><summary>
+          <i></i><span><b>${esc(p.nome !== p.tipo ? p.nome : P(p.tipo).label)}</b><small>${fmt(p.inicio)} – ${fmt(p.fim)} · ${p.semanas} sem.</small></span>${st === 'próxima' ? '' : `<em class="st-${st}">${st}</em>`}</summary>
           <div class="ss-exp">${p.objetivo ? `<p><b>Objetivo:</b> ${esc(p.objetivo)}</p>` : ''}${p.band ? `<p><b>Carga esperada:</b> ${p.band[0]}–${p.band[1]} por semana${p.fixed ? ' (definido no plano)' : ''}</p>` : ''}${p.fit?.end != null ? `<p><b>Fitness ${p.fim < d.today ? 'no fim' : 'esperado no fim'}:</b> ${Math.round(p.fit.end)}${p.fit.target != null ? ` · alvo ${p.fit.target}${p.fit.needWeekly != null ? ` (pede carga de ~${p.fit.needWeekly} por semana)` : ''}` : ''}</p>` : ''}<p>${P(p.tipo).txt}</p><p><b>Comer:</b> ${P(p.tipo).comer}</p></div>
         </details></li>`; }).join('')}</ul>
     </section>
-    ${legendHtml()}`;
+    ${fitnessCard(s, d.today)}`;
   // toque numa parte da barra: abre a fase na lista
   box.querySelectorAll('[data-ph]').forEach((b) => b.addEventListener('click', () => {
     const li = box.querySelectorAll('.ss-list li')[Number(b.dataset.ph)]; if (!li) return;
@@ -109,7 +107,7 @@ function fitnessCard(s, today) {
   </section>`;
 }
 function legendHtml() {
-  return `<section class="card">${cardHead('book', 'O que é cada fase')}<ul class="ss-leg">${Object.values(PHASE).map((p) => `<li style="--c:${p.color}"><i></i><span><b>${p.label}</b>${p.txt}</span></li>`).join('')}</ul></section>`;
+  return `<ul class="ss-leg">${Object.values(PHASE).map((p) => `<li style="--c:${p.color}"><i></i><span><b>${p.label}</b>${p.txt}</span></li>`).join('')}</ul>`;
 }
 const addD = (iso, n) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const daysIn = (a, b) => Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5);

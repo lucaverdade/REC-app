@@ -3,8 +3,8 @@ import { nf } from './charts.js';
 import { cardHead, readyColor, heroRing, animateRings, countUp, fs21 } from './ui.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const hm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-const mm = (min) => (min == null ? '–' : min >= 60 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.round(min)} min`);
+const hm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
+const mm = (min) => (min == null ? '–' : min >= 60 ? `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.round(min)} min`);
 const clock = (m) => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
 const fmtDate = (iso, o) => { const t = new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', o).replace(/\./g, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 const addIso = (iso, n) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -21,7 +21,7 @@ const LV = { 0: 3, 1: 2, 2: 1, 3: 0 }; // fase da Garmin → linha do gráfico
 export async function renderSleep(screen, api, date) {
   document.documentElement.style.setProperty('--rec', 'var(--sleep)');
   const nav = (n) => { const d = addIso(date, n), today = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); return d > today ? null : d; };
-  screen.innerHTML = `<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header><p class="empty">Carregando…</p>`;
+  screen.innerHTML = `<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header><h1 class="td-title">Sono</h1><p class="empty">Carregando…</p>`;
   let d; try { d = await api(`/api/sleep?date=${date}`); } catch (e) { screen.querySelector('.empty').textContent = `Não carregou: ${e.message}`; return; }
   const n = d.night, s = d.stages, a = d.avg14, prev = nav(-1), next = nav(1);
   const start = n?.start ? Number(n.start.slice(11, 13)) * 60 + Number(n.start.slice(14, 16)) : null;
@@ -59,8 +59,8 @@ export async function renderSleep(screen, api, date) {
   screen.innerHTML = `
     <header class="top"><a class="back-link" href="#hoje">‹ Hoje</a>
       <span class="sl-nav">${prev ? `<a href="#sono/${prev}" aria-label="Noite anterior">‹</a>` : ''}${next ? `<a href="#sono/${next}" aria-label="Noite seguinte">›</a>` : ''}</span></header>
+    <h1 class="td-title">Sono</h1><p class="td-sub">Noite de ${esc(fmtDate(addIso(date, -1), { weekday: 'long', day: 'numeric', month: 'long' }).toLowerCase())} para ${esc(fmtDate(date, { weekday: 'long' }).toLowerCase())}</p>
     <section class="sl-hero">
-      <p class="sl-date">Noite de ${esc(fmtDate(addIso(date, -1), { weekday: 'long', day: 'numeric', month: 'long' }).toLowerCase())} para ${esc(fmtDate(date, { weekday: 'long' }).toLowerCase())}</p>
       ${heroRing({ frac: n?.h && d.need ? n.h / d.need : 0, text: n?.h == null ? '–' : hm(n.h).replace(/\s/g, ''), color: 'var(--sleep)', stops: ['#5d4fd1', '#9d8cff', '#cfc6ff'], size: 'md', empty: n?.h == null })}
       <p class="sl-meta">${start != null && end != null ? `${clock(start)} → ${clock(end)} · ` : ''}base ${hm(d.need)}${n?.score != null ? ` · score Garmin ${n.score}` : ''}${a.h != null ? ` · média de 14 noites ${hm(a.h)}` : ''}</p>
     </section>
@@ -95,7 +95,7 @@ export async function renderSleep(screen, api, date) {
 // ---------- revisão da semana (tela própria) ----------
 export async function renderWeekReview(screen, api, monday) {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
-  screen.innerHTML = `<header class="top"><a class="back-link" href="#treino">‹ Treino</a></header><p class="empty">Carregando…</p>`;
+  screen.innerHTML = `<header class="top"><a class="back-link" href="#treino">‹ Treino</a></header><h1 class="td-title">Revisão da semana</h1><p class="empty">Carregando…</p>`;
   let r; try { r = await api(`/api/review?monday=${monday}`); } catch (e) { screen.querySelector('.empty').textContent = `Não carregou: ${e.message}`; return; }
   const h = r.highlights ?? {};
   const dd = (iso) => fmtDate(iso, { weekday: 'short', day: 'numeric' });
@@ -104,7 +104,8 @@ export async function renderWeekReview(screen, api, monday) {
   const prevM = addIso(monday, -7), nextM = addIso(monday, 7), today = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   screen.innerHTML = `
     <header class="top"><a class="back-link" href="#treino">‹ Treino</a><span class="sl-nav"><a href="#semana/${prevM}" aria-label="Semana anterior">‹</a>${nextM <= today ? `<a href="#semana/${nextM}" aria-label="Próxima semana">›</a>` : ''}</span></header>
-    <section class="sl-hero"><p class="sl-date">Semana de ${esc(fmtDate(monday, { day: 'numeric', month: 'long' }))} a ${esc(fmtDate(r.sunday, { day: 'numeric', month: 'long' }))}</p>
+    <h1 class="td-title">Revisão da semana</h1><p class="td-sub">${esc(fmtDate(monday, { day: 'numeric', month: 'long' }))} a ${esc(fmtDate(r.sunday, { day: 'numeric', month: 'long' }))}</p>
+    <section class="sl-hero">
       <b class="sl-total" style="color:${h.ready != null ? readyColor(h.ready) : 'var(--text)'}">${h.ready ?? '–'}<small>%</small></b>
       <p class="sl-meta">Prontidão média${delta != null ? ` · ${delta === 0 ? 'igual à' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} pontos vs.`} semana anterior` : ''}</p></section>
     <section class="card">${cardHead('bolt', 'Dia a dia', { color: 'var(--strain)' })}
@@ -117,12 +118,12 @@ export async function renderWeekReview(screen, api, monday) {
     </div>
     <section class="card">${cardHead('stopwatch', 'Números da semana', { color: 'var(--text-2)' })}
       <div class="fs-grid fs-2">
-        <div><small>Treino</small><b>${nf(r.hours, 1)} h</b><em>${r.sessions} sessões</em></div>
+        <div><small>Treino</small><b>${hm(r.hours)}</b><em>${r.sessions} sessões</em></div>
         <div><small>Carga</small><b>${nf(r.strain)}</b><em>${r.band ? `faixa ${nf(r.band.lo)}–${nf(r.band.hi)}` : ''}</em></div>
         <div><small>Sono médio</small><b>${hm(r.sleep)}</b><em>base ${hm(r.sleepNeed)}</em></div>
         <div><small>HRV médio</small><b>${r.hrv != null ? `${Math.round(r.hrv)} ms` : '–'}</b><em>${r.hrvBase != null ? `base ${Math.round(r.hrvBase)} ms` : ''}</em></div>
       </div>
-      ${r.sports?.length ? `<p class="sl-cap">${r.sports.map((x) => `${esc(x.label)} ${nf(x.hours, 1)} h`).join(' · ')}</p>` : ''}
+      ${r.sports?.length ? `<p class="sl-cap">${r.sports.map((x) => `${esc(x.label)} ${hm(x.hours)}`).join(' · ')}</p>` : ''}
     </section>
     ${r.text ? `<section class="card">${cardHead('book', 'Do chat de treino', { color: 'var(--accent)' })}<div class="rv-text">${esc(r.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>')}</div></section>` : ''}`;
 }

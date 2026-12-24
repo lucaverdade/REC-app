@@ -35,7 +35,7 @@ const META: Record<Contributor, { label: string; show: (v: number | null) => str
 
 function hm(h: number) {
   const t = Math.round(h * 60);
-  return `${Math.floor(t / 60)}\u00a0h\u00a0${String(t % 60).padStart(2, '0')}`;
+  return `${Math.floor(t / 60)}h${String(t % 60).padStart(2, '0')}`;
 }
 
 export function contributors(r: RecRow): ContributorView[] {

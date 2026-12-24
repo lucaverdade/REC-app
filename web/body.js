@@ -46,13 +46,9 @@ function spark(days, k, need, cls) {
 
 const moreRow = (href, icon, color, t, s, v = '') => `<a href="${href}"><i style="--ic:${color}">${ICON[icon] ?? ''}</i><span><b>${t}</b><small>${s}</small></span>${v ? `<em>${v}</em>` : ''}<u aria-hidden="true">›</u></a>`;
 
-export async function renderBody(screen, api) {
-  document.documentElement.style.setProperty('--rec', 'var(--mute)');
-  screen.innerHTML = '<header class="top"><h1>Corpo</h1></header><div class="cp"><section class="cp-hero skel" aria-hidden="true"></section><section class="card cp-sig skel"></section><section class="card skel sk-s"></section></div>';
-  let t, rs;
-  try { [t, rs] = await Promise.all([longtrend(api, 28), api('/api/ready-series?days=30')]); }
-  catch (e) { if (e.message !== '401') screen.querySelector('.cp').innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
-  const days = t.days, need = t.sleepNeed, v = t.verdict, today = brt();
+/** Os 5 sinais da noite de `today` contra o normal (Corpo e Recuperação). */
+export function signalsHtml(t, today) {
+  const days = t.days, need = t.sleepNeed;
   const night = lastWith(days, 'hrv')?.date ?? lastWith(days, 'sleep')?.date;
   const rows = Object.keys(SIG).map((k) => {
     // o estresse que conta no REC é o de ontem (o de hoje ainda está rolando)
@@ -60,6 +56,20 @@ export async function renderBody(screen, api) {
     return { k, x, st };
   });
   const got = rows.filter((r) => r.st), okN = got.filter((r) => r.st.cls !== 'fora').length;
+  return `<header class="cp-h"><h3>${night === today ? 'Sinais desta noite' : night ? `Sinais de ${fmtDay(night)}` : 'Sinais'}</h3><span>${okN} de ${got.length} no normal</span></header>
+      <ul>${rows.map(({ k, x, st }) => `<li><a href="#tend/${k}">
+        <span class="sg-n"><b>${SIG[k].name}${k === 'stress' ? ' <i>ontem</i>' : ''}</b><small class="is-${st?.cls ?? 'sem'}">${st?.txt ?? 'sem dado'}</small></span>
+        ${spark(k === 'stress' ? days.filter((q) => q.date < today) : days, k, need, st?.cls ?? 'ok')}
+        <span class="sg-v">${fmtV(k, x?.[k])}${SIG[k].unit ? `<small>${SIG[k].unit}</small>` : ''}</span></a></li>`).join('')}</ul>`;
+}
+
+export async function renderBody(screen, api) {
+  document.documentElement.style.setProperty('--rec', 'var(--mute)');
+  screen.innerHTML = '<header class="top"><h1>Corpo</h1></header><div class="cp"><section class="cp-hero skel" aria-hidden="true"></section><section class="card cp-sig skel"></section><section class="card skel sk-s"></section></div>';
+  let t, rs;
+  try { [t, rs] = await Promise.all([longtrend(api, 28), api('/api/ready-series?days=30')]); }
+  catch (e) { if (e.message !== '401') screen.querySelector('.cp').innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
+  const v = t.verdict, today = brt();
   const why = v?.reasons?.find((r) => r.bad) ?? v?.reasons?.[0];
   const rd = rs.days, aR = avg(rd.map((x) => x.ready)), aW = avg(rd.slice(-7).map((x) => x.ready)), ill = (t.illness ?? []).find((x) => !x.end);
   screen.querySelector('.cp').innerHTML = `
@@ -69,13 +79,7 @@ export async function renderBody(screen, api) {
       ${why ? `<p class="cp-why">${esc(why.txt)}</p>` : ''}
       ${ill ? `<p class="cp-why">Doente desde ${fmtDay(ill.start)}.</p>` : ''}
     </section>
-    <section class="card cp-sig rise" style="--i:1" aria-label="Sinais da noite">
-      <header class="cp-h"><h3>${night === today ? 'Sinais desta noite' : night ? `Sinais de ${fmtDay(night)}` : 'Sinais'}</h3><span>${okN} de ${got.length} no normal</span></header>
-      <ul>${rows.map(({ k, x, st }) => `<li><a href="#tend/${k}">
-        <span class="sg-n"><b>${SIG[k].name}${k === 'stress' ? ' <i>ontem</i>' : ''}</b><small class="is-${st?.cls ?? 'sem'}">${st?.txt ?? 'sem dado'}</small></span>
-        ${spark(k === 'stress' ? days.filter((q) => q.date < today) : days, k, need, st?.cls ?? 'ok')}
-        <span class="sg-v">${fmtV(k, x?.[k])}${SIG[k].unit ? `<small>${SIG[k].unit}</small>` : ''}</span></a></li>`).join('')}</ul>
-    </section>
+    <section class="card cp-sig rise" style="--i:1" aria-label="Sinais da noite">${signalsHtml(t, today)}</section>
     <a class="card cp-ready rise" style="--i:2" href="#tend/pront">
       <header class="cp-h"><h3>Prontidão</h3><span>${aW == null ? '' : `7 dias ${Math.round(aW)}%`}${aR == null ? '' : ` · 30 dias ${Math.round(aR)}%`}</span></header>
       <div class="cp-bars" aria-hidden="true">${rd.map((x) => `<i style="height:${x.ready == null ? 3 : Math.max(6, x.ready)}%;background:${x.ready == null ? 'var(--track)' : readyColor(x.ready)}"></i>`).join('')}</div>

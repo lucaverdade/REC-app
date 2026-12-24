@@ -23,16 +23,18 @@ export async function renderRace(screen, api) {
 
   // depois da prova (17/11): a aba vira "Provas" — relatório, volta à base e previsões; o resto (taper, clima, carbo) sai
   if (n < 0) {
-    const t = new Date(r.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const long = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+    // 24/12: a próxima prova-alvo vem da temporada. Sem contagem de dias até faltar um mês (decisão do Luca)
+    const se = (await api('/api/season').catch(() => null))?.season, nx = (se?.races ?? []).filter((x) => x.days > 0).sort((a, b) => a.days - b.days);
+    const top = nx[0], cur = se?.current ? se.phases[se.current.index] : null;
+    const legs = /70\.3/.test(top?.nome ?? '') ? [['natacao', '1,9 km', 'Natação'], ['bike', '90 km', 'Bike'], ['corrida', '21,1 km', 'Corrida']] : [];
     screen.innerHTML = `
     <header class="top"><a class="back-link" href="#ajustes">‹ Ajustes</a></header><h1 class="td-title">Provas</h1>
-    <section class="race-hero">
-      <p class="rh-name">${esc(r.name)}</p><p class="rh-date">Feita em ${esc(t)}</p>
-      <div class="dhero rh-ring">${heroRing({ frac: 1, text: 'Feita', stops: ['var(--natacao)', 'var(--bike)', 'var(--corrida)'], size: 'md is-word' })}</div>
-    </section>
-    <a class="card rr-link" href="#relatorio/${r.date}">${cardHead('flag', 'Relatório da prova', { right: '›' })}<p class="rr-sub">Etapas, transições, o plano e quantos dias o corpo levou para voltar à base.</p></a>
+    ${top ? `<section class="pv-next"><p>Próxima</p><h2>${esc(top.nome)}</h2><p>${esc(long(top.data))}${top.days <= 30 ? `, em ${top.days} dias` : ''}${cur ? ` · agora em ${esc((cur.nome || '').toLowerCase())}, semana ${se.current.week} de ${se.current.of}` : ''}</p>
+      ${legs.length ? `<div class="pv-legs">${legs.map(([k, v, l]) => `<span><i style="background:var(--${k})"></i><b>${v}</b>${l}</span>`).join('')}</div>` : ''}</section>` : '<p class="empty">Nenhuma prova marcada na temporada.</p>'}
     <section class="card">${cardHead('stopwatch', 'Previsões de corrida', { color: 'var(--pred)' })}<div id="pred"></div></section>
-    <section class="card">${cardHead('flag', 'Próxima prova')}<p class="empty">Quando a próxima prova for definida, o chat de treino publica em prova.json (nome, data e distâncias) e a contagem volta aqui.</p></section>`;
+    ${nx.length > 1 ? `<section class="card"><header class="cp-h"><h3>Depois</h3></header>${nx.slice(1).map((x) => `<div class="srow" style="grid-template-columns:1fr"><span style="display:grid;gap:2px"><b>${esc(x.nome)}</b><small>${esc(long(x.data))}</small></span></div>`).join('')}</section>` : ''}
+    <nav class="card cp-more"><a href="#relatorio/${r.date}"><i style="--ic:var(--text-2)">${ICON.flag}</i><span><b>${esc(r.name)}</b><small>Feita em ${esc(long(r.date))} · ver relatório</small></span><u aria-hidden="true">›</u></a></nav>`;
     predictions(screen, api); animateRings(screen);
     return;
   }
@@ -93,7 +95,7 @@ export async function renderRace(screen, api) {
 }
 
 // reta final (a partir de 28 dias): noites, sono, taper, Prontidão da semana e Forma prevista × faixa de prova
-const hmR = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const hmR = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 function finalHtml(f) {
   if (!f) return '';
   const sg = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%`;
@@ -145,14 +147,14 @@ function bindTaper(screen) {
 const fmtMin = (m) => { const s = Math.round(m * 60); const h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60; return h ? `${h}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${mm}:${String(ss).padStart(2, '0')}`; };
 export async function renderReport(screen, api, date) {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
-  screen.innerHTML = '<header class="top"><h1>Relatório</h1><a class="foot-link" href="#prova">Voltar</a></header><p class="empty">Carregando…</p>';
+  screen.innerHTML = '<header class="top"><a class="back-link" href="#prova">‹ Provas</a></header><h1 class="td-title">Relatório</h1><p class="empty">Carregando…</p>';
   let d; try { d = await api(`/api/race-report?date=${date}`); } catch (e) { screen.querySelector('.empty').textContent = `Não carregou: ${e.message}`; return; }
   const dt = new Date(d.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const legs = d.items.filter((x) => x.kind === 'leg');
   const T = { natacao: 'natacao', bike: 'bike', corrida: 'corrida' };
   const rc = d.recovery;
   screen.innerHTML = `
-    <header class="top"><h1>Relatório</h1><a class="foot-link" href="#prova">Voltar</a></header>
+    <header class="top"><a class="back-link" href="#prova">‹ Provas</a></header><h1 class="td-title">Relatório</h1>
     <section class="race-hero rr-hero"><p class="rh-name">${d.date === '2026-11-29' ? 'Ironman 70.3 Aracaju' : 'Treino combinado'}</p><p class="rh-date">${esc(dt.charAt(0).toUpperCase() + dt.slice(1))}</p>
       <div class="rh-count"><b>${legs.length ? fmtMin(d.total) : '–'}</b><span>${d.official ? 'tempo total (Garmin)' : 'do início ao fim'}</span></div></section>
     ${legs.length ? `<section class="card">${cardHead('route', 'Etapas e transições')}

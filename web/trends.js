@@ -22,7 +22,7 @@ try { unit = localStorage.getItem('rec.unit') || 'semana'; if (!UNITS.some(([u])
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const signed = (v, d = 0) => (v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v), d));
 const zoneVar = (r) => (r == null ? null : r <= 33 ? 'var(--rec-red)' : r <= 66 ? 'var(--rec-yellow)' : 'var(--rec-green)');
-const hm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const hm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 const legend = (keys) => `<div class="legend">${keys.map((k) => `<span><i class="dot s-${k}"></i>${SPORT_LABEL[k]}</span>`).join('')}</div>`;
 const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
 
@@ -172,7 +172,7 @@ async function zonesSec(box, api) {
   const c = d.cur, p = d.prev, top = c.pct.indexOf(Math.max(...c.pct));
   const diff = c.total && p.total ? Math.round(c.pct[top] - p.pct[top]) : null;
   const fmtD = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
-  const hh = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} min`);
+  const hh = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} min`);
   const maxP = Math.max(...c.pct, 1);
   sec.innerHTML = `
     <div class="zs-chips">${SP.map(([k, l]) => `<button type="button" data-zs="${k}" aria-pressed="${k === zSport}">${l}</button>`).join('')}</div>

@@ -3,7 +3,7 @@ import { nf } from './charts.js';
 import { distBar } from './trends.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const hm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const hm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 const BAND = { abaixo: 'abaixo da faixa', dentro: 'dentro da faixa', acima: 'acima da faixa' };
 
 // texto simples do chat de treino: parágrafos, **negrito** e listas com "- "

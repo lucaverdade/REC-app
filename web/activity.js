@@ -64,7 +64,7 @@ export async function renderActivity(screen, api, id) {
   const sizeTxt = a.strainVsDay == null ? '' : a.strainVsDay < 0.5 ? 'Treino leve para o seu volume.' : a.strainVsDay < 1.25 ? 'Treino de tamanho normal para você.' : a.strainVsDay < 2 ? 'Treino pesado para o seu volume.' : 'Treino muito pesado para o seu volume.';
 
   screen.innerHTML = `
-    <header class="top"><h1>Treino</h1><a class="foot-link" href="#" data-back>Voltar</a></header>
+    <header class="top"><a class="back-link" href="#" data-back>‹ Voltar</a></header>
     <section class="ad-hero" style="--c: var(--${esc(a.sport)})">
       <p class="sh-sport"><i></i>${esc(a.label)}${a.indoor ? ' · indoor' : ''}</p>
       <h2 class="ad-title">${esc(title)}</h2>

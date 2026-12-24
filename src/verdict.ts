@@ -30,7 +30,7 @@ const wmean = (vals: (number | null)[], half = 3) => {
   return w ? n / w : null;
 };
 const avg = (vals: (number | null)[]) => { const v = vals.filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-const hm = (h: number) => { const m = Math.round(Math.abs(h) * 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
+const hm = (h: number) => { const m = Math.round(Math.abs(h) * 60); return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 
 const LEVELS = [
   { min: 0.3, key: 'bom', answer: 'Sim, está recuperando bem.' },

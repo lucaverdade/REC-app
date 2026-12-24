@@ -77,3 +77,12 @@ Regras em `src/verdict.ts`, sem IA. Usa os z do REC (cada sinal contra o normal 
 - **Academia**: − e + de 2 kg.
 - **Desempenho**: as abas abrem com a última resposta do dia guardada no aparelho e conferem com o servidor por trás; gravar invalida as cópias.
 - Testada e descartada (decisão do Luca): previsão do REC de amanhã por horas de sono.
+
+### Padrão visual único (24/12, segunda versão)
+- Texto em 6 tamanhos (12, 14, 16, 20, 28, 48) mais o número do anel (64); números sempre no mesmo peso (`--num-w`).
+- Azul só em dados (bike, Fitness, sinais); links e seleção em branco (`--accent`). A fase Base virou cinza-claro.
+- Treino tem um desenho só: `sesRows` e `stIcon` em `web/ui.js` (círculo vazado previsto, cheio feito, meio parcial, traço não feito).
+- Horas sempre no formato 8h30. Toda tela interna tem a seta à esquerda e o título embaixo.
+- Hoje: o anel vem antes de "Treino feito" e "Amanhã". Recuperação usa a mesma lista de sinais da aba Corpo.
+- Temporada: fases em linhas, explicações no "i", objetivo da fase completo (antes cortava em 200 letras).
+- Provas: a próxima prova-alvo no topo, vinda de `temporada.json`, sem contagem até faltar 30 dias; Aracaju no histórico.

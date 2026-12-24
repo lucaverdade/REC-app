@@ -1,12 +1,12 @@
 // REC — app. Sem framework.
-import { renderBody, renderSignal, isSignal } from './body.js';
+import { renderBody, renderSignal, isSignal, signalsHtml } from './body.js';
 import { renderProgress, renderTrendDetail, EVO_IDS, zoneOfPct, FORM_ZONES } from './trends.js';
 import { renderTrain, setWeek } from './train.js';
 import { renderNutrition, nutritionCardHtml } from './nutrition.js';
 import { renderRace, renderReport } from './race.js';
 import { reviewHtml } from './review.js';
 import { renderShare } from './share.js';
-import { ICON, cardHead, countUp, readyColor, heroRing, animateRings, readyStops, s21, fs21, s21Band } from './ui.js';
+import { ICON, cardHead, countUp, readyColor, heroRing, animateRings, readyStops, s21, fs21, s21Band, sesRows } from './ui.js';
 import { renderActivity } from './activity.js';
 import { renderExperiments, expName } from './experiments.js';
 import { analyzePending, fuelLine } from './analyze.js';
@@ -388,11 +388,10 @@ function strainCat(l) {
 }
 
 // sessões planejadas para o dia (do plano publicado pelo chat de treino), com Strain previsto
-function plannedHtml(pl, acts) {
-  return `<ul class="planned">${pl.map((p) => `<li><span><i class="dot s-${esc(p.sport)}"></i>${esc(p.titulo || p.label)}
-      <span class="meta">${p.minutos ? `${p.minutos} min` : ''}${p.zona ? `, ${esc(p.zona)}` : ''}${p.fuel ? ` · ${esc(fuelLine(p.fuel))}` : ''}</span></span>
-      ${p.strain != null ? `<span class="pl-strain">previsto <b>${fs21(p.strain)}</b></span>` : ''}</li>`).join('')}</ul>`;
-}
+const cleanT = (t) => String(t ?? '').replace(/^Academia:\s*/, '');
+const planRow = (p) => ({ sport: esc(p.sport), title: esc(cleanT(p.titulo || p.label)), sub: esc([p.label && p.titulo && cleanT(p.titulo) !== p.label ? p.label : null, p.minutos ? dur1(p.minutos) : null, p.zona].filter(Boolean).join(' · ')) + (p.fuel ? ` · ${esc(fuelLine(p.fuel))}` : ''), planned: p.strain, status: 'previsto' });
+const dur1 = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} min`);
+const plannedHtml = (pl) => sesRows(pl.map(planRow));
 
 // Fadiga (muda todo dia) e Fitness como tendência de semanas
 function loadStrip(l) {
@@ -467,7 +466,7 @@ function chipsHtml(list) {
 }
 
 // ---------- Sono: noite, dívida, necessidade e regularidade ----------
-const hmm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}\u00a0h\u00a0${String(m % 60).padStart(2, '0')}`; };
+const hmm = (h) => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 function sleepInfo(s) {
   return `<p><b>Sua base</b> vem da resposta do seu HRV, não do hábito: o app cruza as horas dormidas com o HRV da noite (contra a sua base de 60 dias) nos últimos 180 dias e acha a partir de quantas horas o HRV para de melhorar. Refeita todo mês${s.base && !s.base.fallback ? ` (em ${s.base.month.slice(5)}/${s.base.month.slice(0, 4)}: ${s.base.n} noites; abaixo de 7 h seu HRV ficou ${s.base.below7 > 0 ? '+' : ''}${String(s.base.below7).replace('.', ',')}% da base, com 7 h ou mais ${s.base.above7 > 0 ? '+' : ''}${String(s.base.above7).replace('.', ',')}%)` : ''}.</p>
         <p><b>Dívida</b>: nos últimos 14 dias, quanto você dormiu abaixo da sua necessidade, com as noites recentes pesando mais (uma noite curta perde metade do peso a cada 7 dias). Noites acima da necessidade e cochilos pagam a dívida. Faixas da Oura: baixa até 2 h, moderada de 2 a 5 h, alta acima de 5 h.</p>
@@ -551,7 +550,7 @@ function morningHtml(d) {
     <div class="mr-tiles" ${st()}>${tiles.map((t) => `<div class="mr-tile"><span class="mr-lab">${t.k}</span><b style="color:${t.c}">${t.v}</b>${t.bar != null ? `<span class="mr-bar"><i style="--w:${(t.bar * 100).toFixed(0)}%"></i></span>` : ''}<small>${esc(t.s)}</small></div>`).join('')}</div>
     <div class="mr-block" ${st()}>
       <span class="mr-lab">Treino de hoje</span>
-      ${pl.length ? `<ul class="mr-sess">${pl.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}${p.fuel ? ` · ${esc(fuelLine(p.fuel))}` : ''}</small></span>${p.strain ? `<em>${fs21(p.strain)}</em>` : ''}</li>`).join('')}</ul>
+      ${pl.length ? `${plannedHtml(pl)}
         ${tgt ? `<div class="mr-meter"><span class="mr-lab">Strain previsto <b>${fs21(prev)}</b> · meta <b>${fs21(tgt)}</b></span><span class="mr-mbar"><i style="--w:${((s21(prev) / 21) * 100).toFixed(0)}%"></i><u style="left:${((s21(tgt) / 21) * 100).toFixed(0)}%"></u></span></div>` : ''}`
         : '<p class="mr-meta">Sem treino planejado.</p>'}
     </div>
@@ -573,7 +572,7 @@ function timelineHtml(t, isToday) {
   const stCol = (v) => (v < 0 ? 'transparent' : v <= 25 ? '#4c9dff' : v <= 50 ? '#e8c35a' : v <= 75 ? '#ff9a4c' : '#ff5f5f');
   const lane = (y, h) => `<rect x="0" y="${y}" width="${W}" height="${h}" rx="4" class="tl-lane"/>`;
   const sleep = t.sleep.map((b) => `<rect x="${X(b.start).toFixed(1)}" y="${L1[0]}" width="${(X(b.end) - X(b.start)).toFixed(1)}" height="${L1[1] - L1[0]}" rx="4" class="tl-sleep"/>`).join('');
-  const work = t.workouts.map((w) => `<rect x="${X(w.start).toFixed(1)}" y="${L1[0]}" width="${Math.max(3, X(w.dur)).toFixed(1)}" height="${L1[1] - L1[0]}" rx="3" style="fill:var(--${w.sport}, var(--accent))"/>`).join('');
+  const work = t.workouts.map((w) => `<rect x="${X(w.start).toFixed(1)}" y="${L1[0]}" width="${Math.max(3, X(w.dur)).toFixed(1)}" height="${L1[1] - L1[0]}" rx="3" style="fill:var(--${w.sport}, var(--strain))"/>`).join('');
   const stress = t.stress ? t.stress.map(([m, v]) => `<rect x="${X(m).toFixed(1)}" y="${L2[0]}" width="${(X(5) + 0.3).toFixed(2)}" height="${L2[1] - L2[0]}" style="fill:${stCol(v)}"/>`).join('') : '';
   const now = isToday ? (() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); })() : null;
   const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
@@ -591,7 +590,7 @@ function timelineHtml(t, isToday) {
     </svg>
     <div class="tl-ticks" aria-hidden="true">${[0, 6, 12, 18, 24].map((h) => `<span>${h}h</span>`).join('')}</div>
     <p class="tl-tip" aria-live="polite">${[dayHr.length ? `FC média acordado <b>${avg(dayHr)}</b>` : null, stressDay != null ? `estresse médio acordado <b>${stressDay}</b>` : null].filter(Boolean).join(' · ') || 'Toque na faixa para ver a hora.'}</p>
-    <div class="yr-leg"><span><i style="background:var(--sleep)"></i>Sono</span>${t.workouts.length ? '<span><i style="background:var(--accent)"></i>Treino</span>' : ''}${t.stress ? '<span><i style="background:#4c9dff"></i>Descanso</span><span><i style="background:linear-gradient(90deg,#e8c35a,#ff5f5f)"></i>Estresse</span>' : ''}<span><i style="background:var(--fatigue);height:2px;border-radius:0"></i>FC</span></div>`;
+    <div class="yr-leg"><span><i style="background:var(--sleep)"></i>Sono</span>${t.workouts.length ? '<span><i style="background:var(--strain)"></i>Treino</span>' : ''}${t.stress ? '<span><i style="background:#4c9dff"></i>Descanso</span><span><i style="background:linear-gradient(90deg,#e8c35a,#ff5f5f)"></i>Estresse</span>' : ''}<span><i style="background:var(--fatigue);height:2px;border-radius:0"></i>FC</span></div>`;
 }
 function bindTimeline(screen, t) {
   const svg = screen.querySelector('.tl-svg'); if (!svg) return;
@@ -673,26 +672,14 @@ function doneHtml(d) {
 
 function tomorrowHtml(d) {
   if (!d.isToday || new Date().getHours() < 17 || !d.tomorrow || ls.get('rec.tomorrow') === d.date) return '';
-  const ss = d.tomorrow.sessions ?? [], key = ss.find((x) => x.chave), need = d.sleep?.need, bed = d.sleep?.bedtime;
-  const wd = new Date(d.tomorrow.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const ss = d.tomorrow.sessions ?? [], need = d.sleep?.need, bed = d.sleep?.bedtime;
+  const wd = new Date(d.tomorrow.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long' });
   const tot = ss.reduce((a, p) => a + (p.strain ?? 0), 0), min = ss.reduce((a, p) => a + (p.minutos ?? 0), 0);
-  // quanto falta para o horário de deitar
-  const left = bed?.bedtime ? (() => { const [h, m] = bed.bedtime.split(':').map(Number), now = new Date(); let x = h * 60 + m - (now.getHours() * 60 + now.getMinutes()); if (x < -240) x += 1440; return x; })() : null;
-  const leftTxt = left == null ? '' : left <= 0 ? 'já passou da hora' : left < 60 ? `em ${left} min` : `em ${Math.floor(left / 60)}h${String(left % 60).padStart(2, '0')}`;
-  let k = 0; const st = () => `style="--i:${k++}"`;
   return `<section class="tmr" aria-label="Amanhã">
     <span class="tmr-sky" aria-hidden="true"></span>
-    <div class="mr-top" ${st()}>
-      <div><p class="mr-hi">${ICON.moon}Amanhã</p><p class="mr-date">${esc(wd.charAt(0).toUpperCase() + wd.slice(1))}</p></div>
-      <button type="button" class="tmr-close mr-close" aria-label="Fechar até amanhã">×</button>
-    </div>
-    ${ss.length ? `<ul class="mr-sess" ${st()}>${ss.map((p) => `<li style="--c:var(--${p.sport}, var(--strain))"><span><b>${esc(p.titulo || p.label)}${p.chave ? ' <em class="tmr-key">chave</em>' : ''}</b><small>${p.minutos ? `${p.minutos} min` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}${p.fuel ? ` · ${esc(fuelLine(p.fuel))}` : ''}</small></span>${p.strain ? `<em>${fs21(p.strain)}</em>` : ''}</li>`).join('')}</ul>
-      <p class="mr-meta" ${st()}>${min ? `${hmm(min / 60)} no total` : ''}${tot ? ` · Strain previsto <b>${fs21(tot)}</b>` : ''}</p>`
-      : `<p class="tmr-rest" ${st()}>Descanso no plano.</p>`}
-    ${need ? `<div class="tmr-night" ${st()}>
-      <div><span class="mr-lab">Meta de sono</span><b>${hmm(need.total)}</b></div>
-      ${bed ? `<div><span class="mr-lab">Deitar até</span><b>${esc(bed.bedtime)}</b><small>${esc(leftTxt)}</small></div>` : ''}
-    </div>${key ? `<p class="mr-meta" ${st()}>Véspera de treino-chave.</p>` : ''}` : ''}
+    <div class="mr-top"><p class="mr-hi">${ICON.moon}Amanhã, ${esc(wd)}</p><button type="button" class="tmr-close mr-close" aria-label="Fechar até amanhã">×</button></div>
+    ${ss.length ? sesRows(ss.map((p) => ({ ...planRow(p), sub: planRow(p).sub + (p.chave ? ' · treino-chave' : '') }))) : '<p class="tmr-rest">Descanso no plano.</p>'}
+    <p class="tmr-line">${ss.length > 1 && tot ? `<span>Total <b>${dur1(min)}</b>, Strain <b>${fs21(tot)}</b></span>` : ''}${need ? `<span>Meta de sono <b>${hmm(need.total)}</b></span>` : ''}${bed ? `<span>Deitar até <b>${esc(bed.bedtime)}</b></span>` : ''}</p>
   </section>`;
 }
 
@@ -818,18 +805,14 @@ function sessionsHtml(pl, acts) {
   });
   acts.forEach((a, i) => { if (!used.has(i)) rows.push({ p: null, a }); });
   if (!rows.length) return '<p class="empty">Sem treino planejado nem feito.</p>';
-  const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} min`);
-  return `<ul class="ses-list">${rows.map(({ p, a }) => {
-    const sport = a?.sport ?? p.sport, title = p ? (p.titulo || p.label).replace(/^Academia:\s*/, '') : a.label;
-    const sub = a ? [dur(a.min), a.km >= 0.5 ? `${String(Math.round(a.km * 10) / 10).replace('.', ',')} km` : null, a.avghr ? `FC ${Math.round(a.avghr)}` : null].filter(Boolean).join(' · ')
-      : [p.minutos ? `${p.minutos} min` : null, p.zona].filter(Boolean).join(' · ');
-    const right = a ? `<b>${fs21(a.strain)}</b><small>${p?.strain != null ? `previsto ${fs21(p.strain)}` : p ? 'feito' : 'fora do plano'}</small>` : `<span class="pill">previsto ${fs21(p.strain)}</span>`;
+  return sesRows(rows.map(({ p, a }) => {
+    const sport = a?.sport ?? p.sport;
+    const gym = sport === 'academia' && p?.gym ? `<button type="button" class="gym-open" data-gym="${p.gym}">Marcar exercícios</button>` : '';
+    if (!a) return { ...planRow(p), after: gym };
     // nome e descrição do Strava (30/11): o nome entra quando o treino não tem plano; a descrição aparece em uma linha
-    const t2 = !p && a?.name ? a.name : title, desc = a?.desc ? `<em class="ses-desc">${esc(a.desc)}</em>` : '';
-    const inner = `<i class="sesc" style="background:var(--${esc(sport)})"></i><span class="st"><b>${esc(t2)}</b><small>${esc(sub)}</small>${desc}</span><span class="sr">${right}</span>`;
-    const gymBtn = sport === 'academia' && p?.gym ? `<button type="button" class="gym-open" data-gym="${p.gym}">Marcar exercícios ›</button>` : '';
-    return `<li>${a?.id ? `<a href="#atv/${encodeURIComponent(a.id)}">${inner}</a>` : `<div>${inner}</div>`}${gymBtn}</li>`;
-  }).join('')}</ul>`;
+    return { sport: esc(sport), title: esc(p ? cleanT(p.titulo || p.label) : a.name || a.label), status: 'feito', done: a.strain, planned: p?.strain, href: a.id ? `#atv/${encodeURIComponent(a.id)}` : '',
+      sub: esc([dur1(a.min), a.km >= 0.5 ? `${String(Math.round(a.km * 10) / 10).replace('.', ',')} km` : null, a.avghr ? `FC ${Math.round(a.avghr)}` : null, p ? null : 'fora do plano'].filter(Boolean).join(' · ')), desc: a.desc ? esc(a.desc) : '', after: gym };
+  }));
 }
 
 // detalhe do Corpo (REC): sinais, comentário e a semana
@@ -845,12 +828,14 @@ async function renderRecDetail(date) {
       sub: `REC${d.day?.trend ? ` · ${esc(d.day.trend.txt.replace('REC ', ''))}` : ''}` })}</section>
     <p class="comment">${esc(d.comment)}</p>
     ${d.read?.lines?.length ? `<section class="card body-read br-${d.read.tone}">${cardHead('pulse', d.read.title ?? 'O que os sinais dizem')}<ul>${d.read.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></section>` : ''}
-    <section class="card contrib is-open"><div><ul>${contribHtml(d.contributors)}</ul></div></section>
+    <section class="card cp-sig" id="rd-sig"><p class="empty">Carregando…</p></section>
     <section class="card">${cardHead('clock', 'Últimos 7 dias')}
       <ol class="week">${d.week.map((w) => `<li class="${w.date === date ? 'is-today' : ''}"><i style="background:${w.rec == null ? 'var(--line)' : readyColor(w.rec)}"></i>${esc(fmtDate(w.date, { weekday: 'narrow' }))}<small>${w.rec ?? '–'}</small></li>`).join('')}</ol>
       ${d.shadowMode ? '<p class="shadow-note">Modo sombra: os portões do plano (HRV ≥ 100, FC de repouso ≤ 41) continuam valendo.</p>' : ''}</section>
     <a class="b-link" href="#tendencias">Tendências do corpo ›</a>`;
   animateRings(screen); countUp(screen);
+  api(`/api/longtrend?days=28${d.isToday ? '' : `&end=${date}`}`).then((t) => { const el = screen.querySelector('#rd-sig'); if (el && nav === navSeq) el.innerHTML = signalsHtml(t, date); })
+    .catch((e) => { const el = screen.querySelector('#rd-sig .empty'); if (el) el.textContent = `Não carregou: ${errText(e)}`; });
 }
 
 // dor no Registro (01/12): sem local; só se é dor normal de treino ou "estranha", em que modalidade e quanto
@@ -964,8 +949,6 @@ function render(d) {
     ${d.syncIssue ? `<a class="alert sync-alert" role="status" href="#garmin">${esc(d.syncIssue.text)} <em>Garmin ›</em></a>` : ''}
 
     ${morningHtml(d)}
-    ${doneHtml(d)}
-    ${tomorrowHtml(d)}
 
     ${d.race.raceWeek ? `<a class="race-banner" href="#prova"><span>Semana da prova</span><b>${d.race.days > 1 ? `${d.race.days} dias para Aracaju` : d.race.days === 1 ? 'Amanhã é dia de prova' : d.race.days === 0 ? 'Hoje é dia de prova' : 'Prova feita'}</b><em>Prova ›</em></a>` : ''}
 
@@ -983,13 +966,14 @@ function render(d) {
     </section>
     <div class="contrib" id="ready-parts"><div>${readyPartsHtml(r)}</div></div>`;
     })()}
+    ${hojeOrder().includes('frase') ? '' : doneHtml(d) + tomorrowHtml(d)}
 
     ${d.needsHistory ? '<p class="alert">O histórico ainda não foi carregado, então o REC não tem base. <a href="#garmin">Puxar histórico da Garmin</a></p>' : ''}
     ${(() => { // 17/11: com treino feito no dia, os treinos sobem para logo abaixo do anel (se a ordem não foi personalizada)
       const o = hojeOrder(); let custom = false; try { custom = !!localStorage.getItem('rec.hoje'); } catch {}
       if (!custom && d.activities?.length && o.includes('treinos')) { o.splice(o.indexOf('treinos'), 1); o.splice(o.includes('frase') ? o.indexOf('frase') + 1 : 0, 0, 'treinos'); }
       return o; })().map((k) => ({
-      frase: oneThingHtml(d),
+      frase: oneThingHtml(d) + doneHtml(d) + tomorrowHtml(d), // 24/12: o anel vem sempre antes
       vitais: vitalsHtml(d),
       portas: '', // 08/12: virou o bloco de anéis logo abaixo da Prontidão
       carga: d.load ? loadLine(d.load, todayIso) : '',
@@ -1250,7 +1234,7 @@ const errText = (e) => ERR[e.message] || e.message;
 
 async function renderGarmin() {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
-  const head = '<header class="top"><h1>Garmin</h1><a class="foot-link" href="#hoje">Voltar</a></header>';
+  const head = '<header class="top"><a class="back-link" href="#hoje">‹ Hoje</a></header><h1 class="td-title">Garmin</h1>';
   screen.innerHTML = `${head}<p class="empty">Conferindo…</p>`;
   let d; const nav = navSeq;
   try { d = await api('/api/diag'); } catch (e) { if (e.message !== '401' && nav === navSeq) screen.querySelector('.empty').textContent = errText(e); return; }
@@ -1473,7 +1457,7 @@ function renderCustomize() {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const draw = () => {
     const list = hojePrefs(), name = Object.fromEntries(HOJE_BLOCKS);
-    screen.innerHTML = `<header class="top"><h1>Personalizar o Hoje</h1><a class="foot-link" href="#ajustes">Voltar</a></header>
+    screen.innerHTML = `<header class="top"><a class="back-link" href="#ajustes">‹ Ajustes</a></header><h1 class="td-title">Personalizar o Hoje</h1>
       <p class="note">O anel do dia fica sempre no topo. Escolha o que aparece embaixo dele e em que ordem.</p>
       <ul class="card cz-list">${list.map((x, i) => `<li>
         <label><input type="checkbox" data-on="${x.k}" ${x.on ? 'checked' : ''}><span>${esc(name[x.k])}</span></label>
@@ -1491,7 +1475,7 @@ function renderCustomize() {
 // --- treinos no relógio (02/12): Plano → Intervals.icu → Garmin ---
 async function renderWatch() {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
-  const head = '<header class="top"><h1>Treinos no relógio</h1><a class="foot-link" href="#ajustes">Voltar</a></header>';
+  const head = '<header class="top"><a class="back-link" href="#ajustes">‹ Ajustes</a></header><h1 class="td-title">Treinos no relógio</h1>';
   screen.innerHTML = `${head}<p class="empty">Carregando…</p>`;
   let d; try { d = await api('/api/icu'); } catch (e) { screen.innerHTML = `${head}<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
   const st = d.state ?? {};
@@ -1527,7 +1511,7 @@ async function renderWatch() {
 // --- relatório do treinador: prévia, status e enviar agora ---
 async function renderCoach() {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
-  const head = '<header class="top"><h1>Relatório do treinador</h1><a class="foot-link" href="#ajustes">Voltar</a></header>';
+  const head = '<header class="top"><a class="back-link" href="#ajustes">‹ Ajustes</a></header><h1 class="td-title">Relatório do treinador</h1>';
   screen.innerHTML = `${head}<p class="empty">Montando…</p>`;
   const nav = navSeq;
   let d; try { d = await api('/api/coach-report'); } catch (e) { if (nav === navSeq) screen.querySelector('.empty').textContent = errText(e); return; }
@@ -1553,7 +1537,7 @@ async function renderCoach() {
 function renderWidgetHelp() {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = `
-    <header class="top"><h1>Widget do iPhone</h1><a class="foot-link" href="#ajustes">Voltar</a></header>
+    <header class="top"><a class="back-link" href="#ajustes">‹ Ajustes</a></header><h1 class="td-title">Widget do iPhone</h1>
     <section class="card">
       <ol class="wg-steps">
         <li>Instale o app <b>Scriptable</b> (gratuito) na App Store.</li>
@@ -1602,7 +1586,7 @@ function renderTheme() {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
   let cur = 'preto'; try { cur = localStorage.getItem('rec.theme') || 'preto'; } catch {}
   screen.innerHTML = `
-    <header class="top"><h1>Tema</h1><a class="foot-link" href="#ajustes">Voltar</a></header>
+    <header class="top"><a class="back-link" href="#ajustes">‹ Ajustes</a></header><h1 class="td-title">Tema</h1>
     <div class="themes">${THEMES.map((t) => `
       <button type="button" class="theme-opt" data-theme-key="${t.key}" aria-pressed="${t.key === cur}">
         <span class="sw" style="background:${t.bg}"><i style="background:${t.card}"></i></span>${t.name}</button>`).join('')}

@@ -1,5 +1,6 @@
 // Experimentos (01/12): um hábito por 2–6 semanas contra as 4 semanas antes. Tela #experimentos.
 import { cardHead } from './ui.js';
+import { foldNotes } from './trends.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
@@ -57,6 +58,7 @@ export async function renderExperiments(screen, api) {
       <p class="note">Marque no Registro do dia como sempre (o hábito, ou "Doente"). Os dias fora do combinado e os dias doentes não contam. O efeito de cada dia é lido na manhã seguinte: REC, HRV da noite, FC de repouso e sono. "Melhor" ou "pior" só aparece com 7+ dias cumpridos e quando a diferença passa do vai e vem normal dos seus dias.</p></section>`}
     ${past.length ? `<section class="card">${cardHead('book', 'Anteriores')}${past.map((x) => `<details class="ex-past"><summary><b>${esc(expName(x))}</b><small>${fmt(x.start)} – ${fmt(x.stopped ?? x.end)}</small></summary>${resultHtml(x, false)}
       <button type="button" class="btn ghost" data-del="${x.id}">Apagar</button></details>`).join('')}</section>` : ''}`;
+  foldNotes(screen);
   const post = async (path, body) => { try { await api(path, { method: 'POST', body: JSON.stringify(body) }); } catch (e) { alertBox(e); } renderExperiments(screen, api); };
   const alertBox = (e) => { const p = document.createElement('p'); p.className = 'empty'; p.textContent = /409/.test(e.message) ? 'Já existe um experimento em andamento.' : `Não salvou: ${e.message}`; screen.append(p); };
   const f = screen.querySelector('.ex-form');

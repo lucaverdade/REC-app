@@ -99,3 +99,10 @@ export const S21_K = 64.6;
 export const s21 = (re) => (re == null ? null : Math.min(21, 21 * (1 - Math.exp(-Math.max(0, Number(re)) / S21_K))));
 export const fs21 = (re) => (re == null ? '–' : (Math.round(s21(re) * 10) / 10).toFixed(1).replace('.', ','));
 export const s21Band = (x) => { if (x == null) return ''; const v = Math.round(x * 10) / 10; return v < 10 ? 'leve' : v < 14 ? 'moderado' : v < 18 ? 'alto' : 'máximo'; };
+
+// 24/12: um só desenho para treino em todas as telas: círculo vazado = previsto, cheio = feito, meio = parcial, traço = não feito
+export const stIcon = (st) => `<svg class="ts-st is-${st}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/>${st === 'feito' ? '<path d="M7.8 12.4l2.8 2.8 5.6-6"/>' : st === 'parcial' ? '<path d="M12 2.5a9.5 9.5 0 0 1 0 19z" class="half"/>' : st === 'nao_feito' ? '<path d="M8.5 12h7"/>' : ''}</svg>`;
+/** Linhas de treino. Cada item: { sport, title, sub, status, planned, done, href, after, desc }. */
+export const sesRows = (xs) => `<ul class="srows">${xs.map((x) => { const v = x.done ?? x.planned;
+  const inner = `${stIcon(x.status ?? 'previsto')}<span><b>${x.title}</b><small>${x.sub ?? ''}</small>${x.desc ? `<em class="ses-desc">${x.desc}</em>` : ''}</span>${v != null ? `<span class="ts-v${x.done == null ? ' is-plan' : ''}"><b>${fs21(v)}</b><small>${x.done == null ? 'previsto' : x.planned != null ? `de ${fs21(x.planned)}` : 'Strain'}</small></span>` : ''}`;
+  return `<li style="--c:var(--${x.sport}, var(--strain))">${x.href ? `<a class="srow" href="${x.href}">${inner}</a>` : `<div class="srow">${inner}</div>`}${x.after ?? ''}</li>`; }).join('')}</ul>`;

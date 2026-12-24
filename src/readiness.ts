@@ -91,7 +91,7 @@ export function readiness(rec: number | null, loads: number[], debtH: number | n
 
   // sono acumulado: dívida de hoje contra a SUA dívida típica (120 dias); sem histórico, escala fixa (2 h ≈ 0)
   const zS = debtH == null ? null : debtHist.length >= 30 ? clamp(-(debtH - mean(debtHist)) / (sd(debtHist) || 1)) : clamp(0.8 - 0.4 * debtH);
-  const hm = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+  const hm = (h: number) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
   parts.push({ key: 'sono', label: 'Sono acumulado', z: zS, dir: dir(zS), detail: debtH == null ? 'sem dado' : debtH < 1 / 6 ? 'sem dívida de sono' : `dívida de ${hm(debtH)} em 14 dias` });
 
   // sem o corpo não há Prontidão (mesma regra do REC: traço)

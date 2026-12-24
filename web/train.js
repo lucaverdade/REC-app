@@ -3,7 +3,7 @@
 import { nf } from './charts.js';
 import { distBar, renderEvolution } from './trends.js';
 import { reviewHtml } from './review.js';
-import { cardHead, readyColor, animateRings, countUp, fs21 } from './ui.js';
+import { cardHead, readyColor, animateRings, countUp, fs21, stIcon } from './ui.js';
 import { renderSeason, seasonLine } from './season.js';
 import { noteBox, bindNotes } from './coachnote.js';
 
@@ -32,7 +32,6 @@ function zoneBar(z) {
 // estrutura técnica (01/12): "15' Z2 · 3×8' Z4 r2' · 10' Z1" ou uma linha por bloco vira lista; texto corrido fica como está
 const steps = (t) => { const xs = String(t).split(/\n/.test(t) ? '\n' : /\s·\s|\s\|\s|;\s|\s\/\s|\s\+\s/).map((x) => x.trim()).filter(Boolean); return xs.length > 1 ? xs : null; };
 // 24/12: cada treino é um cartão próprio, com uma linha de resumo; tocar abre os detalhes. À vista só a ação principal.
-const stIcon = (st) => `<svg class="ts-st is-${st}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/>${st === 'feito' ? '<path d="M7.8 12.4l2.8 2.8 5.6-6"/>' : st === 'parcial' ? '<path d="M12 2.5a9.5 9.5 0 0 1 0 19z" class="half"/>' : st === 'nao_feito' ? '<path d="M8.5 12h7"/>' : ''}</svg>`;
 function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex, watch, mv, gym, gymN, open }) {
   const pct = planned && done != null ? Math.round((done / planned) * 100) : null;
   const facts = ex ? [ex.km >= 0.5 ? `${nf(ex.km, 1)} km` : null, ex.avghr ? `FC média ${Math.round(ex.avghr)}` : null, ex.rpe != null ? `RPE ${nf(ex.rpe)}` : null].filter(Boolean) : [];
@@ -74,7 +73,7 @@ function dayHtml(d) {
   const dRec = d.rec != null && d.recNext != null ? d.recNext - d.rec : null;
   return `
     <div class="tw-day">
-      <h2>${cap(day(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
+      <h2>${cap(day(d.date, { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', ''))}</h2>
       ${d.rec != null ? `<span class="rec-chip"><i style="background:${zoneVar(d.rec)}"></i>REC ${d.rec}${dRec != null && d.executed.length ? ` → ${d.recNext}` : ''}</span>` : ''}
     </div>
     ${cards.length ? `<ul class="tss">${cards.join('')}</ul>` : `<p class="tw-empty">${d.future || d.isToday ? 'Descanso. Nada planejado.' : 'Sem treino neste dia.'}</p>`}
@@ -154,7 +153,7 @@ async function monthView(box, api) {
   const PRI = ['bike', 'corrida', 'natacao', 'hyrox', 'academia', 'outro'];
   const today = now.toISOString().slice(0, 10);
   box.querySelector('#mo').innerHTML = `
-    <div class="mo-sum"><div><b>${nf(d.total.hours, 1)} h</b><small>treino</small></div><div><b>${nf(d.total.strain)}</b><small>carga</small></div><div><b>${d.total.days}</b><small>dias com treino</small></div></div>
+    <div class="mo-sum"><div><b>${hm(d.total.hours * 60)}</b><small>treino</small></div><div><b>${nf(d.total.strain)}</b><small>carga</small></div><div><b>${d.total.days}</b><small>dias com treino</small></div></div>
     <div class="mo-grid">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((w) => `<span class="mo-w">${w}</span>`).join('')}${'<span></span>'.repeat(lead)}${d.days.map((x) => {
       const sp = PRI.find((p) => x.sports.includes(p)), size = x.strain ? 10 + Math.round((Math.min(x.strain, max) / max) * 22) : 0;
       return `<button type="button" class="mo-d${x.date === today ? ' is-today' : ''}${x.future ? ' fut' : ''}" data-date="${x.date}" ${x.future ? 'disabled' : ''}>
@@ -163,7 +162,7 @@ async function monthView(box, api) {
         ${x.ready != null ? `<em style="background:${readyColor(x.ready)}"></em>` : ''}</button>`;
     }).join('')}</div>
     <p class="mo-leg"><span><i style="background:var(--bike)"></i>Bike</span><span><i style="background:var(--corrida)"></i>Corrida</span><span><i style="background:var(--natacao)"></i>Natação</span><span><i style="background:var(--hyrox)"></i>Hyrox</span><span class="mo-leg-r"><em></em>Prontidão</span></p>
-    <p class="note">Círculo maior = mais Strain no dia. O tracinho embaixo tem a cor da Prontidão da manhã. Toque num dia para abrir a semana.</p>`;
+    <p class="note">Círculo maior, mais Strain. Traço: Prontidão da manhã.</p>`;
   box.querySelectorAll('.mo-d[data-date]').forEach((b) => b.addEventListener('click', () => {
     const dd = b.dataset.date, mon = (iso) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t; };
     offset = Math.max(0, Math.round((mon(today) - mon(dd)) / (7 * 864e5))); picked = dd; mode = 'semana';
