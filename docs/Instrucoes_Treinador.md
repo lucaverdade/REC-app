@@ -148,3 +148,4 @@ Detalhes e exemplos em `docs/Formato_Plano.md`, no repositório.
 5. **Condição vira `planoB`**, não texto na nota.
 6. A nota da sessão não cita dia da semana.
 7. **Bike no rolo:** a FC escrita vence a zona. `40' Z2: FC 120–135 no rolo (130–145 na rua)` vai para o relógio como 120–135. A faixa da rua fica dentro dos parênteses.
+8. **Confirmado no relógio em 24/12:** alvo por FC (`FC ≤145`), alvo por pace e tiros por distância (`5×1 km a 4:30–4:35`), strides e pausas sem alvo. Pode usar os três formatos.
