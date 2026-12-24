@@ -106,6 +106,8 @@ Faixas de Joe Friel, adaptadas em % pelo intervals.icu. **Ganho real**: o Fitnes
 
 ## 8c. Strain previsto e Forma até a prova
 - Strain previsto de uma sessão planejada = minutos × mediana do seu Strain por minuto em treinos da mesma modalidade e mesma zona predominante (onde ficou mais tempo; abaixo da Z1 conta como Z1) nos últimos 120 dias, com 3+ treinos. Sem isso: o `strain` do plano; sem ele, minutos × peso da zona. Ex. 03/11: bike leve 60 min "Z1" → 38 (plano dizia 60; feito 31).
+  - **24/12:** a mediana passou a ser ponderada: sessões de duração parecida e mais recentes pesam mais (`src/planload.ts`). No histórico de 2026 o erro médio caiu de 2,02 para 1,63 na bike e de 1,16 para 1,05 na natação; corrida e Hyrox iguais. Boxe planejado se compara com boxe (a partir de 3 sessões); caminhada usa a FC escrita no treino.
+  - **24/12:** planejado × feito casa pelo par mais parecido (exercícios marcados, modalidade, duração), em `src/match.ts`. Academia com 60% ou mais dos exercícios marcados conta como feita, mesmo sem atividade no relógio.
 - Forma até a prova: o mesmo modelo de Fitness (42 dias) e Fadiga (7 dias) continua dia a dia com o Strain previsto do plano publicado (dia sem sessão = descanso), até onde há plano. Alvo no dia da prova: Descansado (+5% a +20%).
 
 ## 8d. Leituras novas (03/11)
@@ -114,6 +116,7 @@ Faixas de Joe Friel, adaptadas em % pelo intervals.icu. **Ganho real**: o Fitnes
 - **Intensidade 80/20**: leve = abaixo da Z1 + Z1 + Z2; média = Z3; alta = Z4 + Z5 (academia fora).
 - **Diário de hábitos e impacto** (`src/habits.ts`): REC da manhã seguinte com × sem cada marcação, desde o primeiro uso; precisa de 5 dias de cada lado. Horário irregular = deitar ou acordar > 60 min da mediana das 14 noites anteriores.
 - **Deitar até** (`src/sleep.ts`): acordar típico (mediana, mesmo tipo de dia) − meta da noite − tempo acordado na cama (mediana) − 15 min. **Regularidade** = 100 − 1,2 × média dos desvios de deitar e acordar (min).
+  - **24/12:** a nota de regularidade agora é o Sleep Regularity Index (Phillips 2017): chance de estar no mesmo estado, dormindo ou acordado, no mesmo minuto de dois dias seguidos, em 14 noites (100 = idêntico, 0 = ao acaso). A fórmula anterior, por desvio-padrão, foi abandonada: uma noite fora do lugar zerava a nota.
 
 ## 8.0 Qual leitura responde o quê (coerência, 04/11)
 | Pergunta | Resposta principal | Sinais de apoio (explicam, não competem) | Janela |

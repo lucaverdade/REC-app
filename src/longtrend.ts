@@ -6,7 +6,7 @@
 import { formZone, pmc } from './load.ts';
 import { recoveryVerdict } from './verdict.ts';
 
-interface Metric { date: string; hrv: number | null; rhr: number | null; sleep_h: number | null; nap_h: number | null }
+interface Metric { date: string; hrv: number | null; rhr: number | null; sleep_h: number | null; nap_h: number | null; resp?: number | null; stress?: number | null }
 const r1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 10) / 10);
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const sd = (xs: number[]) => { const m = mean(xs); return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, xs.length - 1)); };
@@ -31,7 +31,15 @@ export function longTrend(o: { from: string; to: string; sleepNeed?: number; loa
     let hrvBase = null, hrvLo = null, hrvHi = null, rhrBase = null, rhrLo = null, rhrHi = null;
     if (lh.length >= 20) { const mu = mean(lh), s = Math.max(sd(lh), 0.04); hrvBase = Math.exp(mu); hrvLo = Math.exp(mu - s); hrvHi = Math.exp(mu + s); }
     if (rh.length >= 20) { const md = median(rh), s = Math.max(sd(rh), 1); rhrBase = md; rhrLo = md - s; rhrHi = md + s; }
+    // 24/12: respiração e estresse também com faixa normal (tela Corpo enxuta)
+    const band = (k: 'resp' | 'stress', min: number, floor: number) => {
+      const v = prev.map((x) => x[k]).filter((q): q is number => q != null && q > floor); if (v.length < 20) return null;
+      const mu = mean(v), s = Math.max(sd(v), min); return { base: r1(mu), lo: r1(mu - s), hi: r1(mu + s) };
+    };
+    const bR = band('resp', 0.4, 8), bS = band('stress', 3, 0);
     days.push({
+      resp: m?.resp ?? null, respBase: bR?.base ?? null, respLo: bR?.lo ?? null, respHi: bR?.hi ?? null,
+      stress: m?.stress ?? null, stressBase: bS?.base ?? null, stressLo: bS?.lo ?? null, stressHi: bS?.hi ?? null,
       date: d,
       fitness: r1(q?.fitness), fatigue: r1(q?.fatigue), formPct: r1(q?.formPct),
       rec: recBy.get(d) == null ? null : Math.round(recBy.get(d) as number),

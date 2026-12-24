@@ -139,10 +139,26 @@ export function bedtimeTarget(nights: SleepNight[], tonightH: number, wakeDay: s
   return { bedtime: toClock(bed), wake: toClock(wake), awakeMin: Math.round(awake), latencyMin: 15, weekend: isWeekend(wakeDay) };
 }
 
-/** Nota de regularidade 0–100 (C2): 100 − 1,2 × média do desvio-padrão de deitar e acordar (min), 14 noites. */
-export function regularityScore(r: { bedSd: number; wakeSd: number } | null) {
-  if (!r) return null;
-  return Math.max(0, Math.min(100, Math.round(100 - 1.2 * ((r.bedSd + r.wakeSd) / 2))));
+/**
+ * Regularidade 0–100 (24/12): Sleep Regularity Index (Phillips 2017) — a chance de você estar no mesmo estado (dormindo ou
+ * acordado) no mesmo minuto de dois dias seguidos, em 14 noites. 100 = horários idênticos; 0 = ao acaso.
+ * A nota anterior usava o desvio-padrão dos horários: uma única noite fora do lugar (13/12) zerava as duas semanas.
+ */
+export function regularityScore(nights: SleepNight[]): number | null {
+  const by = new Map(nights.filter((n) => n.sleep_start && n.sleep_end).map((n) => [n.date, n]));
+  const min = (s: string) => Date.parse(s.replace(' ', 'T').slice(0, 16) + 'Z') / 60000;
+  const dates = [...by.keys()].sort().slice(-14);
+  let same = 0, total = 0;
+  for (const d of dates) {
+    const a = by.get(d) as SleepNight, nx = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10), b = by.get(nx);
+    if (!b) continue;
+    // janela de 24 h do meio-dia anterior ao meio-dia de d; a noite seguinte volta 24 h para comparar minuto a minuto
+    const a0 = min(a.sleep_start as string), a1 = min(a.sleep_end as string), b0 = min(b.sleep_start as string) - 1440, b1 = min(b.sleep_end as string) - 1440;
+    const inter = Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), diff = (a1 - a0) + (b1 - b0) - 2 * inter;
+    if (!(a1 > a0) || !(b1 > b0)) continue;
+    total += 1440; same += 1440 - Math.min(1440, diff);
+  }
+  return total < 1440 * 5 ? null : Math.max(0, Math.round(200 * (same / total) - 100));
 }
 
 /** Noites irregulares: deitar ou acordar > 60 min longe da mediana das 14 noites anteriores. */

@@ -1,5 +1,6 @@
 // REC — app. Sem framework.
-import { renderTrends, renderProgress, renderTrendDetail, zoneOfPct, FORM_ZONES } from './trends.js';
+import { renderBody, renderSignal, isSignal } from './body.js';
+import { renderProgress, renderTrendDetail, EVO_IDS, zoneOfPct, FORM_ZONES } from './trends.js';
 import { renderTrain, setWeek } from './train.js';
 import { renderNutrition, nutritionCardHtml } from './nutrition.js';
 import { renderRace, renderReport } from './race.js';
@@ -23,18 +24,60 @@ const store = {
 
 // leituras que saem no mesmo instante viram uma chamada só (/api/batch); cada uma recebe a sua resposta
 let batchQ = null;
-function api(path, opts = {}) {
+// 24/12: as abas abrem na hora com a última resposta deste aparelho; a nova chega por trás e só redesenha se algo mudou.
+// Qualquer gravação invalida as cópias (depois de salvar, a leitura é sempre do servidor). Hoje e academia ficam de fora.
+const SWR = /^\/api\/(week|longtrend|ready-series|nutrition|season|coach-notes|hrvtrend|month|load-insights|stress31|vol-weeks|strain-weeks|zones-dist|race|fitness-age|review)(\?|$)/;
+const mem = new Map(); // caminho → { at, s }
+let wroteAt = (() => { try { return Number(localStorage.getItem('rec.wroteAt')) || 0; } catch { return 0; } })();
+let warmT = null;
+const wrote = () => { wroteAt = Date.now(); mem.clear(); try { localStorage.setItem('rec.wroteAt', String(wroteAt)); } catch {} clearTimeout(warmT); warmT = setTimeout(() => { if (onHoje()) { warmedAt = 0; warm(); } }, 2500); };
+const brtDay = (t) => new Date(t - 3 * 3600e3).toISOString().slice(0, 10);
+const usable = (c) => c && c.at > wroteAt && brtDay(c.at) === brtDay(Date.now());
+async function api(path, opts = {}) {
+  if (opts.method && opts.method !== 'GET') {
+    const r = await apiOne(path, opts);
+    if (!(path.startsWith('/api/refresh') && r?.changed === false)) wrote();
+    return r;
+  }
   if (opts.method || opts.raw || !path.startsWith('/api/')) return apiOne(path, opts);
+  if (SWR.test(path) && !onHoje()) {
+    let c = mem.get(path);
+    if (!c) { try { const r = await (await caches.open(OFF_CACHE)).match(path); if (r) { const o = await r.json(); c = { at: o.at, s: JSON.stringify(o.v) }; if (usable(c)) mem.set(path, c); } } catch { /* sem cópia */ } }
+    if (usable(c)) {
+      if (Date.now() - c.at > 15e3) { const nav = navSeq; fetchLive(path).then((v) => { if (JSON.stringify(v) !== c.s) fresh(nav); }).catch(() => {}); }
+      return JSON.parse(c.s);
+    }
+  }
+  return fetchLive(path);
+}
+function fetchLive(path) {
+  const at = Date.now();
   return new Promise((resolve, reject) => {
     if (!batchQ) { batchQ = []; setTimeout(flushBatch, 0); }
-    batchQ.push({ path, resolve: (v) => { keepCopy(path, v); resolve(v); }, reject: (e) => fromCopy(path, e).then(resolve, reject) });
+    batchQ.push({ path, resolve: (v) => { if (at > wroteAt) { if (SWR.test(path)) mem.set(path, { at, s: JSON.stringify(v) }); keepCopy(path, v, at); } resolve(v); }, reject: (e) => fromCopy(path, e).then(resolve, reject) });
   });
+}
+// chegou dado novo para a tela aberta: redesenha no mesmo lugar, a não ser que você esteja no meio de algo
+let freshT = null;
+function fresh(nav) {
+  clearTimeout(freshT);
+  freshT = setTimeout(() => {
+    if (nav !== navSeq || onHoje() || document.querySelector('.gym-ov:not([hidden]), .mv-sheet, #screen details[open]') || document.activeElement?.matches?.('input, textarea, select')) return;
+    const y = scrollY; document.body.classList.add('is-fresh'); route(true); requestAnimationFrame(() => { scrollTo(0, y); setTimeout(() => document.body.classList.remove('is-fresh'), 700); });
+  }, 60);
+}
+// com a Hoje pronta, adianta as outras abas (uma chamada só)
+let warmedAt = 0;
+function warm() {
+  if (Date.now() - warmedAt < 10 * 60e3 || !navigator.onLine) return; warmedAt = Date.now();
+  const t = brtDay(Date.now()), d = new Date(t + 'T12:00:00Z'), mon = new Date(d - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10), sun = new Date(Date.parse(mon + 'T12:00:00Z') + 6 * 864e5).toISOString().slice(0, 10);
+  for (const p of ['/api/week?offset=0', `/api/coach-notes?from=${mon}&to=${sun}`, '/api/season', '/api/longtrend?days=28', '/api/ready-series?days=30', `/api/nutrition?date=${t}`]) if (!usable(mem.get(p))) fetchLive(p).catch(() => {});
 }
 // 18/12: sem internet, cada leitura usa a última resposta boa guardada no aparelho e um aviso discreto mostra de quando é
 const OFF_CACHE = 'rec-api-v1';
 const isNetErr = (e) => e instanceof TypeError || /failed to fetch|load failed|network/i.test(String(e?.message));
-function keepCopy(path, v) {
-  try { caches.open(OFF_CACHE).then((c) => c.put(path, new Response(JSON.stringify({ at: Date.now(), v }), { headers: { 'content-type': 'application/json' } }))).catch(() => {}); } catch { /* sem Cache API */ }
+function keepCopy(path, v, at = Date.now()) {
+  try { caches.open(OFF_CACHE).then((c) => c.put(path, new Response(JSON.stringify({ at, v }), { headers: { 'content-type': 'application/json' } }))).catch(() => {}); } catch { /* sem Cache API */ }
 }
 async function fromCopy(path, e) {
   if (!isNetErr(e)) throw e;
@@ -603,7 +646,7 @@ function doneHtml(d) {
   if (!a?.id || ls.get('rec.done') === a.id) return '';
   // 18/12: o fechamento vale nas 4 h depois do treino; depois disso o treino continua no cartão "Treinos de hoje"
   if (a.time && /^\d{2}:\d{2}/.test(a.time)) { const [hh, mm] = a.time.split(':').map(Number), now = new Date(); if (now.getHours() * 60 + now.getMinutes() > hh * 60 + mm + (a.min ?? 0) + 240) return ''; }
-  const p = (d.planned ?? []).find((x) => x.sport === a.sport) ?? null;
+  const p = (d.planned ?? []).find((x) => x.activityId === a.id) ?? null;
   const title = p ? (p.titulo || p.label) : (a.name || a.label);
   const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m ?? 0)} min`);
   const pct = p?.strain && a.strain != null ? Math.round((a.strain / p.strain) * 100) : null;
@@ -769,10 +812,7 @@ function loadLine(l, date) {
 function sessionsHtml(pl, acts) {
   const used = new Set();
   const rows = pl.map((p) => {
-    // 21/12: mesma modalidade; sem nenhuma, um Hyrox/outro planejado aceita uma atividade "outro" (ex.: boxe)
-    const pick = (ok) => acts.findIndex((x, i) => !used.has(i) && ok(x));
-    let i = pick((x) => x.sport === p.sport);
-    if (i < 0 && (p.sport === 'hyrox' || p.sport === 'outro')) i = pick((x) => x.sport === 'outro');
+    const i = p.activityId ? acts.findIndex((x) => x.id === p.activityId) : -1; // 24/12: o servidor já casou (duração e exercícios marcados)
     const a = i >= 0 ? (used.add(i), acts[i]) : undefined;
     return { p, a };
   });
@@ -780,7 +820,7 @@ function sessionsHtml(pl, acts) {
   if (!rows.length) return '<p class="empty">Sem treino planejado nem feito.</p>';
   const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${Math.round(m)} min`);
   return `<ul class="ses-list">${rows.map(({ p, a }) => {
-    const sport = a?.sport ?? p.sport, title = p ? (p.titulo || p.label) : a.label;
+    const sport = a?.sport ?? p.sport, title = p ? (p.titulo || p.label).replace(/^Academia:\s*/, '') : a.label;
     const sub = a ? [dur(a.min), a.km >= 0.5 ? `${String(Math.round(a.km * 10) / 10).replace('.', ',')} km` : null, a.avghr ? `FC ${Math.round(a.avghr)}` : null].filter(Boolean).join(' · ')
       : [p.minutos ? `${p.minutos} min` : null, p.zona].filter(Boolean).join(' · ');
     const right = a ? `<b>${fs21(a.strain)}</b><small>${p?.strain != null ? `previsto ${fs21(p.strain)}` : p ? 'feito' : 'fora do plano'}</small>` : `<span class="pill">previsto ${fs21(p.strain)}</span>`;
@@ -867,6 +907,38 @@ async function renderStrainDetail(date) {
   animateRings(screen); countUp(screen);
 }
 
+// ---------- registro do dia (24/12): na Hoje é uma linha; tocar abre a folha com nota, dor, doença e hábitos ----------
+let regOpen = false, regLater = false; // folha aberta: nada redesenha a tela por baixo
+function regRow(d) {
+  const lab = (d.habits?.defs ?? []).filter((h) => d.habits.on.includes(h.key)).map((h) => h.label), p = d.pain?.today;
+  const bits = [d.illness ? `Doente há ${d.illness.days} ${d.illness.days === 1 ? 'dia' : 'dias'}` : null, p?.kind ? `Dor ${p.kind}` : null, ...lab.slice(0, 2), lab.length > 2 ? `mais ${lab.length - 2}` : null].filter(Boolean);
+  return `<button type="button" class="card rg-row" data-regopen aria-haspopup="dialog"><i>${ICON.smile}</i>
+    <span><b>${d.feel != null ? `Me sinto ${d.feel} de 10` : d.isToday ? 'Como você está?' : 'Registro do dia'}</b><small>${bits.length ? esc(bits.join(' · ')) : d.feel != null ? 'Dor e hábitos: nada marcado' : 'Nota, dor e hábitos'}</small></span><u aria-hidden="true">›</u></button>`;
+}
+function regSheet(d) {
+  return `<div class="gym-panel reg" role="dialog" aria-modal="true" aria-label="Registro do dia">
+    <div class="gym-head"><div><b>${d.isToday ? 'Como você está?' : 'Registro do dia'}</b><small>${esc(cap(fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })))}</small></div><button type="button" class="gym-x" data-regclose aria-label="Fechar">×</button></div>
+      <div class="feel-dots" role="radiogroup" aria-label="Como me sinto, de 1 a 10">${Array.from({ length: 10 }, (_, i) => i + 1).map((v) => `<button type="button" role="radio" data-feel="${v}" aria-checked="${d.feel === v}">${v}</button>`).join('')}</div>
+      ${painHtml(d)}
+      ${illHtml(d)}
+      ${d.habits ? (() => {
+        // 17/11: de manhã abre "Noite passada", à tarde/noite abre "Hoje"; as opções mais usadas vêm primeiro
+        let use = {}; try { use = JSON.parse(localStorage.getItem('rec.tagUse') || '{}'); } catch {}
+        const hr = new Date().getHours();
+        const grp = (g, t) => {
+          const xs = d.habits.defs.filter((h) => (h.group ?? 'dia') === g).sort((a, b) => (use[b.key] ?? 0) - (use[a.key] ?? 0));
+          if (!xs.length) return '';
+          // 02/12: grupo já marcado fica fechado mostrando só o que foi marcado; aberto só o da hora, se ainda vazio
+          const onXs = xs.filter((h) => d.habits.on.includes(h.key)), on = onXs.length, open = d.isToday && !on && (g === 'noite' ? hr < 14 : g === 'dia' ? hr >= 14 : false);
+          return `<details class="hb-g"${open ? ' open' : ''}><summary class="hb-h">${t}${on ? `<span class="hb-sum">${onXs.map((h) => `<i>${esc(h.label)}</i>`).join('')}</span>` : ''}</summary><div class="hb-list">${xs.map((h, i) => `<button type="button" class="hb${i >= 6 && !d.habits.on.includes(h.key) ? ' hb-extra' : ''}" data-tag="${h.key}" data-g="${g}" data-night="${g === 'noite'}" aria-pressed="${d.habits.on.includes(h.key)}">${esc(h.label)}</button>`).join('')}${xs.filter((h, i) => i >= 6 && !d.habits.on.includes(h.key)).length ? `<button type="button" class="hb hb-more" data-hbmore>Mais ${xs.filter((h, i) => i >= 6 && !d.habits.on.includes(h.key)).length}</button>` : ''}</div></details>`;
+        };
+        return grp('noite', d.isToday ? 'Noite passada' : 'Noite anterior') + grp('dia', d.isToday ? 'Hoje' : 'No dia') + grp('cuidado', 'Recuperação')
+          ;
+      })() : ''}
+    <div class="rg-foot"><span class="saved" aria-live="polite"></span><button type="button" class="hb-go" data-regclose>Pronto</button></div>
+  </div>`;
+}
+
 function render(d) {
   const z = zoneOf(d.rec);
   document.documentElement.style.setProperty('--rec', d.ready?.score != null ? readyColor(d.ready.score) : zoneVar(z));
@@ -922,41 +994,28 @@ function render(d) {
       portas: '', // 08/12: virou o bloco de anéis logo abaixo da Prontidão
       carga: d.load ? loadLine(d.load, todayIso) : '',
       treinos: `<section class="card">
-      ${cardHead('bolt', d.isToday ? 'Treinos de hoje' : 'Treinos do dia', { color: 'var(--strain)', right: (d.planned?.length || d.activities.length) ? `treinos ${fs21(d.load?.strain ?? 0)}${d.planned?.length ? ` de ${fs21(d.planned.reduce((x, p) => x + (p.strain ?? 0), 0))} previsto` : ''}` : '' })}
+      ${cardHead('bolt', d.isToday ? 'Treinos de hoje' : 'Treinos do dia', { color: 'var(--strain)', right: (d.planned?.length || d.activities.length) ? `${fs21(d.load?.strain ?? 0)}${d.planned?.length ? ` de ${fs21(d.planned.reduce((x, p) => x + (p.strain ?? 0), 0))}` : ''}` : '' })}
       ${sessionsHtml(d.planned ?? [], d.activities)}
     </section>`,
       nutricao: '<div id="nu-slot"></div>',
-      registro: `<section class="card reg">
-      ${cardHead('smile', d.isToday ? 'Registro do dia' : 'Registro', { color: 'var(--accent)', info: 'Como me sinto (1 a 10) e o diário do dia. Noite passada: marque de manhã como foi a noite. Hoje: marque à noite o que aconteceu no dia, conta para o REC de amanhã; o app usa as marcações para explicar os sinais da manhã seguinte e nos Experimentos.' })}
-      <div class="feel-dots" role="radiogroup" aria-label="Como me sinto, de 1 a 10">${Array.from({ length: 10 }, (_, i) => i + 1).map((v) => `<button type="button" role="radio" data-feel="${v}" aria-checked="${d.feel === v}">${v}</button>`).join('')}</div>
-      ${painHtml(d)}
-      ${illHtml(d)}
-      <span class="saved" aria-live="polite"></span>
-      ${d.habits ? (() => {
-        // 17/11: de manhã abre "Noite passada", à tarde/noite abre "Hoje"; as opções mais usadas vêm primeiro
-        let use = {}; try { use = JSON.parse(localStorage.getItem('rec.tagUse') || '{}'); } catch {}
-        const hr = new Date().getHours();
-        const grp = (g, t) => {
-          const xs = d.habits.defs.filter((h) => (h.group ?? 'dia') === g).sort((a, b) => (use[b.key] ?? 0) - (use[a.key] ?? 0));
-          if (!xs.length) return '';
-          // 02/12: grupo já marcado fica fechado mostrando só o que foi marcado; aberto só o da hora, se ainda vazio
-          const onXs = xs.filter((h) => d.habits.on.includes(h.key)), on = onXs.length, open = d.isToday && !on && (g === 'noite' ? hr < 14 : g === 'dia' ? hr >= 14 : false);
-          return `<details class="hb-g"${open ? ' open' : ''}><summary class="hb-h">${t}${on ? `<span class="hb-sum">${onXs.map((h) => `<i>${esc(h.label)}</i>`).join('')}</span>` : ''}</summary><div class="hb-list">${xs.map((h, i) => `<button type="button" class="hb${i >= 6 && !d.habits.on.includes(h.key) ? ' hb-extra' : ''}" data-tag="${h.key}" data-g="${g}" data-night="${g === 'noite'}" aria-pressed="${d.habits.on.includes(h.key)}">${esc(h.label)}</button>`).join('')}${xs.filter((h, i) => i >= 6 && !d.habits.on.includes(h.key)).length ? `<button type="button" class="hb hb-more" data-hbmore>Mais ${xs.filter((h, i) => i >= 6 && !d.habits.on.includes(h.key)).length}</button>` : ''}</div></details>`;
-        };
-        return grp('noite', d.isToday ? 'Noite passada' : 'Noite anterior') + grp('dia', d.isToday ? 'Hoje' : 'No dia') + grp('cuidado', 'Recuperação')
-          + '<div class="hb-save" hidden><span class="hb-n"></span><button type="button" class="hb-go">Salvar</button></div>';
-      })() : ''}
-    </section>`,
+      registro: regRow(d),
     }[k] ?? '')).join('\n')}
 
     <div id="hoje-review"></div>
-    ${d.isToday && d.coachReview?.due ? `<section class="card cr-card">${cardHead('route', 'Revisão com o treinador', { right: d.coachReview.last ? `última ${fmtDate(d.coachReview.last, { day: 'numeric', month: 'short' }).replace('.', '')}` : '' })}
-      <p class="note">A cada 3 dias: mande o pedido no chat do treinador. Ele lê o relatório do REC e diz se mantém ou ajusta os próximos treinos.</p>
-      <div class="cr-act"><button type="button" class="btn" data-cr="copy">Copiar pedido</button><button type="button" class="btn ghost" data-cr="done">Feito</button></div></section>` : ''}
+    ${d.isToday && d.coachReview?.due ? `<details class="card cr-card"><summary class="rg-row"><i>${ICON.route}</i><span><b>Revisão com o treinador</b><small>${d.coachReview.last ? `Última em ${esc(fmtDate(d.coachReview.last, { day: 'numeric', month: 'long' }))}` : 'Ainda não feita'}</small></span><u aria-hidden="true">›</u></summary>
+      <p class="note">Mande o pedido no chat do treinador: ele lê o relatório e diz se mantém ou ajusta os próximos treinos.</p>
+      <div class="cr-act"><button type="button" class="btn" data-cr="copy">Copiar pedido</button><button type="button" class="btn ghost" data-cr="done">Feito</button></div></details>` : ''}
     <div class="foot">
       <button class="sync" type="button" ${d.isToday ? '' : 'hidden'}>Atualizar dados</button>
     </div>
   `;
+
+  // a folha do registro mora no body (acima da barra de abas)
+  document.querySelector('.reg-ov')?.remove();
+  const reg = document.createElement('div'); reg.className = 'gym-ov reg-ov'; reg.hidden = true; reg.innerHTML = regSheet(d); document.body.append(reg);
+  const regSet = (on) => { regOpen = on; reg.hidden = !on; document.body.classList.toggle('no-scroll', on); };
+  let regDirty = false;
+  screen.addEventListener('click', (e) => { if (e.target.closest('[data-regopen]')) regSet(true); }, { signal: (render.ctl?.abort(), render.ctl = new AbortController()).signal });
 
   animateRings(screen);
   fillWeekBits(d);
@@ -972,10 +1031,10 @@ function render(d) {
   rBtn.addEventListener('click', () => { const open = rp.classList.toggle('is-open'); rBtn.setAttribute('aria-expanded', String(open)); });
 
   // como me sinto: um toque
-  const saved = screen.querySelector('.reg .saved');
-  screen.querySelectorAll('[data-feel]').forEach((b) => b.addEventListener('click', async () => {
-    screen.querySelectorAll('[data-feel]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    try { await api('/api/feel', { method: 'POST', body: JSON.stringify({ date: todayIso, value: Number(b.dataset.feel) }) }); saved.textContent = 'Nota salva.'; }
+  const saved = reg.querySelector('.saved');
+  reg.querySelectorAll('[data-feel]').forEach((b) => b.addEventListener('click', async () => {
+    reg.querySelectorAll('[data-feel]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    try { await api('/api/feel', { method: 'POST', body: JSON.stringify({ date: todayIso, value: Number(b.dataset.feel) }) }); d.feel = Number(b.dataset.feel); regDirty = true; saved.textContent = 'Nota salva'; }
     catch { saved.textContent = 'Não salvou. Tente de novo.'; }
   }));
 
@@ -991,7 +1050,7 @@ function render(d) {
   // dor (01/12): tipo, modalidade e intensidade em poucos toques; salva a cada toque
   // 01/12: o bloco é redesenhado a cada toque, então o ouvinte é religado no bloco novo (antes travava depois do 1º toque)
   const savePain = async (st) => {
-    try { await api('/api/pain', { method: 'POST', body: JSON.stringify({ date: todayIso, ...st }) }); saved.textContent = st.kind ? 'Dor salva.' : 'Sem dor.'; }
+    try { await api('/api/pain', { method: 'POST', body: JSON.stringify({ date: todayIso, ...st }) }); regDirty = true; saved.textContent = st.kind ? 'Dor salva' : 'Sem dor'; }
     catch { saved.textContent = 'Não salvou. Tente de novo.'; }
   };
   const bindPain = (box) => box?.addEventListener('click', (e) => {
@@ -1005,16 +1064,16 @@ function render(d) {
     const nb = tmp.firstElementChild; box.replaceWith(nb); bindPain(nb);
     savePain(st);
   });
-  bindPain(screen.querySelector('.pain'));
-  screen.querySelector('.ill')?.addEventListener('click', async (e) => {
+  bindPain(reg.querySelector('.pain'));
+  reg.querySelector('.ill')?.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-ill]'); if (!b) return;
     b.disabled = true; b.textContent = b.dataset.ill === 'start' ? 'Marcando…' : 'Fechando…';
-    try { await api('/api/illness', { method: 'POST', body: JSON.stringify({ action: b.dataset.ill }) }); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} load(); }
+    try { await api('/api/illness', { method: 'POST', body: JSON.stringify({ action: b.dataset.ill }) }); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} regSet(false); load(); }
     catch (err) { b.disabled = false; b.textContent = errText(err); }
   });
-  screen.querySelector('.ill-since')?.addEventListener('change', async (e) => {
+  reg.querySelector('.ill-since')?.addEventListener('change', async (e) => {
     const v = e.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
-    try { await api('/api/illness', { method: 'POST', body: JSON.stringify({ action: 'since', start: v }) }); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} load(); } catch {}
+    try { await api('/api/illness', { method: 'POST', body: JSON.stringify({ action: 'since', start: v }) }); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {} regSet(false); load(); } catch {}
   });
 
   // relatório da manhã: fechar até amanhã
@@ -1047,12 +1106,12 @@ function render(d) {
 
   // diário de hábitos
   // 14/12 (U2): os 6 mais usados de cada grupo aparecem; o resto fica em "Mais"
-  screen.querySelectorAll('[data-hbmore]').forEach((b) => b.addEventListener('click', () => { b.closest('.hb-list').classList.add('show-all'); b.remove(); }));
+  reg.querySelectorAll('[data-hbmore]').forEach((b) => b.addEventListener('click', () => { b.closest('.hb-list').classList.add('show-all'); b.remove(); }));
   // 21/12 (Luca): marca várias e salva de uma vez; nada recarrega a tela no meio
   const pend = new Map(); // tag → { date, on }
-  const bar = screen.querySelector('.hb-save'), barN = bar?.querySelector('.hb-n'), goBtn = bar?.querySelector('.hb-go');
-  const showBar = () => { if (!bar) return; bar.hidden = !pend.size; barN.textContent = `${pend.size} ${pend.size === 1 ? 'mudança' : 'mudanças'}`; goBtn.disabled = false; goBtn.textContent = 'Salvar'; };
-  screen.querySelectorAll('.hb:not(.hb-more)').forEach((b) => {
+  const goBtn = reg.querySelector('.hb-go');
+  const showBar = () => { goBtn.textContent = pend.size ? 'Salvar' : 'Pronto'; if (pend.size) saved.textContent = `${pend.size} ${pend.size === 1 ? 'mudança' : 'mudanças'}`; else saved.textContent = ''; };
+  reg.querySelectorAll('.hb:not(.hb-more)').forEach((b) => {
     b.dataset.was = b.getAttribute('aria-pressed') === 'true' ? 'true' : 'false';
     b.addEventListener('click', () => {
       const was = b.dataset.was === 'true';
@@ -1070,18 +1129,29 @@ function render(d) {
     try {
       await api('/api/tags/batch', { method: 'POST', body: JSON.stringify({ items }), ...(keepalive ? { keepalive: true } : {}) });
       try { const u = JSON.parse(localStorage.getItem('rec.tagUse') || '{}'); for (const x of items) if (x.on) u[x.tag] = (u[x.tag] ?? 0) + 1; localStorage.setItem('rec.tagUse', JSON.stringify(u)); } catch {}
-      for (const x of items) { const el = screen.querySelector(`.hb[data-tag="${x.tag}"]`); if (el) el.dataset.was = String(x.on); }
-      pend.clear(); todayCache = null; try { localStorage.removeItem('rec.today'); } catch {}
+      const on = new Set(d.habits.on);
+      for (const x of items) { const el = reg.querySelector(`.hb[data-tag="${x.tag}"]`); if (el) el.dataset.was = String(x.on); if (x.on) on.add(x.tag); else on.delete(x.tag); }
+      d.habits = { ...d.habits, on: [...on] };
+      pend.clear(); regDirty = true;
       return true;
     } catch { return false; }
   };
-  goBtn?.addEventListener('click', async () => {
-    goBtn.disabled = true; goBtn.textContent = 'Salvando…';
-    if (await flush()) { barN.textContent = 'Salvo'; goBtn.hidden = true; setTimeout(() => { bar.hidden = true; goBtn.hidden = false; }, 1500); }
-    else { goBtn.disabled = false; goBtn.textContent = 'Tentar de novo'; }
-  });
+  // fechar salva o que falta, atualiza só a linha e confere o resto em silêncio (sem recarregar a tela)
+  const closeReg = async () => {
+    if (pend.size) { goBtn.disabled = true; goBtn.textContent = 'Salvando…'; const ok = await flush(); goBtn.disabled = false; if (!ok) { goBtn.textContent = 'Tentar de novo'; saved.textContent = 'Não salvou'; return; } }
+    regSet(false); showBar();
+    if (!regDirty && !regLater) return;
+    regDirty = false; regLater = false;
+    const row = screen.querySelector('.rg-row'); if (row) row.outerHTML = regRow(d);
+    if (d.isToday) try { localStorage.setItem('rec.today', JSON.stringify(d)); } catch {}
+    const nav = navSeq, d2 = await api(`/api/today?date=${d.date}`).catch(() => null);
+    if (!d2) return;
+    todayCache = { ...(todayCache ?? {}), [d.date]: d2 }; if (d.isToday) try { localStorage.setItem('rec.today', JSON.stringify(d2)); } catch {}
+    if (nav === navSeq && onHoje() && !regOpen && !sameDay({ ...d2, habits: 0, pain: 0, feel: 0 }, { ...d, habits: 0, pain: 0, feel: 0 })) render(d2);
+  };
+  reg.addEventListener('click', (e) => { if (e.target === reg || e.target.closest('[data-regclose]')) closeReg(); });
   // saiu da tela ou do app sem salvar: salva sozinho para não perder o que marcou
-  const autoSave = () => { if (pend.size) flush(true); };
+  const autoSave = () => { if (pend.size) flush(true); if (!onHoje()) { regSet(false); reg.remove(); } };
   window.removeEventListener('hashchange', window._recHbSave || (() => {})); window._recHbSave = autoSave; window.addEventListener('hashchange', autoSave);
   document.removeEventListener('visibilitychange', window._recHbVis || (() => {})); window._recHbVis = () => { if (document.visibilityState === 'hidden') autoSave(); }; document.addEventListener('visibilitychange', window._recHbVis);
 
@@ -1136,7 +1206,7 @@ const onHoje = () => (location.hash || '#hoje') === '#hoje';
 const sameDay = (a, b) => { const k = (x) => JSON.stringify({ ...x, lastSync: 0, minsSinceSync: 0, syncIssue: 0 }); return k(a) === k(b); };
 async function load() {
   const nav = navSeq, my = ++loadSeq;
-  const live = () => nav === navSeq && my === loadSeq && onHoje();
+  const live = () => { if (regOpen) regLater = true; return nav === navSeq && my === loadSeq && onHoje() && !regOpen; };
   try {
     const date = addIso(isoToday(), -dayOffset);
     // mostra na hora o último Hoje desse dia (se houver) e atualiza quando a resposta chegar
@@ -1149,6 +1219,7 @@ async function load() {
     if (dayOffset === 0) try { localStorage.setItem('rec.today', JSON.stringify(d)); } catch {}
     if (!live()) return;
     if (!shown || !sameDay(d, shown) || JSON.stringify(d.syncIssue) !== JSON.stringify(shown.syncIssue)) render(d);
+    if (dayOffset === 0) setTimeout(warm, 1200);
     const stale = d.minsSinceSync == null || d.minsSinceSync > 15;
     if (dayOffset === 0 && (d.needsSync || stale) && autoTried !== `${d.date}-${Math.floor(Date.now() / 900000)}`) {
       autoTried = `${d.date}-${Math.floor(Date.now() / 900000)}`;
@@ -1567,15 +1638,15 @@ const markSk = (root) => root.querySelectorAll?.('.empty').forEach((el) => {
 new MutationObserver((ms) => { for (const m of ms) { const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (t) { if (t.classList?.contains('sk') && t.textContent.trim() !== 'Carregando…') t.classList.remove('sk'); markSk(t); } } })
   .observe(screen, { childList: true, subtree: true, characterData: true });
 
-function route() {
+function route(quiet = false) {
   const h = location.hash || '#hoje';
-  navAnim(h);
+  if (quiet !== true) navAnim(h);
   document.querySelectorAll('.tab[href]').forEach((t) => {
-    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') || h === '#prova' ? '#hoje' : h.startsWith('#nutricao') ? '#nutricao' : h === '#experimentos' ? '#tendencias' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#relogio' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
+    const on = t.getAttribute('href') === (h.startsWith('#relatorio/') || h === '#prova' ? '#hoje' : h.startsWith('#nutricao') ? '#nutricao' : h === '#experimentos' ? '#tendencias' : h.startsWith('#tend/') ? (h === '#tend/calib' ? '#hoje' : EVO_IDS.has(h.slice(6)) ? '#treino' : '#tendencias') : h.startsWith('#semana/') || h === '#progresso' || h.startsWith('#treino/') ? '#treino' : h.startsWith('#sono/') || h.startsWith('#rec/') || h.startsWith('#strain/') ? '#hoje' : h.startsWith('#strava') || h === '#garmin' || h === '#tema' || h === '#ajustes' || h === '#widget' || h === '#treinador' || h === '#relogio' || h === '#personalizar' || h.startsWith('#atv/') || h.startsWith('#card/') ? '#hoje' : h);
     t.classList.toggle('is-active', on);
     if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   });
-  window.scrollTo(0, 0);
+  if (quiet !== true) window.scrollTo(0, 0);
   document.body.classList.remove('is-share');
   navSeq++;
   // telas dos outros módulos escrevem numa página própria: se a resposta chegar depois de trocar de aba, cai numa página que já saiu da tela
@@ -1589,12 +1660,12 @@ function route() {
   else if (h === '#treinador') renderCoach();
   else if (h === '#relogio') renderWatch();
   else if (h === '#personalizar') renderCustomize();
-  else if (h === '#tendencias') renderTrends(page(), api);
+  else if (h === '#tendencias') renderBody(page(), api);
   else if (h === '#treino') renderTrain(page(), api);
   else if (h.startsWith('#treino/')) { setWeek(h.slice(8)); history.replaceState(null, '', '#treino'); renderTrain(page(), api); }
   else if (h === '#prova') renderRace(page(), api);
   else if (h.startsWith('#relatorio/')) renderReport(page(), api, h.slice(11));
-  else if (h.startsWith('#tend/')) renderTrendDetail(page(), api, h.slice(6));
+  else if (h.startsWith('#tend/')) (isSignal(h.slice(6)) ? renderSignal : renderTrendDetail)(page(), api, h.slice(6));
   else if (h.startsWith('#sono/')) renderSleep(page(), api, h.slice(6));
   else if (h.startsWith('#rec/')) renderRecDetail(h.slice(5));
   else if (h.startsWith('#strain/')) renderStrainDetail(h.slice(8));
@@ -1608,7 +1679,7 @@ window.addEventListener('hashchange', route);
 
 // ao voltar para o app: recarrega (pega a noite se chegou e troca o dia se virou)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && (location.hash || '#hoje') === '#hoje') { autoTried = ''; dayOffset = 0; load(); }
+  if (document.visibilityState === 'visible' && (location.hash || '#hoje') === '#hoje' && !regOpen) { autoTried = ''; dayOffset = 0; load(); }
 });
 
 // depois de Aracaju a aba Prova vira Provas

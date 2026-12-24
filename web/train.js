@@ -3,7 +3,7 @@
 import { nf } from './charts.js';
 import { distBar, renderEvolution } from './trends.js';
 import { reviewHtml } from './review.js';
-import { ICON, cardHead, readyColor, heroRing, animateRings, countUp, fs21 } from './ui.js';
+import { cardHead, readyColor, animateRings, countUp, fs21 } from './ui.js';
 import { renderSeason, seasonLine } from './season.js';
 import { noteBox, bindNotes } from './coachnote.js';
 
@@ -11,7 +11,7 @@ let offset = 0;
 let picked = null; // data escolhida na faixa da semana
 let notes = {}; // 14/12: comentários para o treinador desta semana (key → texto)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const hm = (min) => { if (min == null) return '–'; const m = Math.round(min); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const hm = (min) => { if (min == null) return '–'; const m = Math.round(min); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 const zoneVar = (r) => (r == null ? 'var(--line)' : r <= 33 ? 'var(--rec-red)' : r <= 66 ? 'var(--rec-yellow)' : 'var(--rec-green)');
 const day = (iso, o) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', o).replace(/\./g, '');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -30,61 +30,67 @@ function zoneBar(z) {
 
 // uma sessão: planejada (com ou sem o feito) ou só feita
 // estrutura técnica (01/12): "15' Z2 · 3×8' Z4 r2' · 10' Z1" ou uma linha por bloco vira lista; texto corrido fica como está
-const steps = (t) => { const xs = String(t).split(/\n|\s·\s|\s\|\s|;\s|\s\/\s|\s\+\s/).map((x) => x.trim()).filter(Boolean); return xs.length > 1 ? xs : null; };
-function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex, watch, mv, gym }) {
+const steps = (t) => { const xs = String(t).split(/\n/.test(t) ? '\n' : /\s·\s|\s\|\s|;\s|\s\/\s|\s\+\s/).map((x) => x.trim()).filter(Boolean); return xs.length > 1 ? xs : null; };
+// 24/12: cada treino é um cartão próprio, com uma linha de resumo; tocar abre os detalhes. À vista só a ação principal.
+const stIcon = (st) => `<svg class="ts-st is-${st}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/>${st === 'feito' ? '<path d="M7.8 12.4l2.8 2.8 5.6-6"/>' : st === 'parcial' ? '<path d="M12 2.5a9.5 9.5 0 0 1 0 19z" class="half"/>' : st === 'nao_feito' ? '<path d="M8.5 12h7"/>' : ''}</svg>`;
+function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex, watch, mv, gym, gymN, open }) {
   const pct = planned && done != null ? Math.round((done / planned) * 100) : null;
-  const cls = pct == null ? '' : pct >= 80 && pct <= 120 ? 'ok' : pct < 80 ? 'low' : 'high';
   const facts = ex ? [ex.km >= 0.5 ? `${nf(ex.km, 1)} km` : null, ex.avghr ? `FC média ${Math.round(ex.avghr)}` : null, ex.rpe != null ? `RPE ${nf(ex.rpe)}` : null].filter(Boolean) : [];
-  // anelzinho: feito contra o previsto (sem previsto: cheio; só previsto: tracejado)
-  const C = 2 * Math.PI * 21, f = planned && done != null ? Math.min(1, done / planned) : done != null ? 1 : 0;
-  const ring = planned == null && done == null ? '' : `<span class="ss-ring"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="21" class="ssr-t"/>
-      ${f ? `<circle cx="25" cy="25" r="21" class="ssr-a" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>
-      <span><b>${fs21(done ?? planned)}</b><small>${done != null && planned ? `de ${fs21(planned)}` : done != null ? 'Strain' : 'previsto'}</small></span></span>`;
-  return `<li class="ss s-${esc(sport)}-bar${done == null ? ' is-plan' : ''}${mv ? ' is-movable' : ''}" style="--c:var(--${esc(sport)}, var(--strain))"${mv ? ` data-mv-date="${mv.date}" data-mv-idx="${mv.idx}"` : ''}>
-    <div class="ss-top">
-      <div class="ss-name"><b>${esc(title)}</b>${key ? '<span class="key">chave</span>' : ''}${watch && done == null ? `<span class="ss-watch${watch === 'pendente' ? ' is-pend' : ''}" title="${watch === 'enviado' ? 'Já está no relógio' : 'Plano mudou: vai para o relógio no próximo envio'}">${ICON.stopwatch ?? ''}${watch === 'enviado' ? 'no relógio' : 'indo para o relógio'}</span>` : ''}<span class="ss-sub">${sub}</span>
-        ${ex?.name && ex.name !== title ? `<span class="ss-strava">${esc(ex.name)}</span>` : ''}${ex?.desc ? `<span class="ss-desc">${esc(ex.desc)}</span>` : ''}
-        ${status ? `<span class="ss-st st-${status}">${STATUS[status]}${pct != null ? ` · ${pct}%` : ''}</span>` : ''}</div>
-      ${ring}
-    </div>
-    ${ex?.zones || facts.length || detail || note ? `<details class="ss-more"><summary>Detalhes</summary>
-      ${detail ? (steps(detail) ? `<ol class="ss-steps">${steps(detail).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="ss-detail">${esc(detail)}</p>`) : ''}
-      ${facts.length ? `<p class="ss-facts">${facts.join(' · ')}</p>` : ''}
-      ${ex?.zones ? zoneBar(ex.zones) : ''}
+  const st = detail ? steps(detail) : null, prev = done == null && detail ? (st ?? [detail]).slice(0, 3).join(' · ') : '';
+  const body = ex?.zones || facts.length || detail || note || ex?.desc || mv || ex?.id;
+  const strain = done != null || planned != null ? `<span class="ts-v${done == null ? ' is-plan' : ''}"><b>${fs21(done ?? planned)}</b><small>${done != null ? (planned ? `de ${fs21(planned)}` : 'Strain') : 'previsto'}</small></span>` : '';
+  const top = `${stIcon(status)}<span class="ts-n"><b>${esc(title)}</b><small>${sub}</small>${key ? '<em class="ts-key">Treino-chave</em>' : ''}${prev ? `<i class="ts-prev">${esc(prev)}</i>` : ''}</span>${strain}`;
+  return `<li class="ts ss${done == null ? ' is-plan' : ''} st-${status}${mv ? ' is-movable' : ''}" style="--c:var(--${esc(sport)}, var(--strain))"${mv ? ` data-mv-date="${mv.date}" data-mv-idx="${mv.idx}"` : ''}>
+    ${body ? `<details${open ? ' open' : ''}><summary class="ts-top" aria-label="${esc(title)}, ${STATUS[status]}">${top}</summary><div class="ts-body">
+      ${ex?.name && ex.name !== title ? `<p class="ts-strava">${esc(ex.name)}</p>` : ''}${ex?.desc ? `<p class="ss-desc">${esc(ex.desc)}</p>` : ''}
+      ${detail ? (st ? `<ol class="ss-steps">${st.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="ss-detail">${esc(detail)}</p>`) : ''}
       ${note ? `<p class="ss-note">${esc(note)}</p>` : ''}
-    </details>` : ''}
-    ${ex?.id ? `<a class="ss-open" href="#atv/${encodeURIComponent(ex.id)}">Ver treino ›</a>` : ''}
-    ${gym ? `<button type="button" class="gym-open" data-gym="${gym}">Marcar exercícios ›</button>` : ''}
-    ${mv ? `<div class="mv-row"><button type="button" class="chip" data-mv="open">Mover</button><button type="button" class="chip" data-mv="skip">Pular</button></div>` : ''}
+      ${facts.length || pct != null ? `<p class="ss-facts">${[...facts, pct != null ? `${pct}% da carga prevista` : null].filter(Boolean).join(' · ')}</p>` : ''}
+      ${ex?.zones ? zoneBar(ex.zones) : ''}
+      ${watch && done == null ? `<p class="ss-facts">${watch === 'enviado' ? 'Já está no relógio.' : 'O plano mudou: vai para o relógio no próximo envio.'}</p>` : ''}
+      ${ex?.id ? `<a class="ts-act" href="#atv/${encodeURIComponent(ex.id)}">Ver treino completo</a>` : ''}
+      ${mv ? `<div class="mv-row"><button type="button" class="chip" data-mv="open">Mover de dia</button><button type="button" class="chip" data-mv="skip">Pular</button></div>` : ''}
+    </div></details>` : `<div class="ts-top">${top}</div>`}
+    ${gym ? `<button type="button" class="ts-gym" data-gym="${gym}"><span>${gymN?.done ? 'Exercícios' : 'Marcar exercícios'}</span>${gymN?.total ? `<i><u style="width:${(gymN.done / gymN.total) * 100}%"></u></i><b>${gymN.done}/${gymN.total}</b>` : ''}</button>` : ''}
   </li>`;
 }
 
 function dayHtml(d) {
   const matchedBy = new Map(d.executed.filter((e) => e.matched).map((e) => [e.id, e]));
-  const extra = d.executed.filter((e) => !e.matched);
+  const extra = d.executed.filter((e) => !e.matched), one = d.planned.length + extra.length === 1;
   const cards = [
     ...d.planned.map((p) => {
       const e = p.activityId ? matchedBy.get(p.activityId) : null;
       return sessionCard({
-        sport: p.sport, title: p.titulo || p.label, key: p.chave,
-        sub: `${p.label}${p.minutos ? ` · ${hm(p.minutos)}` : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}${e && e.min ? ` · feito ${hm(e.min)}` : ''}`,
+        sport: p.sport, title: (p.titulo || p.label).replace(/^Academia:\s*/, ''), key: p.chave, open: one && p.status === 'previsto',
+        sub: `${p.label} · ${e?.min ? hm(e.min) + (p.minutos ? ` de ${hm(p.minutos)}` : '') : p.minutos ? hm(p.minutos) : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}`.replace(/ · $/, ''),
         status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: Array.isArray(p.blocos) ? p.blocos.join('\n') : (p.blocos ?? p.detalhe), note: p.nota, ex: e, watch: p.watch,
         mv: p.status === 'previsto' && !e && (d.isToday || d.future) ? { date: d.date, idx: p.idx } : null, // 14/12: mover, trocar e pular planejados
-        gym: p.sport === 'academia' && Array.isArray(p.blocos) && p.blocos.length ? d.date : null, // 21/12: marcar exercícios e carga
+        gym: p.sport === 'academia' && Array.isArray(p.blocos) && p.blocos.length && !d.future ? d.date : null, gymN: p.gym, // 21/12: marcar exercícios e carga
       });
     }),
-    ...extra.map((e) => sessionCard({ sport: e.sport, title: e.name || e.label, sub: `${esc(e.time)} · ${hm(e.min)}`, status: 'feito', planned: null, done: e.strain, ex: e })),
+    ...extra.map((e) => sessionCard({ sport: e.sport, title: e.name || e.label, sub: `${e.name ? `${esc(e.label)} · ` : ''}${hm(e.min)} · fora do plano`, status: 'feito', planned: null, done: e.strain, ex: e })),
   ];
   const dRec = d.rec != null && d.recNext != null ? d.recNext - d.rec : null;
   return `
-    <div class="td-head">
+    <div class="tw-day">
       <h2>${cap(day(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
-      ${d.rec != null ? `<span class="rec-chip"><i style="background:${zoneVar(d.rec)}"></i>REC ${d.rec}</span>` : ''}
+      ${d.rec != null ? `<span class="rec-chip"><i style="background:${zoneVar(d.rec)}"></i>REC ${d.rec}${dRec != null && d.executed.length ? ` → ${d.recNext}` : ''}</span>` : ''}
     </div>
-    ${cards.length ? `<ul class="sessions">${cards.join('')}</ul>` : `<p class="empty">${d.future ? 'Nada planejado.' : 'Sem treino.'}</p>`}
+    ${cards.length ? `<ul class="tss">${cards.join('')}</ul>` : `<p class="tw-empty">${d.future || d.isToday ? 'Descanso. Nada planejado.' : 'Sem treino neste dia.'}</p>`}
     ${(d.skipped ?? []).length ? `<ul class="mv-skipped">${d.skipped.map((k) => `<li><span>Pulado: ${esc(k.titulo || k.label)}${k.minutos ? ` · ${hm(k.minutos)}` : ''}</span>${d.isToday || d.future ? `<button type="button" class="chip" data-mv="unskip" data-mv-date="${d.date}" data-mv-idx="${k.idx}">Voltar</button>` : ''}</li>`).join('')}</ul>` : ''}
-    ${dRec != null && d.executed.length ? `<p class="next-rec">REC no dia seguinte <b style="color:${zoneVar(d.recNext)}">${d.recNext}</b> <span>(${dRec > 0 ? '+' : dRec < 0 ? '−' : ''}${Math.abs(dRec)})</span></p>` : ''}
     ${noteBox({ key: `day:${d.date}`, date: d.date, title: [...d.planned.map((p) => p.titulo || p.label), ...d.executed.filter((e) => !e.matched).map((e) => e.name || e.label)].join(' + ').slice(0, 80), text: notes[`day:${d.date}`] ?? '', label: 'Comentário do dia para o treinador', ph: 'Ex.: troquei por falta de tempo; perna pesada no 3º tiro' })}`;
+}
+
+// a semana inteira numa lista: um treino por linha, planejado ou feito; toque leva ao dia
+function weekList(w) {
+  const rows = w.days.map((d) => {
+    const items = [...d.planned.map((p) => ({ t: (p.titulo || p.label).replace(/^Academia:\s*/, ''), m: d.executed.find((e) => e.id === p.activityId)?.min ?? p.minutos, s: p.status, sp: p.sport, v: p.doneStrain ?? p.plannedStrain, plan: p.doneStrain == null, key: p.chave })),
+      ...d.executed.filter((e) => !e.matched).map((e) => ({ t: e.name || e.label, m: e.min, s: 'feito', sp: e.sport, v: e.strain }))];
+    return `<li class="${d.isToday ? 'is-today' : ''}"><button type="button" data-goday="${d.date}"><span class="wa-d"><small>${day(d.date, { weekday: 'short' })}</small><b>${Number(d.date.slice(8))}</b></span>
+      <span class="wa-l">${items.length ? items.map((x) => `<span class="wa-i st-${x.s}" style="--c:var(--${x.sp}, var(--strain))">${stIcon(x.s)}<span>${esc(x.t)}</span><small>${x.m ? hm(x.m) : ''}</small></span>`).join('') : '<span class="wa-0">Descanso</span>'}</span></button></li>`;
+  });
+  return `<section class="card wa"><header class="cp-h"><h3>Semana inteira</h3></header><ol>${rows.join('')}</ol></section>`;
 }
 
 // três visões (04/11): Semana (planejado × feito), Mês (calendário) e Evolução (tudo de treino em cartões)
@@ -97,7 +103,12 @@ export function setWeek(monday) {
   offset = Math.max(-1, Math.round((mon(today) - mon(monday)) / (7 * 864e5))); picked = null; mode = 'semana';
 }
 
+// fechou a folha de exercícios: a semana relê o que foi marcado
+let live = null;
+window.addEventListener('rec:gym', () => { if (live && document.contains(live.screen) && mode === 'semana') body(live.screen, live.api); });
+
 export async function renderTrain(screen, api) {
+  live = { screen, api };
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
   screen.innerHTML = `
     <header class="top"><h1>Treino</h1></header>
@@ -116,13 +127,12 @@ async function show(screen, api) {
   if (mode === 'mes') return monthView(box, api);
   if (mode === 'temporada') return renderSeason(box, api);
   box.innerHTML = `
-    <div class="vol-nav">
+    <div class="vol-nav tw-nav">
       <button type="button" data-step="1" aria-label="Semana anterior">‹</button>
-      <span id="wk-title"></span>
+      <div><span id="wk-title">&nbsp;</span><div id="ss-slot"></div></div>
       <button type="button" data-step="-1" aria-label="Próxima semana">›</button>
     </div>
-    <div id="ss-slot"></div>
-    <div id="wk-body"><p class="empty">Carregando…</p></div>`;
+    <div id="wk-body"><div class="skel sk-s"></div></div>`;
   // fase da temporada em uma linha; toque leva para Temporada
   seasonLine(api).then((h) => { const sl = box.querySelector('#ss-slot'); if (!sl || !h) return; sl.innerHTML = h;
     sl.querySelector('[data-go-season]')?.addEventListener('click', () => screen.querySelector('[data-mode="temporada"]')?.click()); });
@@ -169,27 +179,18 @@ async function body(screen, api) {
   try { w = await api(`/api/week?offset=${offset}`); notes = {}; const cn = await api(`/api/coach-notes?from=${w.monday}&to=${w.sunday}`).catch(() => null); for (const n of cn?.notes ?? []) notes[n.key] = n.text; }
   catch (e) { if (e.message !== '401') box.innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
   screen.querySelector('#wk-title').textContent =
-    `${offset === 0 ? 'Esta semana · ' : offset === -1 ? 'Próxima semana · ' : ''}${day(w.monday, { day: 'numeric', month: 'short' })} – ${day(w.sunday, { day: 'numeric', month: 'short' })}`;
+    `${offset === 0 ? 'Esta semana, ' : offset === -1 ? 'Próxima semana, ' : ''}${day(w.monday, { day: 'numeric' })}${w.monday.slice(0, 7) === w.sunday.slice(0, 7) ? '' : ` ${day(w.monday, { month: 'short' })}`} a ${day(w.sunday, { day: 'numeric', month: 'short' }).replace(' de ', ' ')}`;
   // semana passada: abre no primeiro dia com treino
   if (!picked || !w.days.some((d) => d.date === picked)) picked = (w.days.find((d) => d.isToday) ?? w.days.find((d) => d.executed?.length) ?? w.days[0]).date;
 
-  const sm = w.summary;
+  const sm = w.summary, h1 = (h) => (h == null ? '–' : hm(h * 60));
   const pct = sm.plannedStrain ? Math.min(100, (sm.strain / sm.plannedStrain) * 100) : null;
   box.innerHTML = `
-    <section class="card wk-card">
-      ${cardHead('bolt', offset === 0 ? 'Esta semana' : offset === -1 ? 'Próxima semana' : 'Semana', { color: 'var(--strain)', info: 'O anel é a carga da semana (soma dos treinos). Cada treino mostra o Strain de 0 a 21 (até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo); o Strain não soma, a carga sim. Previsto: minutos planejados × a sua carga por minuto típica em treinos parecidos (mesma modalidade e zona) dos últimos 120 dias. Entre 80% e 120% do previsto está no alvo. Na faixa de dias, bolinha cheia: feito; vazada: falta algo.' })}
-      <div class="dhero wk-hero">${heroRing({ frac: sm.plannedStrain ? sm.strain / sm.plannedStrain : Math.min(1, sm.strain / 400), text: nf(sm.strain), count: sm.strain, color: 'var(--strain)', size: 'md',
-        sub: `carga${sm.plannedStrain != null ? ` de ${nf(sm.plannedStrain)} prevista` : ''} · ${nf(sm.doneHours, 1)}${sm.plannedHours != null ? ` de ${nf(sm.plannedHours, 1)}` : ''} h` })}</div>
-      ${sm.dist ? `<div class="wk-dist">${distBar(sm.dist)}</div>` : ''}
-      ${w.plan?.fase ? `<p class="wk-fase">${esc(w.plan.fase)}</p>` : ''}
-      ${w.plan?.notas ? `<details class="ss-more"><summary>Nota da semana</summary><p class="ss-detail">${esc(w.plan.notas)}</p></details>` : ''}
-      ${!w.plan ? '<p class="wk-fase">Plano desta semana ainda não publicado.</p>' : ''}
-      ${noteBox({ key: `week:${w.monday}`, date: w.monday, title: 'Recado da semana', text: notes[`week:${w.monday}`] ?? '', label: 'Recado da semana para o treinador', ph: 'Ex.: viajo quinta; quero mais natação' })}
-      <a class="b-link" href="#semana/${w.monday}">Revisão da semana ›</a>
-    </section>
-
-    <div id="wk-review"></div>
-
+    <div class="tw-prog">
+      <p><b>${h1(sm.doneHours)}</b>${sm.plannedHours != null ? ` de ${h1(sm.plannedHours)}` : ' de treino'}</p><p>carga <b>${nf(sm.strain)}</b>${sm.plannedStrain != null ? ` de ${nf(sm.plannedStrain)}` : ''}</p>
+      ${pct != null ? `<i><u style="width:${pct}%"></u></i>` : ''}
+    </div>
+    ${!w.plan ? '<p class="tw-empty">O plano desta semana ainda não foi publicado.</p>' : ''}
     <ol class="wk-strip" role="tablist" aria-label="Dias da semana">
       ${w.days.map((d) => {
         // anelzinho por dia: Strain feito contra o previsto, na cor da modalidade principal
@@ -205,13 +206,17 @@ async function body(screen, api) {
       }).join('')}
     </ol>
 
-    <section class="card td" id="td">${dayHtml(w.days.find((d) => d.date === picked))}</section>
-    ${(() => { // todos os treinos feitos na semana, numa lista só
-      const ex = w.days.flatMap((d) => d.executed.map((e) => ({ ...e, date: d.date })));
-      if (!ex.length) return '';
-      return `<section class="card wk-all">${cardHead('stopwatch', 'Treinos da semana', { color: 'var(--text-2)' })}<ul class="wk-list">${ex.map((e) => `<li><a href="#atv/${encodeURIComponent(e.id)}" style="--c:var(--${e.sport}, var(--text-3))">
-        <span class="wl-d">${esc(day(e.date, { weekday: 'short', day: 'numeric' }))}</span><span class="wl-n"><b>${esc(e.label)}</b><small>${e.min ? `${Math.round(e.min)} min` : ''}${e.km ? ` · ${nf(e.km, 1)} km` : ''}</small></span>${e.strain != null ? `<em>${fs21(e.strain)}</em>` : ''}<i>›</i></a></li>`).join('')}</ul></section>`;
-    })()}
+    <section class="tw-td" id="td">${dayHtml(w.days.find((d) => d.date === picked))}</section>
+    ${weekList(w)}
+    <div id="wk-review"></div>
+    <section class="card wk-card">
+      ${cardHead('route', 'Sobre a semana', { info: 'Carga da semana é a soma dos treinos. Cada treino mostra o Strain de 0 a 21 (até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo); o Strain não soma, a carga sim. Previsto: minutos planejados × a sua carga por minuto em treinos parecidos (modalidade, zona e duração) dos últimos 120 dias, com os mais recentes pesando mais. Entre 80% e 120% do previsto está no alvo.' })}
+      ${w.plan?.fase ? `<p class="wk-fase">${esc(w.plan.fase)}</p>` : ''}
+      ${sm.dist ? `<div class="wk-dist">${distBar(sm.dist)}</div>` : ''}
+      ${w.plan?.notas ? `<details class="ss-more"><summary>Nota do treinador</summary><p class="ss-detail">${esc(w.plan.notas)}</p></details>` : ''}
+      ${noteBox({ key: `week:${w.monday}`, date: w.monday, title: 'Recado da semana', text: notes[`week:${w.monday}`] ?? '', label: 'Recado da semana para o treinador', ph: 'Ex.: viajo quinta; quero mais natação' })}
+      <a class="b-link" href="#semana/${w.monday}">Revisão da semana ›</a>
+    </section>
 `;
 
   // resumo da semana: semanas passadas, e a atual a partir de domingo
@@ -219,11 +224,14 @@ async function body(screen, api) {
     api(`/api/review?monday=${w.monday}`).then((r) => { const el = box.querySelector('#wk-review'); if (el && r.sessions) el.innerHTML = reviewHtml(r, { dist: false }); }).catch(() => {});
   }
 
-  box.querySelectorAll('.wd').forEach((b) => b.addEventListener('click', () => {
-    picked = b.dataset.date;
-    box.querySelectorAll('.wd').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  const go = (date) => {
+    picked = date;
+    box.querySelectorAll('.wd').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.date === date)));
     box.querySelector('#td').innerHTML = dayHtml(w.days.find((d) => d.date === picked));
-  }));
+    bindDrag(screen, api, box);
+  };
+  box.querySelectorAll('.wd').forEach((b) => b.addEventListener('click', () => go(b.dataset.date)));
+  box.querySelectorAll('[data-goday]').forEach((b) => b.addEventListener('click', () => { go(b.dataset.goday); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   bindMoves(screen, api, box, w);
   bindNotes(box, api, (k, t) => { if (t) notes[k] = t; else delete notes[k]; });
   animateRings(box); countUp(box);
@@ -254,7 +262,6 @@ async function planMove(screen, api, box, body0) {
 function bindMoves(screen, api, box, w0) {
   box._w = w0; // o #wk-body continua o mesmo entre recargas: o clique é ligado uma vez só e lê a semana atual daqui
   const tday = (w) => w.days.find((d) => d.isToday)?.date ?? (w.days[0].date > new Date().toISOString().slice(0, 10) ? w.days[0].date : w.days[6].date);
-  const today = tday(w0);
   // folha: dias (de hoje até 2 semanas) para mover; treinos dos outros dias da semana para trocar; motivo opcional
   if (!box._mvBound) { box._mvBound = true; box.addEventListener('click', (ev) => {
     const w = box._w, today = tday(w), start = w.days[0].date < today ? today : w.days[0].date;
@@ -277,13 +284,18 @@ function bindMoves(screen, api, box, w0) {
       <button type="button" class="chip mv-x" data-mv="close">Cancelar</button>`;
     li.after(sh);
   }); }
-  // arrastar: segure o cartão ~0,4 s e solte sobre um dia da faixa da semana
+  bindDrag(screen, api, box);
+}
+// arrastar: segure o cartão ~0,4 s e solte sobre um dia da faixa da semana (24/12: religado ao trocar de dia; antes só valia no dia que abria)
+function bindDrag(screen, api, box) {
+  const today = box._w.days.find((d) => d.isToday)?.date ?? box._w.days[0].date;
   box.querySelectorAll('.ss.is-movable').forEach((card) => {
-    let timer = null, ghost = null, sx = 0, sy = 0;
+    let timer = null, ghost = null, sx = 0, sy = 0, dragged = 0;
+    card.addEventListener('click', (ev) => { if (Date.now() - dragged < 400) { ev.preventDefault(); ev.stopPropagation(); } }, true); // soltar não abre os detalhes
     const end = (ev, drop) => {
       clearTimeout(timer); timer = null;
       if (!ghost) return;
-      ghost.remove(); ghost = null; card.classList.remove('is-dragging');
+      ghost.remove(); ghost = null; dragged = Date.now(); card.classList.remove('is-dragging');
       box.querySelectorAll('.wd.is-drop').forEach((x) => x.classList.remove('is-drop'));
       if (!drop) return;
       const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.wd');
@@ -291,13 +303,13 @@ function bindMoves(screen, api, box, w0) {
       if (to && to !== card.dataset.mvDate && to >= today) planMove(screen, api, box, { action: 'move', date: card.dataset.mvDate, idx: Number(card.dataset.mvIdx), to });
     };
     card.addEventListener('pointerdown', (ev) => {
-      if (ev.target.closest('button, a, summary, input')) return;
-      sx = ev.clientX; sy = ev.clientY;
+      if (ev.target.closest('button, a, input')) return;
+      sx = ev.clientX; sy = ev.clientY; const pid = ev.pointerId;
       timer = setTimeout(() => {
         ghost = card.cloneNode(true); ghost.classList.add('mv-ghost'); ghost.style.width = card.offsetWidth + 'px';
         document.body.append(ghost); card.classList.add('is-dragging');
         ghost.style.transform = `translate(${sx - 40}px, ${sy - 30}px)`;
-        navigator.vibrate?.(10);
+        navigator.vibrate?.(10); try { card.setPointerCapture(pid); } catch {}
       }, 400);
     });
     card.addEventListener('pointermove', (ev) => {

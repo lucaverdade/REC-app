@@ -1,7 +1,9 @@
 // REC — Worker: API + rotina da manhã. Os arquivos do app (web/) são servidos como assets estáticos.
 import { recWithNap, computeRec, WEIGHTS, phi, type Contributor, type DailyInput } from '../src/rec.ts';
 import { alerts, comment, contributors, type RecRow } from '../src/today.ts';
-import { sportFits, SPORT_LABEL, sportOf, type Sport } from '../src/sports.ts';
+import { matchDay } from '../src/match.ts';
+import { hrFromText, weightedRate, type RateRow } from '../src/planload.ts';
+import { SPORT_LABEL, sportOf, type Sport } from '../src/sports.ts';
 import { acwr, formZone, pmc, strainHR, ZONE_FALLBACK } from '../src/load.ts';
 import { DISTANCES, predictAll, vdotFromRun, vdotOn, type DistKey } from '../src/predict.ts';
 import { bedtimeTarget, debtLevel, irregularNights, regularity, regularityScore, responseNeed, sleepDebt, sleepNeedTonight, type SleepNight } from '../src/sleep.ts';
@@ -1265,13 +1267,13 @@ async function readPlan0(env: Env, req: Request, monday: string): Promise<Plan |
  * 2) Sem histórico suficiente: o "strain" do plano, se houver.
  * 3) Senão: minutos × Strain/min típico da zona (v3: Z1 0,15 … Z5 1,8; sem zona = Z2).
  */
-type Rates = Map<string, number[]>;
+type Rates = Map<string, RateRow[]>;
 async function strainRates(env: Env, today: string): Promise<Rates> { return memo(`sr:${today}`, () => strainRates0(env, today)); }
 async function strainRates0(env: Env, today: string): Promise<Rates> {
   const { results } = await env.DB.prepare(
-    `SELECT sport, min, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain FROM activities
-     WHERE date BETWEEN ?1 AND ?2 AND min >= 10 AND (z1 IS NOT NULL OR z2 IS NOT NULL OR z3 IS NOT NULL)`,
-  ).bind(addDays(today, -120), addDays(today, -1)).all<{ sport: Sport; min: number; z1: number | null; z2: number | null; z3: number | null; z4: number | null; z5: number | null; strain: number | null }>();
+    `SELECT sport, type, min, z1, z2, z3, z4, z5, ${STRAIN_SQL} strain FROM activities
+     WHERE date BETWEEN ?1 AND ?2 AND min >= 10 AND (z1 IS NOT NULL OR z2 IS NOT NULL OR z3 IS NOT NULL) ORDER BY date, time`,
+  ).bind(addDays(today, -120), addDays(today, -1)).all<{ sport: Sport; type: string; min: number; z1: number | null; z2: number | null; z3: number | null; z4: number | null; z5: number | null; strain: number | null }>();
   const m: Rates = new Map();
   for (const a of results) {
     if (a.strain == null || !a.min) continue;
@@ -1281,7 +1283,7 @@ async function strainRates0(env: Env, today: string): Promise<Rates> {
     const k = cls.indexOf(Math.max(...cls)) + 1;
     const key = `${a.sport}:${k}`;
     if (!m.has(key)) m.set(key, []);
-    m.get(key)!.push(a.strain / a.min);
+    m.get(key)!.push({ r: a.strain / a.min, min: a.min, type: a.type });
   }
   return m;
 }
@@ -1290,17 +1292,22 @@ function plannedStrainEst(p: PlanSession, rates?: Rates): { v: number | null; sr
   if (!p.minutos) return typeof p.esforco === 'number' ? { v: Math.round(p.esforco), src: 'plano' } : { v: null, src: null };
   const zs = [...String(p.zona ?? '').matchAll(/[1-5]/g)].map((m) => Number(m[0]));
   const sport = normSport(p.modalidade);
+  // caminhada: usa a FC escrita no treino, não a carga por minuto das corridas
+  if (/caminhad/i.test(p.titulo ?? '')) return { v: r1(strainHR(p.minutos, hrFromText(JSON.stringify([p.blocos, p.detalhe])) ?? 118)), src: 'zona' };
   if (rates) {
     const ks = zs.length ? [...new Set(zs.length === 2 ? range(zs[0], zs[1]) : zs)] : [2];
     const pool = ks.flatMap((k) => rates.get(`${sport}:${k}`) ?? []);
-    if (pool.length >= 3) return { v: Math.round(p.minutos * median(pool)), src: 'historico', n: pool.length };
+    // 24/12: boxe planejado se compara com boxe (não com Hyrox), quando já há 3 sessões
+    const box = /box/i.test(p.titulo ?? '') ? pool.filter((x) => /box/.test(x.type ?? '')) : [];
+    const use = box.length >= 3 ? box : pool;
+    if (use.length >= 3) return { v: r1(p.minutos * weightedRate(use, p.minutos)), src: 'historico', n: use.length };
   }
   // "esforco" do plano (escala v3/Strava) vale; o "strain" antigo ficou fora (escala v1, 4–5× maior)
   if (typeof p.esforco === 'number') return { v: Math.round(p.esforco), src: 'plano' };
   // sem histórico daquela zona: Strain/min mediano da modalidade (qualquer zona) × fator da zona (Z2 = 1); sem nada, tabela fixa
   const F = [0.6, 1, 1.6, 2.4, 3.2], fz = zs.length ? zs.reduce((a, b) => a + F[b - 1], 0) / zs.length : 1;
   const all = rates ? [1, 2, 3, 4, 5].flatMap((k) => rates.get(`${sport}:${k}`) ?? []) : [];
-  if (all.length >= 5) return { v: Math.round(p.minutos * median(all) * fz), src: 'zona' };
+  if (all.length >= 5) return { v: Math.round(p.minutos * median(all.map((x) => x.r)) * fz), src: 'zona' };
   const PER = [0.15, 0.3, 0.6, 1.1, 1.8], w = zs.length ? zs.reduce((a, b) => a + PER[b - 1], 0) / zs.length : PER[1];
   return { v: Math.round(p.minutos * w), src: 'zona' };
 }
@@ -1331,6 +1338,7 @@ async function weekPayload(env: Env, req: Request, offset: number) {
   const rates = await strainRates(env, today);
   const icuSent = icuOn(env) ? ((await getSetting<{ sent?: Record<string, string> }>(env, 'icu_state'))?.sent ?? {}) : null;
 
+  const ticked = await gymDone(env, monday, sunday);
   let plannedMin = 0, doneMin = 0, strainTot = 0, plannedStrainTot = 0;
   const dist = { low: 0, mid: 0, high: 0 };
   const days = [];
@@ -1349,7 +1357,9 @@ async function weekPayload(env: Env, req: Request, offset: number) {
         matched: false,
       };
     });
-    const planned = (plan?.dias?.[date] ?? []).map((p, idx) => {
+    const dayPlan = plan?.dias?.[date] ?? [];
+    const hits = matchDay(dayPlan.map((p) => ({ sport: normSport(p.modalidade), min: p.minutos ?? null, titulo: p.titulo ?? null, ticks: gymTicks(p, ticked.get(date)).done })), ex);
+    const planned = dayPlan.map((p, idx) => {
       const sport = normSport(p.modalidade);
       // relógio (02/12): só bike e corrida de hoje até 7 dias; "enviado" quando o que está no Intervals é igual ao plano atual
       let watch: 'enviado' | 'pendente' | null = null;
@@ -1359,11 +1369,12 @@ async function weekPayload(env: Env, req: Request, offset: number) {
       }
       plannedMin += p.minutos ?? 0;
       const est = plannedStrainEst(p, rates), ps = est.v; plannedStrainTot += ps ?? 0;
-      const hit = ex.find((e) => !e.matched && sportFits(sport, e.sport as Sport, true)) ?? ex.find((e) => !e.matched && sportFits(sport, e.sport as Sport, false));
+      const hit = hits[idx] == null ? undefined : ex[hits[idx] as number], tk = gymTicks(p, ticked.get(date));
       let status: 'feito' | 'parcial' | 'nao_feito' | 'previsto';
-      if (hit) { hit.matched = true; status = !p.minutos || (hit.min ?? 0) >= p.minutos * 0.8 ? 'feito' : 'parcial'; }
+      if (hit) { hit.matched = true; status = !p.minutos || (hit.min ?? 0) >= p.minutos * 0.8 || (tk.total && tk.done / tk.total >= 0.6) ? 'feito' : 'parcial'; }
+      else if (tk.total && tk.done / tk.total >= 0.6) status = 'feito'; // sem relógio, mas os exercícios foram marcados
       else status = date < today ? 'nao_feito' : 'previsto';
-      return { ...p, idx: (p as { _i?: number })._i ?? idx, sport, label: SPORT_LABEL[sport], status, activityId: hit?.id ?? null, plannedStrain: ps, plannedStrainSrc: est.src, doneStrain: hit?.strain ?? null, fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fuelUnits), watch };
+      return { ...p, gym: tk.total ? tk : null, idx: (p as { _i?: number })._i ?? idx, sport, label: SPORT_LABEL[sport], status, activityId: hit?.id ?? null, plannedStrain: ps, plannedStrainSrc: est.src, doneStrain: hit?.strain ?? null, fuel: fuelPlan(p.minutos, p.zona, !!p.chave, fuelUnits), watch };
     });
     const rec = recBy.get(date) ?? null, recNext = recBy.get(addDays(date, 1)) ?? null;
     days.push({ date, isToday: date === today, future: date > today, rec, recNext, planned, executed: ex,
@@ -1649,12 +1660,15 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   })() : null;
   let hasWeekPlan = false;
   const planned = await (async () => {
-    if (!req) return [] as { fuel?: ReturnType<typeof fuelPlan>; label: string; sport: Sport; titulo: string | null; minutos: number | null; zona: string | null; chave: boolean; strain: number | null; strainSrc: string | null; gym?: string | null }[];
+    if (!req) return [] as { activityId?: string | null; fuel?: ReturnType<typeof fuelPlan>; label: string; sport: Sport; titulo: string | null; minutos: number | null; zona: string | null; chave: boolean; strain: number | null; strainSrc: string | null; gym?: string | null }[];
     const plan = await readPlan(env, req, mondayOf(date));
     hasWeekPlan = !!plan?.dias;
     const rates = await strainRates(env, date);
     const fu = (await getSetting<FuelUnits>(env, 'fuel_units')) ?? FUEL_DEFAULT;
-    return (plan?.dias?.[date] ?? []).map((p) => { const sp = normSport(p.modalidade); const e = plannedStrainEst(p, rates); return { gym: sp === 'academia' && Array.isArray(p.blocos) && p.blocos.length ? date : null, label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: e.v, strainSrc: e.src }; });
+    const dayPlan = plan?.dias?.[date] ?? [], on = (await gymDone(env, date, date)).get(date);
+    // 24/12: o servidor diz qual atividade é de qual treino (a tela só casava pela modalidade)
+    const hits = matchDay(dayPlan.map((p) => ({ sport: normSport(p.modalidade), min: p.minutos ?? null, titulo: p.titulo ?? null, ticks: gymTicks(p, on).done })), acts.results);
+    return dayPlan.map((p, i) => { const sp = normSport(p.modalidade); const e = plannedStrainEst(p, rates); return { activityId: hits[i] == null ? null : acts.results[hits[i] as number].id, gym: sp === 'academia' && Array.isArray(p.blocos) && p.blocos.length ? date : null, label: SPORT_LABEL[sp], sport: sp, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, chave: !!p.chave, strain: e.v, strainSrc: e.src }; });
   })();
   const verdict7 = await (async () => {
     const { results: zr } = await env.DB.prepare('SELECT date, z_hrv, z_rhr, z_sleep, z_resp, z_stress FROM rec_daily WHERE date BETWEEN ?1 AND ?2 ORDER BY date')
@@ -1807,7 +1821,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       base: { hours: sb.hours, month: sb.month, n: sb.n, fallback: sb.fallback, below7: sb.below7, above7: sb.above7 },
       need: sleepNeedTonight(need, debt, ln.strain, lastNight?.nap_h ?? null, heavy),
       regularity: regularity(nights),
-      regularityScore: regularityScore(regularity(nights)),
+      regularityScore: regularityScore(nights),
       bedtime: bedtimeTarget(nights, sleepNeedTonight(need, debt, ln.strain, lastNight?.nap_h ?? null, heavy).total, addDays(date, 1)),
     },
     isToday: date === brtToday(),
@@ -2299,7 +2313,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-22a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-24a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2763,8 +2777,8 @@ async function handle(req: Request, env: Env): Promise<Response> {
       const e = isDate(end) && end <= brtToday() ? end : brtToday();
       const from = addDays(e, -(days - 1));
       const loads = await dailyLoads(env, addDays(from, -400), e);
-      const { results: dm } = await env.DB.prepare('SELECT date, hrv, rhr, sleep_h, nap_h FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 ORDER BY date')
-        .bind(addDays(from, -130), e).all<{ date: string; hrv: number | null; rhr: number | null; sleep_h: number | null; nap_h: number | null }>();
+      const { results: dm } = await env.DB.prepare('SELECT date, hrv, rhr, sleep_h, nap_h, resp, stress FROM daily_metrics WHERE date BETWEEN ?1 AND ?2 ORDER BY date')
+        .bind(addDays(from, -130), e).all<{ date: string; hrv: number | null; rhr: number | null; sleep_h: number | null; nap_h: number | null; resp: number | null; stress: number | null }>();
       const { results: rc } = await env.DB.prepare('SELECT date, rec, z_hrv, z_rhr, z_sleep, z_resp, z_stress FROM rec_daily WHERE date BETWEEN ?1 AND ?2')
         .bind(addDays(from, -14), e).all<{ date: string; rec: number | null; z_hrv: number | null; z_rhr: number | null; z_sleep: number | null; z_resp: number | null; z_stress: number | null }>();
       const { results: sk } = await env.DB.prepare("SELECT date FROM habit_tags WHERE tag = 'doente' AND date BETWEEN ?1 AND ?2").bind(from, e).all<{ date: string }>();
@@ -3104,6 +3118,17 @@ function gymParse(b: string) {
   const sets = b.match(/\d+\s*[x×]\s*[\d–\-"'\u2033]+/)?.[0] ?? null;
   const name = b.replace(/\s*\d+\s*[x×]\s*[\d–\-"'\u2033]+/, '').replace(/\s+/g, ' ').trim();
   return { key: gymKey(b), name, sets, note: null as string | null };
+}
+// exercícios marcados por dia (24/12): ajudam a casar o planejado com o feito
+async function gymDone(env: Env, from: string, to: string) {
+  const { results } = await env.DB.prepare('SELECT date, key FROM gym_log WHERE done = 1 AND date BETWEEN ?1 AND ?2').bind(from, to).all<{ date: string; key: string }>().catch(() => ({ results: [] as { date: string; key: string }[] }));
+  const m = new Map<string, Set<string>>();
+  for (const r of results) { if (!m.has(r.date)) m.set(r.date, new Set()); m.get(r.date)!.add(r.key); }
+  return m;
+}
+function gymTicks(p: PlanSession, on?: Set<string>) {
+  if (normSport(p.modalidade) !== 'academia' || !Array.isArray(p.blocos)) return { done: 0, total: 0 };
+  return { done: on ? p.blocos.filter((b) => on.has(gymKey(String(b)))).length : 0, total: p.blocos.length };
 }
 async function gymPayload(env: Env, req: Request, date: string) {
   const plan = await readPlan(env, req, mondayOf(date));

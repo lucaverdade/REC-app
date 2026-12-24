@@ -48,38 +48,17 @@ const SECS = {
   sw: ['Carga semanal', 'Quanto treinei por semana, contra a sua faixa', (b, a) => strainWeeks(b, a), 'bolt', 'var(--strain)'],
   evo: ['Fitness, Fadiga e Forma', 'Estou evoluindo?', (b, a) => evolve(b, a), 'trend', 'var(--fitness)'],
   zones: ['Zonas de treino', 'Tempo em cada zona de FC, por modalidade', (b, a) => zonesSec(b, a), 'flame', '#86c3f2'],
-  vol: ['Volume', 'Horas por modalidade e intensidade', (b, a) => volume(b, a), 'stopwatch', 'var(--text-2)'],
+  vol: ['Volume', 'Horas por semana, contra a sua média', (b, a) => volSummary(b, a), 'stopwatch', 'var(--text-2)'],
   focus: ['Foco da carga', 'Leve, forte ou anaeróbico nas últimas 4 semanas', (b, a) => focusSec(b, a), 'flame', '#ff8a5c'],
   fage: ['VO2máx e idade fitness', 'Números da Garmin', (b, a) => fageSec(b, a), 'run', 'var(--pred)'],
+  scat: ['Strain × Prontidão', 'Quanto você treina conforme acorda', (b, a) => scatterSec(b, a), 'ring', '#b3a7e6'],
+  thr: ['Limiar', 'FC e pace no limiar', (b, a) => thrSec(b, a), 'heart', 'var(--hrv)'],
+  brick: ['Corrida depois da bike', 'Quanto a bike custa na corrida', (b, a) => brickSec(b, a), 'bike', 'var(--corrida)'],
+  dura: ['Durabilidade', 'Se o ritmo segura no fim dos treinos longos', (b, a) => duraSec(b, a), 'route', 'var(--bike)'],
+  hrr: ['Recuperação da FC', 'Quanto a FC cai no minuto depois do esforço', (b, a) => hrrSec(b, a), 'pulse', 'var(--hrv)'],
+  rheat: ['Pace corrigido pelo calor', 'Quanto o calor pesou em cada corrida', (b, a) => heatRunSec(b, a), 'flame', '#ff8a5c'],
   year: ['O ano em quadradinhos', 'Um quadrado por dia: REC, Strain ou sono', (b, a) => yearSec(b, a), 'clock', 'var(--accent)'],
 };
-
-// ---------- aba Corpo (04/11, v3): painel rolável, gráficos à vista, um seletor de período para todos ----------
-const BODY_PER = [[7, '7D'], [30, '1M'], [91, '3M'], [182, '6M'], [365, '1A']];
-let bodyDays = (() => { try { return Number(localStorage.getItem('rec.bodyDays')) || 30; } catch { return 30; } })();
-export async function renderTrends(screen, api) {
-  document.documentElement.style.setProperty('--rec', 'var(--mute)');
-  screen.innerHTML = `
-    <header class="top"><h1>Corpo</h1></header>
-    <div class="seg body-per" role="tablist">${BODY_PER.map(([d, l]) => `<button role="tab" data-bd="${d}" aria-selected="${d === bodyDays}">${l}</button>`).join('')}</div>
-    <section class="bh" id="b-sum"><p class="empty">Carregando…</p></section>
-    <div class="b-minis" id="b-minis"></div>
-    <section class="card rise" style="--i:2" id="b-ready"></section>
-    <section class="card rise" style="--i:3" id="b-hrv"></section>
-    <section class="card rise" style="--i:4" id="b-rhr"></section>
-    <section class="card rise" style="--i:5" id="b-sleep"></section>
-    <section class="card rise" style="--i:6">${cardHead('wave', 'Estresse acumulado', { color: 'var(--warn)' })}<div class="block" id="stress31"></div></section>
-    <a class="pg-link" href="#experimentos"><span><b>Experimentos</b><small>Teste um hábito por 2–4 semanas e veja se mexe no REC, HRV e sono</small></span><em>›</em></a>
-    <section class="card rise" style="--i:8">${cardHead('grid', 'O ano em quadradinhos', { color: 'var(--accent)' })}<div class="block" id="year"></div></section>`;
-  screen.querySelectorAll('[data-bd]').forEach((b) => b.addEventListener('click', () => {
-    bodyDays = Number(b.dataset.bd); try { localStorage.setItem('rec.bodyDays', String(bodyDays)); } catch {}
-    screen.querySelectorAll('[data-bd]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    bodyCharts(screen, api);
-  }));
-  bodyCharts(screen, api);
-  lazyLoad(screen, { stress31: stressSec, year: yearSec }, api);
-  foldNotes(screen);
-}
 
 // explicações técnicas (p.note) ficam guardadas em "Como ler", fechadas; as seções chegam aos poucos, então observa o container
 export function foldNotes(root) {
@@ -113,92 +92,19 @@ export function foldNotes(root) {
   fold(); new MutationObserver(fold).observe(root, { childList: true, subtree: true });
 }
 
-async function bodyCharts(screen, api) {
-  const n = bodyDays, per = BODY_PER.find((x) => x[0] === n)?.[1] ?? '';
-  let t, rs, h;
-  try { [t, rs, h] = await Promise.all([longtrend(api, Math.max(28, n)), api(`/api/ready-series?days=${n}`), api('/api/hrvtrend').catch(() => null)]); }
-  catch (e) { screen.querySelector('#b-sum').innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
-  const days = t.days.slice(-n), dates = days.map((x) => x.date), sm = t.summary, need = t.sleepNeed, sick = new Set(t.sick ?? []);
-  const avg = (v) => { const x = v.filter((y) => y != null); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null; };
-  const rd = rs.days, rDates = rd.map((x) => x.date);
-  const aR = avg(rd.map((x) => x.ready)), aRec = avg(rd.map((x) => x.rec));
-  const v = t.verdict;
-  // topo (05/11): anel da nota média do período + o veredito; embaixo, três anéis = quanto do período ficou no seu normal
-  const arrow = v ? (v.trend === 'melhorando' ? '↑' : v.trend === 'piorando' ? '↓' : '→') : '';
-  screen.querySelector('#b-sum').innerHTML = `<div class="bh-row rise" style="--i:0">
-      ${heroRing({ frac: (aR ?? 0) / 100, text: aR == null ? '–' : Math.round(aR), count: aR == null ? null : Math.round(aR), unit: '%', stops: aR == null ? ['var(--mute)', 'var(--mute)'] : readyStops(aR), size: 'md', empty: aR == null,
-        sub: `média · ${per}${aRec != null ? ` · REC ${Math.round(aRec)}` : ''}` })}
-    </div>
-    ${v ? `<div class="bh-txt rise" style="--i:1"><p class="b-ans">${esc(v.answer)}</p><p class="b-trend">${arrow} ${esc(v.trendTxt)}</p>
-      ${v.reasons.length ? `<details class="how"><summary>Por quê</summary><ul class="v-sig">${v.reasons.slice(0, 3).map((g) => `<li class="${g.bad ? 'bad' : 'ok'}"><b>${g.bad ? '!' : '✓'}</b>${esc(g.txt)}</li>`).join('')}</ul></details>` : ''}</div>`
-      : ''}`; // sem veredito: só o anel (o aviso contradizia o número)
-  const share = (xs, ok) => { const v2 = xs.filter((x) => ok(x) != null); return v2.length ? v2.filter((x) => ok(x)).length / v2.length : null; };
-  const pHrv = share(days, (x) => (x.hrv == null || x.hrvLo == null ? null : x.hrv >= x.hrvLo));
-  const pRhr = share(days, (x) => (x.rhr == null || x.rhrHi == null ? null : x.rhr <= x.rhrHi));
-  const pSl = share(days, (x) => (x.sleep == null ? null : x.sleep >= need - 0.5));
-  const mean = (k) => avg(days.map((x) => x[k]));
-  const mini = (id, lab, val, unit, f, color, stops) => `<a class="b-mini rise" style="--i:1" href="#${id}" data-jump="${id}">${heroRing({ frac: f ?? 0, text: val, unit, color, stops, size: 'xs', empty: f == null })}
-    <b>${lab}</b><small>${f == null ? 'sem dados' : `${Math.round(f * 100)}% no normal`}</small></a>`;
-  screen.querySelector('#b-minis').innerHTML =
-    mini('b-hrv', 'HRV', mean('hrv') == null ? '–' : Math.round(mean('hrv')), 'ms', pHrv, 'var(--hrv)')
-    + mini('b-rhr', 'FC repouso', mean('rhr') == null ? '–' : nf(mean('rhr'), 0), 'bpm', pRhr, 'var(--rhr)')
-    + mini('b-sleep', 'Sono', hm(mean('sleep')).replace(/\s/g, ''), '', pSl, 'var(--sleep)', ['#5d4fd1', '#9d8cff', '#cfc6ff']);
-  screen.querySelectorAll('[data-jump]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); screen.querySelector(`#${a.dataset.jump}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
-
-  const head = (sel, icon, title, color, big, sub) => `${cardHead(icon, title, { color })}<div class="b-big"><b>${big}</b><small>${sub}</small></div><div class="b-chart"></div>`;
-  // episódios de doença no período (08/12): explica as quedas sem precisar lembrar
-  if (t.illness?.length) screen.querySelector('#b-sum').insertAdjacentHTML('beforeend', `<p class="b-ill"><span class="ill-dot"></span>Doente ${t.illness.map((x) => `${new Date(x.start + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}${x.end ? (x.end !== x.start ? `–${new Date(x.end + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}` : '') : ' até hoje'} (${x.days} ${x.days === 1 ? 'dia' : 'dias'})`).join(' · ')}; faixa clara nos gráficos.</p>`);
-  const box = (id) => screen.querySelector(id);
-  box('#b-ready').innerHTML = `${cardHead('ring', 'Nota do dia e REC', { color: aR == null ? 'var(--text-2)' : readyColor(aR) })}<div class="b-chart"></div>`;
-  bandLine(box('#b-ready .b-chart'), { dates: rDates, sick, values: rd.map((x) => x.ready), color: 'rgba(179,167,230,.9)', min: 0, max: 100, height: 120, axes: 'x',
-    dots: (val, i) => (i === rd.length - 1 ? readyColor(val) : null), extra: [{ values: rd.map((x) => x.rec), color: 'rgba(255,255,255,.28)', width: 1 }], label: 'Nota do dia',
-    tip: (i) => row('Nota do dia', rd[i].ready == null ? '–' : `${rd[i].ready}%`) + row('REC', rd[i].rec ?? '–') + row('Strain', fs21(rd[i].strainDay ?? rd[i].strain)) });
-  box('#b-ready').insertAdjacentHTML('beforeend', '<p class="b-leg"><span><i style="background:#b3a7e6"></i>Nota do dia</span><span><i style="background:rgba(255,255,255,.35)"></i>REC</span></p>');
-
-  const hv = avg(days.map((x) => x.hrv)), hb = avg(days.map((x) => x.hrvBase));
-  box('#b-hrv').innerHTML = head('#b-hrv', 'pulse', 'HRV', 'var(--hrv)', hv == null ? '–' : `${Math.round(hv)}<i> ms</i>`, `média · ${per}${hb ? ` · base ${Math.round(hb)} ms` : ''}${h?.label ? ` · ${h.label.toLowerCase()}` : ''}`);
-  bandLine(box('#b-hrv .b-chart'), { dates, sick, values: days.map((x) => x.hrv), base: days.map((x) => x.hrvBase), color: 'var(--hrv)', height: 120, axes: 'x', label: 'HRV',
-    tip: (i) => row('HRV', `${nf(days[i].hrv)} ms`) + row('Faixa normal', `${nf(days[i].hrvLo)}–${nf(days[i].hrvHi)}`) });
-
-  const rv = avg(days.map((x) => x.rhr)), rb = avg(days.map((x) => x.rhrBase));
-  box('#b-rhr').innerHTML = head('#b-rhr', 'heart', 'FC de repouso', 'var(--rhr)', rv == null ? '–' : `${nf(rv, 1)}<i> bpm</i>`, `média · ${per}${rb ? ` · base ${nf(rb, 1)} bpm` : ''}`);
-  bandLine(box('#b-rhr .b-chart'), { dates, sick, values: days.map((x) => x.rhr), base: days.map((x) => x.rhrBase), color: 'var(--rhr)', height: 110, axes: 'x', label: 'FC de repouso',
-    tip: (i) => row('FC', `${nf(days[i].rhr)} bpm`) + row('Faixa normal', `${nf(days[i].rhrLo)}–${nf(days[i].rhrHi)}`) });
-
-  const sv = avg(days.map((x) => x.sleep)), short = days.filter((x) => x.sleep != null && x.sleep < need - 0.5).length, nights = days.filter((x) => x.sleep != null).length;
-  box('#b-sleep').innerHTML = head('#b-sleep', 'moon', 'Sono', 'var(--sleep)', hm(sv), `média · ${per} · base ${hm(need)} · ${short} de ${nights} noites com mais de 30 min a menos`);
-  bandLine(box('#b-sleep .b-chart'), { dates, sick, values: days.map((x) => x.sleep), bars: true, color: 'var(--sleep)', min: 0, ref: need, refLabel: hm(need), height: 110, axes: 'x', label: 'Sono',
-    barColor: (val) => (val < need - 0.5 ? 'color-mix(in srgb, var(--sleep) 45%, #000)' : 'var(--sleep)'), tip: (i) => row('Sono', hm(days[i].sleep)) });
-  box('#b-sleep').insertAdjacentHTML('beforeend', `<a class="b-link" href="#sono/${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)}">Ver a última noite em detalhe ›</a>`);
-  animateRings(screen); countUp(screen);
-}
-
 // ---------- Treino → Evolução (04/11): tudo de treino em cartões abertos ----------
+// 24/12: eram 12 cartões abertos em fila; agora a Forma fica à vista e o resto é um índice, cada item na própria tela
+const EVO = [
+  ['Carga', ['sw', 'focus', 'scat']],
+  ['Como treinei', ['vol', 'zones']],
+  ['Capacidade', ['fage', 'thr', 'brick', 'dura', 'hrr', 'rheat']],
+];
 export async function renderEvolution(box, api) {
-  // 17/11: três blocos com atalho no topo (Carga · Como treinei · Capacidade)
-  let ci = 0; const C = (id, icon, title, color) => `<section class="card rise" style="--i:${ci++}">${cardHead(icon, title, { color })}<div class="block" id="${id}"></div></section>`;
   foldNotes(box);
-  const G = (id, t) => `<h3 class="ev-g" id="g-${id}">${t}</h3>`;
-  box.innerHTML = `
-    <nav class="ev-jump">${[['carga', 'Carga'], ['como', 'Como treinei'], ['cap', 'Capacidade']].map(([k, l]) => `<button type="button" data-j="g-${k}">${l}</button>`).join('')}</nav>
-    ${G('carga', 'Carga')}
-    ${C('sw', 'bolt', 'Carga semanal', 'var(--strain)')}
-    ${C('evo', 'trend', 'Fitness, Fadiga e Forma', 'var(--fitness)')}
-    ${C('focus', 'flame', 'Foco da carga', '#ff8a5c')}
-    ${G('como', 'Como treinei')}
-    ${C('vol', 'bars', 'Volume', 'var(--text-2)')}
-    ${C('zones', 'flame', 'Zonas de treino', '#86c3f2')}
-    ${C('scat', 'ring', 'Strain × Prontidão', '#b3a7e6')}
-    ${G('cap', 'Capacidade')}
-    ${C('fage', 'run', 'VO2máx e idade fitness', 'var(--pred)')}
-    ${C('thr', 'heart', 'Limiar', 'var(--hrv)')}
-    ${C('brick', 'bike', 'Corrida depois da bike', 'var(--run)')}
-    ${C('dura', 'route', 'Durabilidade', 'var(--bike)')}
-    ${C('hrr', 'pulse', 'Recuperação da FC', 'var(--hrv)')}
-    ${C('rheat', 'flame', 'Pace corrigido pelo calor', '#ff8a5c')}`;
-  box.querySelectorAll('[data-j]').forEach((b) => b.addEventListener('click', () => box.querySelector(`#${b.dataset.j}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })));
-  // cada cartão carrega quando chega perto da tela (17/11); os que aparecem juntos saem numa chamada só
-  lazyLoad(box, { sw: strainWeeks, evo: evolve, scat: scatterSec, zones: zonesSec, vol: volSummary, focus: focusSec, fage: fageSec, thr: thrSec, brick: brickSec, dura: duraSec, hrr: hrrSec, rheat: heatRunSec }, api);
+  box.innerHTML = `<section class="card rise" style="--i:0">${cardHead('trend', 'Fitness, Fadiga e Forma', { color: 'var(--fitness)' })}<div class="block" id="evo"></div></section>
+    ${EVO.map(([t, ids], i) => `<h3 class="ev-g">${t}</h3><nav class="card cp-more rise" style="--i:${i + 1}">${ids.map((id) => { const S = SECS[id];
+      return `<a href="#tend/${id}"><i style="--ic:${S[4]}">${ICON[S[3]] ?? ''}</i><span><b>${S[0]}</b><small>${S[1]}</small></span><u aria-hidden="true">›</u></a>`; }).join('')}</nav>`).join('')}`;
+  evolve(box, api);
 }
 
 // Volume (17/11): só o resumo — esta semana, a anterior, média de 4 semanas e 8 barrinhas; o detalhe fica no Progresso
@@ -241,15 +147,16 @@ async function scatterSec(box, api) {
     <p class="note">Strain médio nos dias com treino, últimos 6 meses. ${cur ? `Hoje a Prontidão está <b>${cur.l.toLowerCase()}</b> (${last.ready}%): nesses dias você costuma fazer Strain por volta de <b>${cur.s == null ? '–' : String(cur.s).replace('.', ',')}</b>.` : ''}</p>`;
 }
 
+export const EVO_IDS = new Set(EVO.flatMap(([, ids]) => ids).concat('evo'));
 /** Uma métrica na própria tela (#tend/<id>). */
 export function renderTrendDetail(screen, api, id) {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
   const S = SECS[id]; if (!S) { location.hash = '#tendencias'; return; }
-  const back = id === 'calib' ? ['#ajustes', 'Ajustes'] : ['#tendencias', 'Corpo'];
+  const back = id === 'calib' ? ['#ajustes', 'Ajustes'] : EVO_IDS.has(id) ? ['#treino', 'Evolução'] : ['#tendencias', 'Corpo'];
   screen.innerHTML = `<header class="top"><a class="back-link" href="${back[0]}">‹ ${back[1]}</a></header>
     <h1 class="td-title"><i class="ts-ic" style="--ic:${S[4]}">${ICON[S[3]] ?? ''}</i>${S[0]}</h1><p class="td-sub">${S[1]}</p>
-    <section class="block" id="${id}"></section>`;
-  S[2](screen, api);
+    <section class="card td-card"><header class="ch" hidden></header><div class="block" id="${id}"></div></section>`;
+  foldNotes(screen); S[2](screen, api);
 }
 
 // zonas de treino (estilo Strava): barras por zona, faixas de FC, período e comparação com o período anterior
@@ -281,8 +188,7 @@ async function zonesSec(box, api) {
 }
 const addIsoT = (iso, n) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
-let liCache = null;
-const loadInsights = (api) => (liCache ??= api('/api/load-insights').catch((e) => { liCache = null; throw e; }));
+const loadInsights = (api) => api('/api/load-insights');
 
 // I1 · Foco da carga
 async function focusSec(box, api) {
@@ -523,8 +429,7 @@ async function yrDay(box, api, date, dt) {
   box.querySelector('.yd-x').addEventListener('click', () => { box.innerHTML = ''; const t = box.parentElement.querySelector('.yr-tip'); if (t) t.hidden = false; box.parentElement.querySelectorAll('.yr rect.sel').forEach((r) => r.classList.remove('sel')); });
 }
 
-let raceCache = null;
-const raceData = (api) => (raceCache ??= api('/api/race').catch((e) => { raceCache = null; throw e; }));
+const raceData = (api) => api('/api/race');
 
 async function heatSec(box, api) {
   const sec = box.querySelector('#heat');
@@ -541,7 +446,7 @@ async function projSec(box, api) {
 
 // ---------- Tendência do HRV (HRV4Training) ----------
 const HCLS = { acima: 'var(--good)', estavel: 'var(--text)', fadiga: 'var(--warn)', risco: 'var(--bad)' };
-async function hrvTrendSec(box, api) {
+export async function hrvTrendSec(box, api) {
   const sec = box.querySelector('#hrvt');
   sec.innerHTML = '<h2>Tendência do HRV</h2><p class="empty">Carregando…</p>';
   let h; try { h = await api('/api/hrvtrend'); } catch (e) { sec.querySelector('.empty').textContent = `Não carregou: ${e.message}`; return; }
@@ -592,20 +497,19 @@ async function habits(box, api) {
 const WINS = [[56, '2 meses'], [91, '3 meses'], [182, '6 meses'], [365, '1 ano']];
 let evoWin = 56, recWin = 56;
 const winSeg = (cur, attr) => `<div class="seg seg-sm" role="tablist">${WINS.map(([d, l]) => `<button role="tab" data-${attr}="${d}" aria-selected="${d === cur}">${l}</button>`).join('')}</div>`;
-const ltCache = new Map();
-async function longtrend(api, days) {
-  if (!ltCache.has(days)) ltCache.set(days, api(`/api/longtrend?days=${days}`));
-  try { return await ltCache.get(days); } catch (e) { ltCache.delete(days); throw e; }
-}
+// 24/12: sem cópia própria (guardava o dia de ontem enquanto o app ficasse aberto); quem guarda é o api()
+export const longtrend = (api, days) => api(`/api/longtrend?days=${days}`);
 
 /** Gráfico de linha com faixa (lo/hi), base tracejada, área e marcadores; toque mostra o dia. */
-function bandLine(wrap, o) {
+export function bandLine(wrap, o) {
   const W = 340, H = o.height ?? 120, n = o.dates.length;
   const all = [...o.values, ...(o.lo ?? []), ...(o.hi ?? []), ...(o.extra ?? []).flatMap((e) => e.values)].filter((v) => v != null);
   if (!all.length) { wrap.innerHTML = '<p class="empty">Sem dados no período.</p>'; return; }
   let lo = o.min ?? Math.min(...all), hi = o.max ?? Math.max(...all);
   const pad = (hi - lo) * 0.08 || 1; if (o.min == null) lo -= pad; if (o.max == null) hi += pad;
-  const x = (i) => (n === 1 ? W / 2 : (i / (n - 1)) * (W - 30));
+  // barras: meia barra de folga de cada lado, para não invadir o rótulo da direita
+  const bh = o.bars ? Math.max(1.5, (W - 36) / n - 1.5) / 2 : 0, R = o.bars ? 36 : 30;
+  const x = (i) => (n === 1 ? W / 2 : bh + (i / (n - 1)) * (W - R - 2 * bh));
   const y = (v) => H - ((v - lo) / (hi - lo)) * H;
   const path = (vals) => { let d = '', pen = false; vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; }); return d; };
   let svg = '';
@@ -626,7 +530,7 @@ function bandLine(wrap, o) {
   if (o.ref != null) svg += `<line x1="0" x2="${W - 30}" y1="${y(o.ref)}" y2="${y(o.ref)}" class="bl-ref"/><text x="${W}" y="${y(o.ref) + 3}" class="ax" text-anchor="end">${o.refLabel ?? ''}</text>`;
   if (o.base) svg += `<path d="${path(o.base)}" class="bl-base"/>`;
   if (o.bars) {
-    const bw = Math.max(1.5, (W - 30) / n - 1.5);
+    const bw = bh * 2;
     o.values.forEach((v, i) => { if (v != null) svg += `<rect x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${Math.max(0.5, H - y(v))}" rx="1" style="fill:${o.barColor ? o.barColor(v) : o.color}"/>`; });
   } else {
     // área com degradê que some no fundo (05/11): em todo gráfico de linha, salvo area: false

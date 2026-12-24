@@ -1,6 +1,7 @@
 // Nutrição e peso (30/11): gasto (Garmin) × consumo (refeições registradas aos poucos), macros e peso.
 // As refeições entram coladas do que a IA respondeu sobre a foto do prato (ou digitadas).
-import { cardHead, heroRing, animateRings, countUp } from './ui.js';
+import { ICON, cardHead, heroRing, animateRings, countUp } from './ui.js';
+import { foldNotes } from './trends.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n0 = (v) => (v == null ? '–' : Math.round(v).toLocaleString('pt-BR'));
@@ -50,6 +51,7 @@ export async function renderNutrition(screen, api, date) {
   }
 }
 
+const nuOpen = new Set();
 function draw(screen, api, d, isToday) {
   const box = screen.querySelector('#nu');
   const inK = d.intake?.kcal ?? 0, out = d.burn?.total ?? null;
@@ -72,14 +74,10 @@ function draw(screen, api, d, isToday) {
       ${P.projected != null ? (P.isToday ? `<p class="nu-burn">Gasto até agora <b>${n0((P.bmrNow ?? 0) + P.activeNow)}</b> · previsto no fim do dia <b>${n0(P.projected)}</b></p>${P.plannedLeft ? `<p class="nu-burn nu-plan">${esc(P.plannedLabel ?? 'O treino de hoje')} soma ~${n0(P.plannedLeft)} kcal quando for feito</p>` : ''}` : `<p class="nu-burn">Gasto do dia <b>${n0(P.projected)}</b></p>`) : '<p class="nu-burn">O gasto ainda não chegou da Garmin.</p>'}
     </section>
 
-    <section class="card">${cardHead('trend', P.paused ? 'Objetivo (vale depois da pausa)' : 'Objetivo', { color: C_IN })}
-      <div class="seg nu-goal">${['deficit', 'manter', 'superavit'].map((k) => `<button type="button" data-goal="${k}" aria-selected="${G.mode === k}">${GL[k]}${P.suggest === k ? ' ·' : ''}</button>`).join('')}</div>
-      ${G.mode !== 'manter' ? `<div class="nu-delta"><button type="button" data-dd="-50" aria-label="Menos">−</button><span>${G.delta > 0 ? '+' : '−'}${n0(Math.abs(G.delta))} kcal por dia</span><button type="button" data-dd="50" aria-label="Mais">+</button></div>` : ''}
-      ${sugTxt && !P.paused ? `<p class="note">${esc(sugTxt)}</p>` : ''}
-      <div class="nu-pause">${P.pause
-        ? `<p><b>Pausa ${P.pause.until === P.pause.since ? 'hoje (day off)' : `até ${esc(fmt(P.pause.until, { day: 'numeric', month: 'long' }))}`}</b>. Esses dias não contam déficit nem superávit e ficam fora da média da semana.</p><button type="button" class="btn ghost nu-unpause">Encerrar pausa</button>`
-        : `<p class="nu-ph">Dia livre ou férias? Pause a contagem:</p>
-          <div class="nu-row"><button type="button" class="btn ghost nu-dayoff">Day off (hoje)</button><label class="nu-until">Férias até<input type="date" min="${todayIso()}" value="${addD(todayIso(), 6)}"></label><button type="button" class="btn ghost nu-vac">Pausar</button></div>`}</div>
+    <section class="card">${cardHead('fork', 'Refeições', { color: C_IN, right: d.meals.length ? `${d.meals.length}` : '' })}
+      <ul class="nu-list">${d.meals.map((m) => `<li><button type="button" data-meal='${esc(JSON.stringify(m))}'><span class="nu-t">${esc(m.time ?? '')}</span><span class="nu-n"><b>${esc(m.name || 'Refeição')}</b><small>P ${n0(m.p)} · C ${n0(m.c)} · G ${n0(m.g)}</small></span><em>${n0(m.kcal)}</em></button></li>`).join('')}</ul>
+      <button type="button" class="btn nu-add">+ Refeição</button>
+      <div class="nu-form" hidden></div>
     </section>
 
     <section class="card">${cardHead('fork', 'Macros', { color: C_IN })}
@@ -88,18 +86,21 @@ function draw(screen, api, d, isToday) {
         return `<p class="note">Proteína ${n1(M.pPerKg)} g/kg, gordura 0,9 g/kg e o resto em carbo${ck != null ? `: hoje <b>${n1(ck)} g/kg</b> de carbo, ${lvl}` : ''}. Proteína em 4 × ~${n0(M.dose)} g, uma logo depois da academia.${ck != null && ck < 3 ? ' Carbo abaixo de 3 g/kg é pouco para recuperar e ganhar força.' : ''}${!d.weight.last ? '' : ` Peso usado: ${n1(d.weight.last.kg)} kg.`}</p>`; })() : '<p class="note">Registre o peso para o app calcular as metas de macros.</p>'}
     </section>
 
-    <section class="card">${cardHead('fork', 'Refeições', { color: C_IN, right: d.meals.length ? `${d.meals.length}` : '' })}
-      <ul class="nu-list">${d.meals.map((m) => `<li><button type="button" data-meal='${esc(JSON.stringify(m))}'><span class="nu-t">${esc(m.time ?? '')}</span><span class="nu-n"><b>${esc(m.name || 'Refeição')}</b><small>P ${n0(m.p)} · C ${n0(m.c)} · G ${n0(m.g)}</small></span><em>${n0(m.kcal)}</em></button></li>`).join('')}</ul>
-      <button type="button" class="btn nu-add">+ Refeição</button>
-      <div class="nu-form" hidden></div>
-    </section>
-
     <section class="card">${cardHead('bars', 'Últimos 7 dias', { color: C_IN, right: d.weekAvg != null ? `média ${d.weekAvg < 0 ? '−' : '+'}${n0(Math.abs(d.weekAvg))}/dia` : '' })}
       ${weekBars(d.week)}
       <p class="note">Barra para baixo: déficit (comeu menos do que gastou). Para cima: superávit. Só conta dia com refeição registrada e gasto da Garmin; o dia de hoje ainda está em andamento.</p>
     </section>
 
-    <section class="card">${cardHead('trend', 'Peso', { color: 'var(--text-2)', right: W.last ? `${n1(W.last.kg)} kg` : '' })}
+    <details class="card nu-fold" data-fold="obj"><summary class="rg-row"><i>${ICON.flag}</i><span><b>Objetivo</b><small>${P.paused ? 'Em pausa' : `${esc(GL[G.mode])}${G.delta ? ` de ${n0(Math.abs(G.delta))} kcal por dia` : ', comer o que gasta'}`}</small></span><u aria-hidden="true">›</u></summary><div class="nu-in">
+      <div class="seg nu-goal">${['deficit', 'manter', 'superavit'].map((k) => `<button type="button" data-goal="${k}" aria-selected="${G.mode === k}">${GL[k]}${P.suggest === k ? ' ·' : ''}</button>`).join('')}</div>
+      ${G.mode !== 'manter' ? `<div class="nu-delta"><button type="button" data-dd="-50" aria-label="Menos">−</button><span>${G.delta > 0 ? '+' : '−'}${n0(Math.abs(G.delta))} kcal por dia</span><button type="button" data-dd="50" aria-label="Mais">+</button></div>` : ''}
+      ${sugTxt && !P.paused ? `<p class="note">${esc(sugTxt)}</p>` : ''}
+      <div class="nu-pause">${P.pause
+        ? `<p><b>Pausa ${P.pause.until === P.pause.since ? 'hoje (day off)' : `até ${esc(fmt(P.pause.until, { day: 'numeric', month: 'long' }))}`}</b>. Esses dias não contam déficit nem superávit e ficam fora da média da semana.</p><button type="button" class="btn ghost nu-unpause">Encerrar pausa</button>`
+        : `<p class="nu-ph">Dia livre ou férias? Pause a contagem:</p>
+          <div class="nu-row"><button type="button" class="btn ghost nu-dayoff">Day off (hoje)</button><label class="nu-until">Férias até<input type="date" min="${todayIso()}" value="${addD(todayIso(), 6)}"></label><button type="button" class="btn ghost nu-vac">Pausar</button></div>`}</div>
+    </div></details>
+    <details class="card nu-fold" data-fold="peso"><summary class="rg-row"><i>${ICON.trend}</i><span><b>Peso</b><small>${W.last ? `${n1(W.last.kg)} kg em ${esc(fmt(W.last.date, { day: 'numeric', month: 'short' }))}${W.change4w != null ? ` · ${W.change4w > 0 ? '+' : W.change4w < 0 ? '−' : ''}${n1(Math.abs(W.change4w))} kg em 4 semanas` : ''}` : 'Registrar a primeira pesagem'}</small></span><u aria-hidden="true">›</u></summary><div class="nu-in">
       ${W.series.length >= 2 ? `<div class="nu-wchart">${weightChart(W.series)}</div>` : ''}
       <div class="nu-wstats">
         ${W.last ? `<div><small>Última pesagem</small><b>${n1(W.last.kg)}<i> kg</i></b><span>${esc(fmt(W.last.date, { day: 'numeric', month: 'short' }))}${W.last.src === 'garmin' ? ' · balança Garmin' : ''}</span></div>` : ''}
@@ -112,11 +113,14 @@ function draw(screen, api, d, isToday) {
         <button class="btn" type="submit">Salvar</button>
       </form>
       <p class="note">Pese de manhã, em jejum, a cada 2–4 dias. Pesagens da balança Garmin (ou do Garmin Connect) entram sozinhas; o peso digitado aqui vale sobre o da Garmin no mesmo dia. A linha é a média de 7 dias, que tira a variação de água.</p>
-    </section>
+    </div></details>
     ${fuelCard(d)}
-    <section class="card" id="nu-dr">${cardHead('pulse', 'Déficit × REC do dia seguinte', { color: C_IN })}<p class="empty">Carregando…</p></section>`;
+    <details class="card nu-fold" data-fold="dr"><summary class="rg-row"><i>${ICON.pulse}</i><span><b>Déficit × REC</b><small>Se comer menos mexe no REC do dia seguinte</small></span><u aria-hidden="true">›</u></summary><div class="nu-in" id="nu-dr"><p class="empty">Carregando…</p></div></details>`;
   animateRings(box); countUp(box);
-  deficitRecSec(box.querySelector('#nu-dr'), api);
+  // 24/12: o que se usa todo dia em cima; objetivo, peso e análise ficam recolhidos (lembra o que ficou aberto ao salvar)
+  box.querySelectorAll('.nu-fold').forEach((x) => { x.open = nuOpen.has(x.dataset.fold); x.addEventListener('toggle', () => { if (x.open) nuOpen.add(x.dataset.fold); else nuOpen.delete(x.dataset.fold);
+    if (x.open && x.dataset.fold === 'dr' && !x.dataset.on) { x.dataset.on = '1'; deficitRecSec(box.querySelector('#nu-dr'), api); } }); });
+  foldNotes(box);
   box.querySelector('.fu-units')?.addEventListener('change', async (e) => {
     const f = e.currentTarget; try { await api('/api/fuel-units', { method: 'POST', body: JSON.stringify({ gel: Number(f.gel.value), garrafa: Number(f.garrafa.value) }) }); f.querySelector('.fu-ok').textContent = 'Salvo.'; } catch { f.querySelector('.fu-ok').textContent = 'Não salvou.'; }
   });
@@ -232,9 +236,9 @@ async function deficitRecSec(sec, api) {
 function fuelCard(n) {
   const F = n.fuel; if (!F) return '';
   const L = F.log ?? [], c = (k) => L.filter((x) => x.done === k).length;
-  return `<details class="card fu-card"><summary>${cardHead('flame', 'Carbo dos treinos', { color: C_IN })}</summary>
+  return `<details class="card nu-fold fu-card" data-fold="fuel"><summary class="rg-row"><i>${ICON.flame}</i><span><b>Carbo dos treinos</b><small>Gel, garrafa e o que foi cumprido</small></span><u aria-hidden="true">›</u></summary><div class="nu-in">
     <p class="note">Só quando você pedir: na tela do treino, abra "Carbo do treino" (sessões planejadas com mais de 75 min). Conta: 45 g/h até 2 h leve, 60 g/h mais longo ou intenso, 75 g/h acima de 3 h.</p>
     <form class="fu-units"><label>Seu gel<input name="gel" type="number" inputmode="numeric" min="0" max="100" value="${F.units.gel}"> g</label><label>Sua garrafa<input name="garrafa" type="number" inputmode="numeric" min="0" max="150" value="${F.units.garrafa}"> g</label><span class="fu-ok" aria-live="polite"></span></form>
     ${L.length ? `<p class="fu-sum">Últimas 4 semanas: <b>${c('sim')}</b> cumpridos · <b>${c('menos')}</b> com menos · <b>${c('nao')}</b> sem comer</p>` : ''}
-  </details>`;
+  </div></details>`;
 }

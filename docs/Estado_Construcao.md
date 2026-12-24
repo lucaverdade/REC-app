@@ -68,3 +68,12 @@ Regras em `src/verdict.ts`, sem IA. Usa os z do REC (cada sinal contra o normal 
 - Robustez: service worker só guarda resposta boa (fim do app sem estilo); sem internet, cada tela mostra a última resposta guardada com "Sem internet · dados de HH:MM"; erro do servidor vem como JSON com o motivo; o app se atualiza sozinho quando sai versão nova.
 - Hoje: cartão "Treino feito" some 4 h depois do treino; áreas de toque maiores no "i", fechar e setas de dia; leitura da noite cita no máximo 3 marcações; cochilo do dia sincroniza sozinho de hora em hora (10–22 h).
 - Nutrição nova (regras do treinador) continua no ramo `nutricao-v2`, sem publicar.
+
+## Versão de 24/12 (telas mais enxutas)
+- **Corpo** (`web/body.js`): conclusão dos 7 dias, 5 sinais da noite contra a faixa normal com 14 noites, Prontidão de 30 dias e índice. Cada sinal abre em `#tend/hrv|rhr|sleep|resp|stress|pront`, com período de 1M a 1A.
+- **Treino → Semana**: barra fina no lugar do anel, um cartão por treino (toque abre detalhes, Mover e Pular), "Semana inteira" com planejado e feito. **Evolução**: Fitness/Fadiga/Forma à vista e índice; cada análise na própria tela.
+- **Hoje**: registro em uma linha que abre uma folha (nota, dor, doença, hábitos); revisão com o treinador recolhida.
+- **Nutrição**: refeições e macros primeiro; objetivo, peso, carbo e déficit × REC recolhidos.
+- **Academia**: − e + de 2 kg.
+- **Desempenho**: as abas abrem com a última resposta do dia guardada no aparelho e conferem com o servidor por trás; gravar invalida as cópias.
+- Testada e descartada (decisão do Luca): previsão do REC de amanhã por horas de sono.
