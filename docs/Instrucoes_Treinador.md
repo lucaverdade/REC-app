@@ -129,3 +129,9 @@ O Luca marca no app cada exercício de academia feito e a carga (kg). O relatór
 ## Blocos no app (23/12)
 - O app quebra um bloco em itens no " + ": não usar "+" dentro de um bloco (escrever "e").
 - Circuito: um bloco de cabeçalho ("CIRCUITO: 5 voltas das estações A a F, 1' de pausa") e uma linha por estação com letra ("A · Boxe 2'…").
+
+## Controle de sessões intervaladas (24/12, aprendizados de um treinador que usa lactato)
+- Em toda sessão intervalada, pedir ao Luca que anote a **queda da FC no 1º minuto de cada pausa**: se diminui repetição a repetição no mesmo ritmo, cortar as últimas.
+- Quando a sessão tiver progressão de ritmo, **a última repetição volta ao ritmo da primeira**: FC e esforço muito acima no mesmo ritmo = segurar o próximo aumento.
+- Julgar a FC pelo bloco inteiro, não pelas transições.
+- Sessões novas em `claude/Aprendizados_Sessoes_Treinador_Lactato_2026-12-24.md`: **B-C1** (cadência e torque, base; a parte de 60 rpm só com o joelho sem dor), **B-V4** (5 × 6' do tempo ao VO2, Construção), **C-T11** (4–5 × 2 km progressivos com a última de volta ao 1º ritmo, Específico).
