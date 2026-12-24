@@ -96,6 +96,9 @@ O Luca escreve comentários para você no app: por treino feito, por dia e um re
 
 ## Nota obrigatória nas sessões de limiar e sub-limiar (pedido do Luca, 16/12)
 Em toda sessão de limiar, sub-limiar ou T2 com blocos (C-T*, B-T*, B-L*, D-L*), a `nota` traz a regra de controle, mesmo passando de 1 frase. Modelos:
+- **Toda sessão intervalada (corrida, bike, T2), além do modelo abaixo, termina a nota com:** "Anote a queda da FC no 1º minuto de cada pausa (se diminuir a cada repetição, corte as últimas). Última repetição no ritmo da primeira para comparar FC e esforço."
+- **Ao revisar uma sessão intervalada feita:** puxar a FC do Garmin/Strava e conferir as duas coisas (queda da FC em 60\" em cada pausa e FC/esforço da última repetição contra a primeira) e dizer ao Luca o que mostraram.
+- **Antes da sessão (no dia ou na véspera):** lembrar o Luca dessas duas coisas na resposta.
 - **Corrida:** "Pace manda; FC é teto. Ignore a FC nos 2–3 primeiros min de cada bloco. Se no mesmo pace a FC passar de 165 (blocos curtos; 163 nos de 6', 160 nos de 10') ou subir >5 bpm do 1º ao último bloco, segure o pace e corte 1–2 blocos. Calor, vento ou subida: o pace cede 5–10 s/km, esforço 6/10. Termine com vontade de fazer mais 2."
 - **Bike (sem potência):** "FC + esforço mandam (FC 152–160, esforço 6/10, frases curtas). Se a FC passar de 162 ou subir >5 bpm do 1º ao último bloco no mesmo esforço, alivie e corte 1 bloco. Termine com vontade de fazer mais 2."
 - **Medidor de potência:** o Luca terá a partir de 2027 e avisa quando chegar. Até lá, bike por FC + esforço; depois, potência manda e a FC vira teto/alarme, igual à corrida (refazer o teste de 30 min com potência).
