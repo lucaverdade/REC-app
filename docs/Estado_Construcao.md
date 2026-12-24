@@ -92,5 +92,5 @@ Regras em `src/verdict.ts`, sem IA. Usa os z do REC (cada sinal contra o normal 
 - Conferência depois do envio: o app relê o treino no Intervals.icu e compara passo a passo. Com problema, reenvia só com zonas e confere de novo. Resultado em Ajustes → Treinos no relógio e no relatório.
 - `src/plancheck.ts` e `scripts/conferir_plano.ts`: avisos do plano. Campos novos: `mudancas`, `planoB`, `respostas.json`.
 - Hoje: FC de repouso, HRV e respiração logo abaixo do anel.
-- **Confirmado no relógio do Luca (24/12, fotos):** corrida até 145 bpm (chega 86–145), 5×1 km a 4:30–4:35/km, strides e pausas como "Sem objetivo", repetições e recuperação. O alvo por pace, que em 02/12 chegava só como texto, agora funciona. Falta ver o teste C (bike 4×8' a 152–160 bpm).
+- **Confirmado no relógio do Luca (24/12, fotos):** corrida até 145 bpm (chega 86–145), 5×1 km a 4:30–4:35/km, strides e pausas como "Sem objetivo", repetições e recuperação. O alvo por pace, que em 02/12 chegava só como texto, agora funciona. Teste C (bike) também: 4×8' chega 151–160 bpm (1 bpm de arredondamento), aquecimento e pausa em Z1 104–130.
 - Para outro dia (decisão do Luca): carga dos exercícios da academia.
