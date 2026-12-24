@@ -2351,3 +2351,7 @@ details.nu-fold[open] > summary > u { transform: rotate(90deg); } .nu-in { paddi
 .tw-nav .ss-line span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .empty { overflow-wrap: anywhere; }
 .td-title + .card, .td-title + .race-hero, .td-title + #sv { margin-top: 14px; }
+/* Hoje: sinais da noite colados no anel */
+.vitals { margin: 6px 0 18px; } .vt-sigs { margin: 0 0 18px; padding: 12px 0; border: 0; border-radius: 20px; background: color-mix(in srgb, var(--text) 5%, var(--bg)); }
+.vt-sig { gap: 3px; min-height: 60px; justify-content: center; } .vt-sig + .vt-sig { border-left: 1px solid var(--line-soft); } .vt-sig small, .vt-sig span { font-size: var(--t-s); color: var(--text-2); } .vt-sig b { font-weight: var(--num-w); }
+.morning { border-radius: 20px; padding: 16px; } .morning .mr-hi { font-size: var(--t-body); font-weight: 600; } .morning .mr-block { margin-top: 8px; }
