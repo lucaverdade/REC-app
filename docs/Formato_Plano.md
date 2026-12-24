@@ -35,7 +35,15 @@ Fazer commit na branch `main` publica sozinho (Cloudflare) em 1–2 minutos. O a
 
 - **Como escrever a sessão (01/12, pedido do Luca): técnico, sem frase óbvia.**
   - `blocos`: a estrutura, um bloco por item (lista) ou separados por ` · `. Ex.: `["15' Z2", "3×8' Z4 r2' Z1", "10' Z1"]`, `["400 m solto", "8×50 m forte r20\"", "200 m solto"]`, `["30' Z1 caminhada"]`. O app mostra como lista numerada em "Detalhes". É o mesmo campo que depois vai para o relógio (Intervals.icu).
-  - **Vai para o relógio** (bike e corrida, via Intervals.icu): escreva cada bloco como `duração zona` (`15' Z2`, `40min Z1–Z2`, `1h Z2`), repetição como `3×8' Z4 r2' Z1`, tiros curtos em segundos (`6×30" Z5 r1' Z1`). Prefira **zona de FC**; pace (`20' 4:30-4:40/km`) pode chegar sem alvo no Garmin. Bloco que não segue esse jeito vai só como texto.
+  - **Vai para o relógio** (bike e corrida, via Intervals.icu). Regras de 24/12:
+    - **O que está fora dos parênteses é o alvo do relógio; o que está dentro é só orientação.** Escreva `30' FC ≤145 (~6:00–6:30/km)` para guiar por FC e `5×1 km a 4:30–4:35 (FC ≤165) r60"` para guiar por pace. Teto de FC até 150 vence sempre.
+    - Alvos aceitos: zona (`Z2`, `Z1–Z2`), FC (`FC ≤145`, `FC 152–160`), pace de corrida (`4:30–4:35`, com ou sem `/km`).
+    - Duração ou distância primeiro: `15' Z2`, `1h30 Z2`, `1'30" Z4`, `1 km a 4:30`, `400 m a 4:00`.
+    - Repetição: `3×8' Z4 r2' Z1`, `4×2 km a 4:40 r90" trote`, `4×15" strides r60" andando`. Pausa sem alvo escrito não apita no relógio.
+    - Série dentro de série (`2 × 10× 30"/30"`) não existe no relógio: escreva um bloco por série.
+    - Uma coisa por bloco: em vez de `20' Z1–Z2 com 3×1' forte`, escreva `15' Z1–Z2` e `3×1' Z4 r1' Z1`.
+    - Bloco que o app não entende vira o passo "Ver nota", com o tempo que falta.
+    - **Antes do commit, rode `node scripts/conferir_plano.ts <segunda>`** no repositório: mostra os avisos e como cada treino chega no relógio. Depois de enviar, o app relê o treino no Intervals.icu; o resultado sai no relatório em "Treinos no relógio" e "Avisos do plano".
   - `nota`: opcional, no máximo 1 frase curta, só o que não é óbvio e muda a execução (ex.: "FC manda, ignore o pace no calor", "cadência 90+ nos blocos"). Nada de "ritmo de passeio", "se o corpo reclamar, pare", "sem olhar pace" em sessão leve: o Luca sabe.
   - `detalhe`: antigo; ainda aparece se não houver `blocos`. Prefira `blocos` + `nota`.
 - `modalidade`: `bike`, `corrida`, `natacao`, `hyrox`, `academia` (aceita variações como "ciclismo", "natação", "força").
@@ -134,3 +142,21 @@ O Luca pode **mover, trocar ou pular** treinos planejados direto no app (Treino 
 
 ## Comentários do Luca (14/12)
 O app tem um campo "Comentário para o treinador" em cada treino feito, em cada dia (Treino → Semana) e um recado da semana. Tudo entra no relatório (`relatorio/ultimo.md`), na seção "Comentários do Luca (7 dias)", publicada de novo assim que ele salva.
+
+
+## Notas, mudanças, plano B e respostas (24/12)
+- **`notas`**: até 300 letras, só o foco da semana. **`mudancas`**: o histórico das revisões, a mais nova primeiro. O app mostra as duas separadas.
+```json
+"notas": "Volta da corrida, 22 km em 4 treinos. Testes de LT1 no sábado e no domingo.",
+"mudancas": [ { "data": "2026-12-23", "texto": "Joelho doeu: corrida fora até a dor sumir." } ]
+```
+- **`planoB`** (opcional, dentro da sessão): a troca pronta quando houver uma condição. O Luca toca em "Trocar" no app; o arquivo muda, o relógio acompanha e dá para voltar. Use no lugar de "se doer, troca por…" na nota.
+```json
+{ "modalidade": "corrida", "titulo": "Corrida-teste do joelho", "minutos": 20, "zona": "Z1–Z2", "blocos": ["20' FC ≤145"],
+  "planoB": { "se": "o joelho doer 3/10 ou mais", "modalidade": "hyrox", "titulo": "Boxe aeróbico", "minutos": 30, "zona": "Z2", "blocos": ["5' solto", "6×3' no saco r1'", "5' solto"] } }
+```
+- **Respostas**: `web/plan/respostas.json`. A chave vem no relatório, ao lado de cada comentário ("responder: day:2026-12-23"). A resposta aparece no app embaixo do comentário. Até 2 frases; apague as com mais de 30 dias.
+```json
+{ "day:2026-12-23": { "data": "2026-12-24", "texto": "Visto. Contei o Peito e Tríceps; a corrida volta quando a dor sumir." } }
+```
+- **`nota` da sessão não cita dia da semana** ("o Upper de quinta"): o Luca move os treinos e a frase fica errada.

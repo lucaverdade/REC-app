@@ -120,9 +120,9 @@ export async function renderActivity(screen, api, id) {
   countUp(screen);
   { // comentário para o treinador (14/12)
     const el = screen.querySelector('#ad-cn');
-    const put = (text) => { el.innerHTML = noteBox({ key: `act:${a.id}`, date: a.date, title: `${a.label} ${Math.round(a.min ?? 0)}′`, text }); };
+    const put = (text, reply = '') => { el.innerHTML = noteBox({ key: `act:${a.id}`, date: a.date, title: `${a.label} ${Math.round(a.min ?? 0)}′`, text, reply }); };
     put(''); bindNotes(el, api);
-    api(`/api/coach-notes?key=${encodeURIComponent(`act:${a.id}`)}`).then((r) => { const t = r?.notes?.[0]?.text; if (t && !el.querySelector('textarea').value) put(t); }).catch(() => {});
+    api(`/api/coach-notes?key=${encodeURIComponent(`act:${a.id}`)}`).then((r) => { const n = r?.notes?.[0]; if ((n?.text || n?.reply) && !el.querySelector('textarea').value) put(n.text ?? '', n.reply ?? ''); }).catch(() => {});
   }
   bindActivityAnalysis(screen, api, a, () => { if (location.hash.includes(encodeURIComponent(a.id)) || location.hash.includes(a.id)) renderActivity(screen, api, id); });
   screen.querySelector('[data-back]').addEventListener('click', (e) => { e.preventDefault(); if (history.length > 1) history.back(); else location.hash = '#hoje'; });

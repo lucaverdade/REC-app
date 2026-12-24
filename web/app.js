@@ -1042,7 +1042,7 @@ function render(d) {
   closeCard('.morning', 'rec.morning'); closeCard('.tmr', 'rec.tomorrow');
   { const dc = screen.querySelector('.done-card'); if (dc) { const id = dc.querySelector('.cn')?.dataset.cnKey?.slice(4);
     dc.querySelector('.mr-close')?.addEventListener('click', () => { ls.set('rec.done', id); dc.style.height = `${dc.offsetHeight}px`; requestAnimationFrame(() => dc.classList.add('is-closing')); setTimeout(() => dc.remove(), 420); });
-    bindNotes(dc, api); if (id) api(`/api/coach-notes?key=${encodeURIComponent(`act:${id}`)}`).then((r) => { const t = r?.notes?.[0]?.text; const ta = dc.querySelector('.cn textarea'); if (t && ta && !ta.value) { ta.value = t; const cn = dc.querySelector('.cn'); cn.classList.add('has'); const sp = document.createElement('span'); sp.className = 'cn-t'; sp.textContent = t; cn.querySelector('summary').append(sp); } }).catch(() => {}); } }
+    bindNotes(dc, api); if (id) api(`/api/coach-notes?key=${encodeURIComponent(`act:${id}`)}`).then((r) => { const t = r?.notes?.[0]?.text, rp = r?.notes?.[0]?.reply; if (rp && !dc.querySelector('.cn-reply')) { const el = document.createElement('div'); el.className = 'cn-reply'; el.innerHTML = `<small>Resposta do treinador</small><p>${esc(rp)}</p>`; dc.querySelector('.cn')?.after(el); } const ta = dc.querySelector('.cn textarea'); if (t && ta && !ta.value) { ta.value = t; const cn = dc.querySelector('.cn'); cn.classList.add('has'); const sp = document.createElement('span'); sp.className = 'cn-t'; sp.textContent = t; cn.querySelector('summary').append(sp); } }).catch(() => {}); } }
 
   // resumo da semana: domingo a partir das 18 h (semana atual) e segunda (semana anterior)
   if (d.isToday) {
@@ -1460,12 +1460,13 @@ async function renderWatch() {
       : '<p class="note">Falta a chave: crie a conta no intervals.icu, ligue ao Garmin com "Upload planned workouts" e salve INTERVALS_API_KEY e INTERVALS_ATHLETE_ID como Secret no Cloudflare.</p>'}
     </section>
     ${d.on ? `<section class="card">${cardHead('route', 'Teste no relógio')}
-      <p class="note">Manda 3 treinos de amanhã, escritos de jeitos diferentes: A (corrida por zona de FC, com repetição), B (corrida por pace), C (bike por zona de FC, com nota). Sincronize o relógio e veja como cada um aparece: nome, passos, alvo e se a nota cabe na tela.</p>
+      <p class="note">Manda 3 treinos para amanhã com o mesmo conversor dos treinos de verdade: A (corrida até 145 bpm e strides), B (5×1 km por pace) e C (bike 4×8' de 152 a 160 bpm). Sincronize o relógio e confira passos e alvos.</p>
       <div class="cr-act"><button type="button" class="btn" data-w="test">Mandar testes</button><button type="button" class="btn ghost" data-w="clear">Apagar testes</button></div></section>` : ''}
     <section class="card">${cardHead('route', 'Próximos 7 dias')}
-      ${d.sessions.length ? `<ul class="wt-list">${d.sessions.map((x) => `<li><b>${esc(fmtDate(x.date, { weekday: 'short', day: 'numeric' }))} · ${esc(x.icu.name)}</b><pre>${esc(x.icu.description)}</pre></li>`).join('')}</ul>`
+      ${d.sessions.length ? `<ul class="wt-list">${d.sessions.map((x) => { const c = x.check;
+        return `<li><b>${esc(fmtDate(x.date, { weekday: 'short', day: 'numeric' }))} · ${esc(x.icu.name)}</b><span class="wt-c ${c?.ok === true ? 'ok' : c?.ok === false ? 'bad' : ''}">${c?.ok === true ? 'Conferido: passos e alvos certos' : c?.ok === false ? `Chegou diferente: ${esc(c.bad.slice(0, 2).join('; '))}` : 'Ainda não conferido'}</span><pre>${esc(x.icu.description)}</pre>${(x.avisos ?? []).map((a) => `<small class="wt-a">${esc(a)}</small>`).join('')}</li>`; }).join('')}</ul>`
         : '<p class="empty">Nenhuma sessão de bike ou corrida no plano dos próximos 7 dias.</p>'}
-      <p class="note">É assim que cada sessão vai para o Intervals.icu: os blocos do plano viram passos com alvo de zona de FC ("Z2 HR"); o que não dá para converter vai como texto.</p>
+      <p class="note">Depois de enviar, o app relê o treino no Intervals.icu e compara cada passo com o plano. "% LTHR" é a porcentagem da sua FC de limiar${d.state?.lthr?.corrida ? ` (corrida ${d.state.lthr.corrida}${d.state.lthr.bike ? `, bike ${d.state.lthr.bike}` : ''} bpm)` : ''}: é assim que o Intervals.icu recebe um alvo em bpm. "Z1-Z5" quer dizer sem alvo.</p>
     </section>
     <p class="saved" aria-live="polite"></p>`;
   const msg = screen.querySelector('.saved');

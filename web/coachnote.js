@@ -1,12 +1,12 @@
 // Comentário para o treinador (14/12): por treino, por dia e da semana. Vai para o relatório do treinador na hora.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function noteBox({ key, date, title = '', text = '', label = 'Comentário para o treinador', ph = 'Ex.: perna pesada no 3º tiro' }) {
+export function noteBox({ key, date, title = '', text = '', reply = '', label = 'Comentário para o treinador', ph = 'Ex.: perna pesada no 3º tiro' }) {
   return `<details class="cn${text ? ' has' : ''}" data-cn-key="${esc(key)}" data-cn-date="${esc(date)}" data-cn-title="${esc(title)}">
     <summary><span class="cn-l">${esc(label)}</span>${text ? `<span class="cn-t">${esc(text)}</span>` : ''}</summary>
     <textarea rows="3" maxlength="800" placeholder="${esc(ph)}">${esc(text)}</textarea>
     <div class="cn-row"><small class="cn-s"></small><button type="button" class="chip" data-cn-save>Salvar</button></div>
-  </details>`;
+  </details>${reply ? `<div class="cn-reply"><small>Resposta do treinador</small><p>${esc(reply)}</p></div>` : ''}`;
 }
 
 export function bindNotes(root, api, onSaved) {

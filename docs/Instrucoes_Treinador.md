@@ -78,7 +78,7 @@ Técnico e curto, como um treinador escreve num app de treino. O Luca é atleta 
 O Luca move, troca ou pula treinos pelo app; o arquivo da semana no GitHub já vem com as mudanças (commits "… no app"). Leia o arquivo atual antes de reescrever, mantenha as mudanças dele e ajuste o resto da semana em volta. Veja "Mudanças que o Luca fez no plano" no relatório.
 
 ## Comentários do Luca (14/12)
-O Luca escreve comentários para você no app: por treino feito, por dia e um recado da semana. Eles aparecem no topo do relatório em "Comentários do Luca (7 dias)", com data e treino, e o relatório é republicado na hora em que ele salva. Leia essa parte antes de decidir e responda no chat; o app não tem resposta do treinador.
+O Luca escreve comentários para você no app: por treino feito, por dia e um recado da semana. Eles aparecem no topo do relatório em "Comentários do Luca (7 dias)", com data e treino, e o relatório é republicado na hora em que ele salva. Leia essa parte antes de decidir. Responda no chat e também em `web/plan/respostas.json`, com a chave que vem ao lado do comentário: a resposta aparece no app (formato em `Formato_Plano.md`).
 
 ## Estrutura da semana e volume de bike (14/12)
 - **Natação 3× por semana**, de segunda a sexta. **Academia em 4 cards com o nome no título:** "Academia: Peito + Tríceps", "Academia: Costas + Bíceps", "Academia: Upper" (2º estímulo de cada músculo de cima na semana) e "Academia: Pernas (força)" (curta: agachamento 4×4–6, stiff 3×5–6, flexora ou hip thrust 3×6–8, panturrilha unipodal, pulo no caixote; o Hyrox 2× já cobre o resto da perna). Objetivo: força para correr e hipertrofia de superiores (estética). ≥48 h entre estímulos do mesmo músculo; nunca em dia de natação; Pernas nunca na véspera do longo; o Hyrox conta (ex.: 100 flexões = estímulo de peito e tríceps). Todo dia útil tem 2 treinos; o Luca arrasta os cards para onde encaixar.
@@ -138,3 +138,12 @@ O Luca marca no app cada exercício de academia feito e a carga (kg). O relatór
 - Quando a sessão tiver progressão de ritmo, **a última repetição volta ao ritmo da primeira**: FC e esforço muito acima no mesmo ritmo = segurar o próximo aumento.
 - Julgar a FC pelo bloco inteiro, não pelas transições.
 - Sessões novas em `claude/Aprendizados_Sessoes_Treinador_Lactato_2026-12-24.md`: **B-C1** (cadência e torque, base; a parte de 60 rpm só com o joelho sem dor), **B-V4** (5 × 6' do tempo ao VO2, Construção), **C-T11** (4–5 × 2 km progressivos com a última de volta ao 1º ritmo, Específico).
+
+## Publicar sem erro no relógio (24/12)
+Detalhes e exemplos em `docs/Formato_Plano.md`, no repositório.
+1. **Alvo fora dos parênteses, orientação dentro.** `30' FC ≤145 (~6:00–6:30/km)` guia por FC; `5×1 km a 4:30–4:35 (FC ≤165) r60"` guia por pace.
+2. **Rode `node scripts/conferir_plano.ts <segunda>` antes do commit** e corrija os avisos. Sem acesso ao terminal, siga as regras do formato.
+3. **Leia "Treinos no relógio" e "Avisos do plano" no relatório.** "COM PROBLEMA" quer dizer que o Intervals.icu entendeu um passo diferente: reescreva o bloco.
+4. **Notas da semana até 300 letras**; revisões em `mudancas`.
+5. **Condição vira `planoB`**, não texto na nota.
+6. A nota da sessão não cita dia da semana.

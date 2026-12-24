@@ -9,6 +9,7 @@ import { noteBox, bindNotes } from './coachnote.js';
 
 let offset = 0;
 let picked = null; // data escolhida na faixa da semana
+let replies = {}; // 24/12: respostas do treinador (key → texto)
 let notes = {}; // 14/12: comentários para o treinador desta semana (key → texto)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hm = (min) => { if (min == null) return '–'; const m = Math.round(min); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
@@ -32,11 +33,12 @@ function zoneBar(z) {
 // estrutura técnica (01/12): "15' Z2 · 3×8' Z4 r2' · 10' Z1" ou uma linha por bloco vira lista; texto corrido fica como está
 const steps = (t) => { const xs = String(t).split(/\n/.test(t) ? '\n' : /\s·\s|\s\|\s|;\s|\s\/\s|\s\+\s/).map((x) => x.trim()).filter(Boolean); return xs.length > 1 ? xs : null; };
 // 24/12: cada treino é um cartão próprio, com uma linha de resumo; tocar abre os detalhes. À vista só a ação principal.
-function sessionCard({ sport, title, sub, status, key, planned, done, detail, note, ex, watch, mv, gym, gymN, open }) {
+function sessionCard({ planB, sport, title, sub, status, key, planned, done, detail, note, ex, watch, mv, gym, gymN, open }) {
   const pct = planned && done != null ? Math.round((done / planned) * 100) : null;
   const facts = ex ? [ex.km >= 0.5 ? `${nf(ex.km, 1)} km` : null, ex.avghr ? `FC média ${Math.round(ex.avghr)}` : null, ex.rpe != null ? `RPE ${nf(ex.rpe)}` : null].filter(Boolean) : [];
   const st = detail ? steps(detail) : null, prev = done == null && detail ? (st ?? [detail]).slice(0, 3).join(' · ') : '';
-  const body = ex?.zones || facts.length || detail || note || ex?.desc || mv || ex?.id;
+  const pbN = planB ? planB.titulo || planB.label || planB.modalidade : null;
+  const body = pbN || ex?.zones || facts.length || detail || note || ex?.desc || mv || ex?.id;
   const strain = done != null || planned != null ? `<span class="ts-v${done == null ? ' is-plan' : ''}"><b>${fs21(done ?? planned)}</b><small>${done != null ? (planned ? `de ${fs21(planned)}` : 'Strain') : 'previsto'}</small></span>` : '';
   const top = `${stIcon(status)}<span class="ts-n"><b>${esc(title)}</b><small>${sub}</small>${key ? '<em class="ts-key">Treino-chave</em>' : ''}${prev ? `<i class="ts-prev">${esc(prev)}</i>` : ''}</span>${strain}`;
   return `<li class="ts ss${done == null ? ' is-plan' : ''} st-${status}${mv ? ' is-movable' : ''}" style="--c:var(--${esc(sport)}, var(--strain))"${mv ? ` data-mv-date="${mv.date}" data-mv-idx="${mv.idx}"` : ''}>
@@ -46,7 +48,8 @@ function sessionCard({ sport, title, sub, status, key, planned, done, detail, no
       ${note ? `<p class="ss-note">${esc(note)}</p>` : ''}
       ${facts.length || pct != null ? `<p class="ss-facts">${[...facts, pct != null ? `${pct}% da carga prevista` : null].filter(Boolean).join(' · ')}</p>` : ''}
       ${ex?.zones ? zoneBar(ex.zones) : ''}
-      ${watch && done == null ? `<p class="ss-facts">${watch === 'enviado' ? 'Já está no relógio.' : 'O plano mudou: vai para o relógio no próximo envio.'}</p>` : ''}
+      ${pbN && mv ? `<div class="ts-pb"><p><b>${planB.se === 'original' ? 'Plano original' : 'Plano B'}</b>${planB.se && planB.se !== 'original' ? ` se ${esc(planB.se)}` : ''}: ${esc(pbN)}${planB.minutos ? `, ${hm(planB.minutos)}` : ''}</p><button type="button" class="chip" data-mv="planb">${planB.se === 'original' ? 'Voltar' : 'Trocar'}</button></div>` : ''}
+      ${watch && done == null ? `<p class="ss-facts">${watch === 'enviado' ? 'Já foi para o relógio.' : watch === 'conferir' ? 'Foi para o relógio, mas um passo chegou diferente. Veja em Ajustes, Treinos no relógio.' : 'O plano mudou: vai para o relógio no próximo envio.'}</p>` : ''}
       ${ex?.id ? `<a class="ts-act" href="#atv/${encodeURIComponent(ex.id)}">Ver treino completo</a>` : ''}
       ${mv ? `<div class="mv-row"><button type="button" class="chip" data-mv="open">Mover de dia</button><button type="button" class="chip" data-mv="skip">Pular</button></div>` : ''}
     </div></details>` : `<div class="ts-top">${top}</div>`}
@@ -63,7 +66,7 @@ function dayHtml(d) {
       return sessionCard({
         sport: p.sport, title: (p.titulo || p.label).replace(/^Academia:\s*/, ''), key: p.chave, open: one && p.status === 'previsto',
         sub: `${p.label} · ${e?.min ? hm(e.min) + (p.minutos ? ` de ${hm(p.minutos)}` : '') : p.minutos ? hm(p.minutos) : ''}${p.zona ? ` · ${esc(p.zona)}` : ''}`.replace(/ · $/, ''),
-        status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: Array.isArray(p.blocos) ? p.blocos.join('\n') : (p.blocos ?? p.detalhe), note: p.nota, ex: e, watch: p.watch,
+        status: p.status, planned: p.plannedStrain, done: p.doneStrain, detail: Array.isArray(p.blocos) ? p.blocos.join('\n') : (p.blocos ?? p.detalhe), note: p.nota, ex: e, watch: p.watch, planB: p.planoB,
         mv: p.status === 'previsto' && !e && (d.isToday || d.future) ? { date: d.date, idx: p.idx } : null, // 14/12: mover, trocar e pular planejados
         gym: p.sport === 'academia' && Array.isArray(p.blocos) && p.blocos.length && !d.future ? d.date : null, gymN: p.gym, // 21/12: marcar exercícios e carga
       });
@@ -78,7 +81,7 @@ function dayHtml(d) {
     </div>
     ${cards.length ? `<ul class="tss">${cards.join('')}</ul>` : `<p class="tw-empty">${d.future || d.isToday ? 'Descanso. Nada planejado.' : 'Sem treino neste dia.'}</p>`}
     ${(d.skipped ?? []).length ? `<ul class="mv-skipped">${d.skipped.map((k) => `<li><span>Pulado: ${esc(k.titulo || k.label)}${k.minutos ? ` · ${hm(k.minutos)}` : ''}</span>${d.isToday || d.future ? `<button type="button" class="chip" data-mv="unskip" data-mv-date="${d.date}" data-mv-idx="${k.idx}">Voltar</button>` : ''}</li>`).join('')}</ul>` : ''}
-    ${noteBox({ key: `day:${d.date}`, date: d.date, title: [...d.planned.map((p) => p.titulo || p.label), ...d.executed.filter((e) => !e.matched).map((e) => e.name || e.label)].join(' + ').slice(0, 80), text: notes[`day:${d.date}`] ?? '', label: 'Comentário do dia para o treinador', ph: 'Ex.: troquei por falta de tempo; perna pesada no 3º tiro' })}`;
+    ${noteBox({ key: `day:${d.date}`, date: d.date, title: [...d.planned.map((p) => p.titulo || p.label), ...d.executed.filter((e) => !e.matched).map((e) => e.name || e.label)].join(' + ').slice(0, 80), text: notes[`day:${d.date}`] ?? '', reply: replies[`day:${d.date}`], label: 'Comentário do dia para o treinador', ph: 'Ex.: troquei por falta de tempo; perna pesada no 3º tiro' })}`;
 }
 
 // a semana inteira numa lista: um treino por linha, planejado ou feito; toque leva ao dia
@@ -175,7 +178,7 @@ async function body(screen, api) {
   const box = screen.querySelector('#wk-body'); if (!box) return;
   screen.querySelector('.vol-nav [data-step="-1"]').disabled = offset <= -1;
   let w;
-  try { w = await api(`/api/week?offset=${offset}`); notes = {}; const cn = await api(`/api/coach-notes?from=${w.monday}&to=${w.sunday}`).catch(() => null); for (const n of cn?.notes ?? []) notes[n.key] = n.text; }
+  try { w = await api(`/api/week?offset=${offset}`); notes = {}; replies = {}; const cn = await api(`/api/coach-notes?from=${w.monday}&to=${w.sunday}`).catch(() => null); for (const n of cn?.notes ?? []) { if (n.text) notes[n.key] = n.text; if (n.reply) replies[n.key] = n.reply; } }
   catch (e) { if (e.message !== '401') box.innerHTML = `<p class="empty">Não carregou: ${esc(e.message)}</p>`; return; }
   screen.querySelector('#wk-title').textContent =
     `${offset === 0 ? 'Esta semana, ' : offset === -1 ? 'Próxima semana, ' : ''}${day(w.monday, { day: 'numeric' })}${w.monday.slice(0, 7) === w.sunday.slice(0, 7) ? '' : ` ${day(w.monday, { month: 'short' })}`} a ${day(w.sunday, { day: 'numeric', month: 'short' }).replace(' de ', ' ')}`;
@@ -212,8 +215,9 @@ async function body(screen, api) {
       ${cardHead('route', 'Sobre a semana', { info: 'Carga da semana é a soma dos treinos. Cada treino mostra o Strain de 0 a 21 (até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo); o Strain não soma, a carga sim. Previsto: minutos planejados × a sua carga por minuto em treinos parecidos (modalidade, zona e duração) dos últimos 120 dias, com os mais recentes pesando mais. Entre 80% e 120% do previsto está no alvo.' })}
       ${w.plan?.fase ? `<p class="wk-fase">${esc(w.plan.fase)}</p>` : ''}
       ${sm.dist ? `<div class="wk-dist">${distBar(sm.dist)}</div>` : ''}
-      ${w.plan?.notas ? `<details class="ss-more"><summary>Nota do treinador</summary><p class="ss-detail">${esc(w.plan.notas)}</p></details>` : ''}
-      ${noteBox({ key: `week:${w.monday}`, date: w.monday, title: 'Recado da semana', text: notes[`week:${w.monday}`] ?? '', label: 'Recado da semana para o treinador', ph: 'Ex.: viajo quinta; quero mais natação' })}
+      ${w.plan?.resumo ? (w.plan.resumo.length > 300 ? `<details class="ss-more"><summary>Nota do treinador</summary><p class="wk-res">${esc(w.plan.resumo)}</p></details>` : `<p class="wk-res">${esc(w.plan.resumo)}</p>`) : ''}
+      ${w.plan?.mudancas?.length ? `<details class="ss-more"><summary>Mudanças do treinador (${w.plan.mudancas.length})</summary><ul class="wk-mud">${w.plan.mudancas.map((x) => `<li><b>${esc(x.data)}</b><p>${esc(x.texto)}</p></li>`).join('')}</ul></details>` : ''}
+      ${noteBox({ key: `week:${w.monday}`, date: w.monday, title: 'Recado da semana', text: notes[`week:${w.monday}`] ?? '', reply: replies[`week:${w.monday}`], label: 'Recado da semana para o treinador', ph: 'Ex.: viajo quinta; quero mais natação' })}
       <a class="b-link" href="#semana/${w.monday}">Revisão da semana ›</a>
     </section>
 `;
@@ -268,6 +272,7 @@ function bindMoves(screen, api, box, w0) {
     const li = b.closest('[data-mv-date]') ?? b;
     const date = li.dataset.mvDate, idx = Number(li.dataset.mvIdx);
     if (b.dataset.mv === 'skip') return planMove(screen, api, box, { action: 'skip', date, idx });
+    if (b.dataset.mv === 'planb') return planMove(screen, api, box, { action: 'planb', date, idx });
     if (b.dataset.mv === 'unskip') return planMove(screen, api, box, { action: 'unskip', date, idx });
     if (b.dataset.mv === 'to') { const sh = b.closest('.mv-sheet'); return planMove(screen, api, box, { action: 'move', date: sh.dataset.date, idx: Number(sh.dataset.idx), to: b.dataset.to, reason: sh.querySelector('input')?.value }); }
     if (b.dataset.mv === 'swap') { const sh = b.closest('.mv-sheet'); return planMove(screen, api, box, { action: 'swap', date: sh.dataset.date, idx: Number(sh.dataset.idx), to: b.dataset.to, toIdx: Number(b.dataset.toIdx), reason: sh.querySelector('input')?.value }); }

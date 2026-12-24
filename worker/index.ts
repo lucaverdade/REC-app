@@ -23,7 +23,8 @@ import { fs21, s21, dayLoad, fatigueF, MOVE_K } from '../src/strain21.ts';
 import { analyzeExperiment, type ExpDay } from '../src/experiment.ts';
 import { heatPct, heatAdjPace, dewPoint } from '../src/heat.ts';
 import { fuelPlan, FUEL_DEFAULT, type FuelUnits } from '../src/fuel.ts';
-import { sessionToIcu, type IcuSession } from '../src/icu.ts';
+import { checkDoc, convert, sessionToIcu, type IcuSession, type Lthr } from '../src/icu.ts';
+import { checkPlan, splitNotes } from '../src/plancheck.ts';
 import { readiness, scoreFromParts, setReadyWeights, READY_DEFAULT, READY_WEIGHTS, type ReadyWeights } from '../src/readiness.ts';
 import { recoveryVerdict } from '../src/verdict.ts';
 import { fetchActivities, fetchActivityFile, fetchFitnessAge, fetchDayCalories, fetchCaloriesRange, fetchProfileVo2, fetchWeighIns, probeGarmin, fetchIntraday, fetchDays, fetchHrZones, GarminError, hasKey, parseHrZones, type GarminActivity, type GarminDay } from './garmin.ts';
@@ -543,34 +544,52 @@ async function icuSessions(env: Env, req: Request) {
 }
 // assinatura curta de um evento: o app compara o que está no plano com o que foi enviado (02/12)
 const icuSig = (e: unknown) => { const t = JSON.stringify(e); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+type IcuState = { hash?: string; sent?: Record<string, string>; at?: string; n?: number; deleted?: number; error?: string | null; lthr?: Lthr; lthrAt?: string; check?: Record<string, { ok: boolean | null; bad: string[]; fb?: boolean }>; };
+// FC de limiar cadastrada no Intervals (24/12): é ela que transforma "% LTHR" em bpm lá dentro
+async function icuLthr(env: Env, st: IcuState | null): Promise<{ lthr: Lthr; at: string }> {
+  if (st?.lthr && st.lthrAt === brtToday()) return { lthr: st.lthr, at: st.lthrAt };
+  try {
+    const xs = ((await icuFetch(env, '/sport-settings')) ?? []) as { types?: string[]; lthr?: number }[];
+    const of = (t: string) => Number(xs.find((x) => x.types?.includes(t))?.lthr) || null;
+    return { lthr: { corrida: of('Run'), bike: of('Ride') }, at: brtToday() };
+  } catch { return { lthr: st?.lthr ?? {}, at: st?.lthrAt ?? '' }; }
+}
 async function icuSync(env: Env, req: Request, force = false) {
   if (!icuOn(env)) return { ok: false, reason: 'sem_chave' };
-  const ev = (await icuSessions(env, req)).map(sessionToIcu);
+  const st = await getSetting<IcuState>(env, 'icu_state'), L = await icuLthr(env, st), ses = await icuSessions(env, req);
+  const cv = ses.map((x) => convert(x, L.lthr)), ev = cv.map((c) => c.event);
   const hash = JSON.stringify(ev);
-  const st = await getSetting<{ hash?: string; sent?: Record<string, string> }>(env, 'icu_state');
   if (!force && st?.hash === hash && st.sent) return { ok: true, unchanged: true, n: ev.length };
   try {
     if (ev.length) await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(ev) });
     // apaga do Intervals o que saiu do plano (só eventos do REC, de hoje em diante; testes ficam)
+    type Ev = { id: number; external_id?: string; workout_doc?: Record<string, unknown> | null };
     const today = brtToday(), keep = new Set(ev.map((e) => e.external_id));
-    const cur = ((await icuFetch(env, `/events?oldest=${today}&newest=${addDays(today, 14)}&category=WORKOUT`)) ?? []) as { id: number; external_id?: string }[];
-    let deleted = 0;
+    const list = async () => ((await icuFetch(env, `/events?oldest=${today}&newest=${addDays(today, 14)}&category=WORKOUT&resolve=true`)) ?? []) as Ev[];
+    let cur = await list(), deleted = 0;
     for (const e of cur) if (e.external_id?.startsWith('rec-2') && !keep.has(e.external_id)) { await icuFetch(env, `/events/${e.id}`, { method: 'DELETE' }); deleted++; }
     const sent = Object.fromEntries(ev.map((e) => [e.external_id, icuSig(e)]));
-    await setSetting(env, 'icu_state', { hash, at: new Date().toISOString(), n: ev.length, deleted, error: null, sent });
+    // 24/12: relê o que o Intervals entendeu e confere passo a passo. Treino com problema vai de novo só com zonas (o formato
+    // que já chegou certo no relógio em 02/12) e é conferido outra vez.
+    const check: NonNullable<IcuState['check']> = {};
+    const verify = (cs: typeof cv, fb = false) => { for (const c of cs) { const b = checkDoc(c.steps, cur.find((e) => e.external_id === c.event.external_id)?.workout_doc as Record<string, any> | null); check[c.event.external_id] = { ok: b == null ? null : !b.length, bad: b ?? [], ...(fb ? { fb } : {}) }; } };
+    verify(cv);
+    const redo = ses.filter((_, i) => check[cv[i].event.external_id].ok === false).map((x) => convert(x, {}));
+    if (redo.length) { await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(redo.map((c) => c.event)) }); cur = await list(); verify(redo, true); }
+    await setSetting(env, 'icu_state', { hash, at: new Date().toISOString(), n: ev.length, deleted, error: null, sent, lthr: L.lthr, lthrAt: L.at, check });
     await bumpData(env);
-    return { ok: true, n: ev.length, deleted };
+    return { ok: true, n: ev.length, deleted, check };
   } catch (e) {
     await setSetting(env, 'icu_state', { ...(st ?? {}), at: new Date().toISOString(), error: String((e as Error).message) });
     return { ok: false, reason: String((e as Error).message) };
   }
 }
 // treinos de teste (amanhã): três jeitos de escrever, para ver qual chega melhor no relógio
-const ICU_TESTS = (d: string) => [
-  { category: 'WORKOUT', start_date_local: `${d}T00:00:00`, type: 'Run', name: 'REC teste A', external_id: 'rec-test-A', description: '- 10m Z2 HR\n\n3x\n- 3m Z4 HR\n- 2m Z1 HR\n\n- 5m Z1 HR' },
-  { category: 'WORKOUT', start_date_local: `${d}T00:00:00`, type: 'Run', name: 'REC teste B', external_id: 'rec-test-B', description: 'Aquecimento\n- 10m 6:00-6:30/km Pace\n\nPrincipal 3x\n- 1km 4:40-4:50/km Pace\n- 2m Z1 HR\n\nSolto\n- 5m Z1 HR' },
-  { category: 'WORKOUT', start_date_local: `${d}T00:00:00`, type: 'Ride', name: 'REC teste C', external_id: 'rec-test-C', description: 'Cadência 90+ nos blocos fortes.\n\n- 15m Z2 HR\n\n2x\n- 10m Z3 HR\n- 5m Z1 HR\n\n- 10m Z1 HR' },
-];
+// 24/12: os três usam o conversor de verdade, com os jeitos que o treinador escreve
+const ICU_TESTS = (d: string, lthr?: Lthr) => {
+  const t = (k: string, sport: 'corrida' | 'bike', minutos: number, blocos: string[]) => ({ ...convert({ date: d, idx: 0, sport, titulo: `REC teste ${k}`, minutos, zona: null, blocos, detalhe: null }, lthr).event, external_id: `rec-test-${k}` });
+  return [t('A', 'corrida', 25, ["20' FC ≤145 (~6:00–6:30/km)", '4×15" strides r60" andando']), t('B', 'corrida', 45, ["10' Z1–Z2", '5×1 km a 4:30–4:35 (FC ≤165) r60"', "10' Z1"]), t('C', 'bike', 65, ["15' Z1", "4×8' FC 152–160 r2' Z1", "10' Z1"])];
+};
 
 // --- experimentos (01/12) ---
 async function experimentsPayload(env: Env) {
@@ -879,9 +898,10 @@ async function coachReport(env: Env, req: Request) {
   {
     const { results: cn } = await env.DB.prepare('SELECT key, date, title, text FROM coach_notes WHERE date >= ?1 OR at >= ?1 ORDER BY date, key').bind(addDays(today, -7)).all<{ key: string; date: string; title: string | null; text: string }>().catch(() => ({ results: [] as never[] }));
     if (cn.length) {
+      const rep = await coachReplies(env, req);
       const wd = (x: string) => `${new Date(x + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '')} ${x.slice(8)}/${x.slice(5, 7)}`;
       L.push('**Comentários do Luca (7 dias; leia antes de decidir):**');
-      for (const c of cn) L.push(`- ${c.key.startsWith('week:') ? `semana de ${c.date.slice(8)}/${c.date.slice(5, 7)}` : wd(c.date)}${c.title ? ` · ${c.title}` : ''}: ${c.text.replace(/\s*\n\s*/g, ' / ')}`);
+      for (const c of cn) L.push(`- ${c.key.startsWith('week:') ? `semana de ${c.date.slice(8)}/${c.date.slice(5, 7)}` : wd(c.date)}${c.title ? ` · ${c.title}` : ''}: ${c.text.replace(/\s*\n\s*/g, ' / ')} [${rep[c.key] ? 'respondido' : `responder: ${c.key}`}]`);
       L.push('');
     }
   }
@@ -943,6 +963,20 @@ async function coachReport(env: Env, req: Request) {
       ...day.executed.filter((e: any) => !e.matched).map((e: any) => `${e.label} ${Math.round(e.min ?? 0)}′ fora do plano (Strain ${fs21(e.strain)})`)];
     if (items.length) L.push(`- ${day.date.slice(8)}/${day.date.slice(5, 7)}: ${items.join('; ')}`);
   }
+  // 24/12: como os treinos chegaram ao Intervals/relógio e o que ajustar na escrita do plano
+  try {
+    const st = icuOn(env) ? await getSetting<IcuState>(env, 'icu_state') : null, ses = st ? await icuSessions(env, req) : [];
+    if (st && ses.length) {
+      L.push('', '## Treinos no relógio (próximos 7 dias)', '');
+      if (st.error) L.push(`- **Erro no último envio:** ${st.error}`);
+      L.push(`FC de limiar no Intervals: corrida ${st.lthr?.corrida ?? '–'}, bike ${st.lthr?.bike ?? '–'}.`, '');
+      for (const x of ses) { const c = st.check?.[`rec-${x.date}-${x.idx}`], e = convert(x, c?.fb ? {} : st.lthr);
+        L.push(`- ${x.date.slice(8)}/${x.date.slice(5, 7)} · ${x.titulo ?? x.sport}: ${c?.ok === true ? `conferido${c.fb ? ' (enviado por zonas)' : ''}` : c?.ok === false ? `COM PROBLEMA (${c.bad.slice(0, 3).join('; ')})` : 'enviado, sem conferência'} · ${e.event.description.split('\n').filter(Boolean).join(' | ')}`); }
+    }
+    const av: string[] = [];
+    for (const m of [mondayOf(today), addDays(mondayOf(today), 7)]) { const p = await readPlan(env, req, m); if (p) av.push(...checkPlan(p as Parameters<typeof checkPlan>[0], today, st?.lthr).map((a) => (a.startsWith('"notas"') ? `semana de ${m.slice(8)}/${m.slice(5, 7)}: ${a}` : a))); }
+    if (av.length) L.push('', '## Avisos do plano (corrija na próxima vez que publicar)', '', ...av.map((a) => `- ${a}`));
+  } catch { /* sem relógio */ }
   // 21/12: academia — o que ele marcou como feito e a carga de cada exercício (14 dias)
   try {
     const { results: gl } = await env.DB.prepare('SELECT date, name, done, kg FROM gym_log WHERE date BETWEEN ?1 AND ?2 AND (done = 1 OR kg IS NOT NULL) ORDER BY date, rowid').bind(addDays(today, -13), today).all<{ date: string; name: string; done: number; kg: number | null }>();
@@ -975,7 +1009,9 @@ async function coachReport(env: Env, req: Request) {
       if (bal != null && !part && !paused(d)) bals.push(bal);
       rows.push(`| ${d.slice(8)}/${d.slice(5, 7)}${part ? ' (até agora)' : ''}${paused(d) ? ' (pausa)' : ''} | ${i ? Math.round(i.kcal) : 'sem registro'} | ${oTxt} | ${bal == null ? '–' : (bal > 0 ? '+' : '') + bal} | ${i?.p == null ? '–' : `${Math.round(i.p)} (${gk(i.p)})`} | ${i?.c == null ? '–' : `${Math.round(i.c)} (${gk(i.c)})`} | ${i?.g == null ? '–' : Math.round(i.g)} |`);
     }
-    if (rows.length) {
+    const eaten = [...inBy.values()].some((r) => r.kcal > 0), burn = [...outBy.entries()].filter(([d, v]) => d < today && v != null).map(([, v]) => v as number);
+    if (rows.length && !eaten) L.push('', '## Alimentação (14 dias)', '', `Sem refeição registrada. Gasto médio da Garmin: ${burn.length ? Math.round(burn.reduce((a, b) => a + b, 0) / burn.length) : '–'} kcal por dia.${nu.weight?.last ? ` Peso: ${String(nu.weight.last.kg).replace('.', ',')} kg em ${nu.weight.last.date.slice(8)}/${nu.weight.last.date.slice(5, 7)}.` : ''}`);
+    else if (rows.length) {
       const g = nu.plan?.goal, mac = nu.plan?.macros;
       L.push('', '## Alimentação (14 dias)', '');
       L.push('Comido = o que o Luca registra no app (pode faltar refeição em dia sem registro completo). Gasto = total da Garmin (metabolismo basal + ativo, com os treinos). Saldo negativo = déficit. Entre parênteses, g/kg.', '');
@@ -1010,6 +1046,12 @@ async function ghGet(env: Env, path: string): Promise<string | null> {
 
 // --- mover, trocar e pular treinos do plano (14/12) ---
 const STRONG = (x: PlanSession) => !!x.chave || (x.minutos ?? 0) >= 90 || /Z[45]/.test(x.zona ?? '');
+async function coachReplies(env: Env, req: Request): Promise<Record<string, { texto: string; data?: string }>> {
+  try { const r = await env.ASSETS.fetch(new Request(new URL('/plan/respostas.json', req.url))); if (!r.ok) return {};
+    const o = (await r.json()) as Record<string, { texto?: string; data?: string } | string>;
+    return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? { texto: v } : { texto: String(v?.texto ?? ''), data: v?.data }]).filter(([, v]) => (v as { texto: string }).texto));
+  } catch { return {}; }
+}
 async function planEdit(env: Env, req: Request, b: { action?: string; date?: string; idx?: number; to?: string; toIdx?: number; reason?: string }) {
   if (!env.GITHUB_TOKEN) return { ok: false, error: 'sem_token' };
   const today = brtToday();
@@ -1020,6 +1062,7 @@ async function planEdit(env: Env, req: Request, b: { action?: string; date?: str
     for (const wk of Object.keys(before)) { const cur = await ghGet(env, `web/plan/${wk}.json`); if (cur !== after[wk]) return { ok: false, error: 'plano_mudou' }; }
     for (const [wk, txt] of Object.entries(before)) { await ghPut(env, `web/plan/${wk}.json`, txt, 'Desfeito no app: volta o plano de antes'); await env.DB.prepare('INSERT OR REPLACE INTO plan_override (week, json, at) VALUES (?1, ?2, ?3)').bind(wk, txt, new Date().toISOString()).run(); }
     await env.DB.prepare('UPDATE plan_moves SET undone = 1 WHERE id = ?1').bind(m.id).run();
+    await icuSync(env, req, true).catch(() => null); // 24/12: o relógio também volta
     return { ok: true };
   }
   if (!isDate(b.date ?? null) || typeof b.idx !== 'number') return { ok: false, error: 'pedido_invalido' };
@@ -1043,6 +1086,12 @@ async function planEdit(env: Env, req: Request, b: { action?: string; date?: str
   if (b.action === 'skip' || b.action === 'unskip') {
     if (b.action === 'skip') (ses as { pulado?: boolean }).pulado = true; else delete (ses as { pulado?: boolean }).pulado;
     msg = `${b.action === 'skip' ? 'Pulado' : 'Voltou'} no app: ${name} de ${dm(from)}`;
+  } else if (b.action === 'planb') {
+    // 24/12: troca a sessão pelo plano B do treinador; a original fica guardada como plano B, para poder voltar
+    const pb = ses.planoB; if (!pb?.modalidade) return { ok: false, error: 'sem_plano_b' };
+    const { planoB: _x, ...orig } = ses, { se: _s, ...novo } = pb;
+    src[b.idx] = { ...novo, planoB: { ...orig, se: 'original' } };
+    msg = `Plano B no app: ${name} → ${pb.titulo || SPORT_LABEL[normSport(pb.modalidade)]} em ${dm(from)}`;
   } else if (b.action === 'swap' && to && typeof b.toIdx === 'number') {
     const dst = P(to)[to] ?? [], other = dst[b.toIdx];
     if (!other) return { ok: false, error: 'treino_nao_encontrado' };
@@ -1225,8 +1274,8 @@ async function trendsPayload(env: Env, unit: Unit, offset: number) {
 
 
 // --- aba Treino: semana (seg–dom) planejada × executada ---
-interface PlanSession { modalidade: string; titulo?: string; minutos?: number; zona?: string; detalhe?: string; blocos?: string | string[]; nota?: string; chave?: boolean; strain?: number; esforco?: number } // esforco = Strain previsto na escala v3 (Relative Effort do Strava)
-interface Plan { semana: string; fase?: string; notas?: string; dias?: Record<string, PlanSession[]>; pulados?: Record<string, PlanSession[]> }
+interface PlanSession { modalidade: string; titulo?: string; minutos?: number; zona?: string; detalhe?: string; blocos?: string | string[]; nota?: string; planoB?: PlanSession & { se?: string }; se?: string; chave?: boolean; strain?: number; esforco?: number } // esforco = Strain previsto na escala v3 (Relative Effort do Strava)
+interface Plan { semana: string; fase?: string; notas?: string; mudancas?: { data?: string; texto?: string }[]; dias?: Record<string, PlanSession[]>; pulados?: Record<string, PlanSession[]> }
 
 // 14/12: treinos movidos/pulados no app. O app edita o arquivo da semana no GitHub; até o Cloudflare publicar
 // (~1 min), usa a cópia que acabou de gravar (válida por 15 min). Sessão com "pulado": true sai de dias e vai para pulados.
@@ -1336,7 +1385,7 @@ async function weekPayload(env: Env, req: Request, offset: number) {
   const recBy = new Map(recs.map((r) => [r.date, r.rec == null ? null : Math.round(r.rec)]));
   const plan = await readPlan(env, req, monday);
   const rates = await strainRates(env, today);
-  const icuSent = icuOn(env) ? ((await getSetting<{ sent?: Record<string, string> }>(env, 'icu_state'))?.sent ?? {}) : null;
+  const icuSt = icuOn(env) ? ((await getSetting<IcuState>(env, 'icu_state')) ?? {}) : null, icuSent = icuSt ? (icuSt.sent ?? {}) : null;
 
   const ticked = await gymDone(env, monday, sunday);
   let plannedMin = 0, doneMin = 0, strainTot = 0, plannedStrainTot = 0;
@@ -1362,10 +1411,10 @@ async function weekPayload(env: Env, req: Request, offset: number) {
     const planned = dayPlan.map((p, idx) => {
       const sport = normSport(p.modalidade);
       // relógio (02/12): só bike e corrida de hoje até 7 dias; "enviado" quando o que está no Intervals é igual ao plano atual
-      let watch: 'enviado' | 'pendente' | null = null;
+      let watch: 'enviado' | 'conferir' | 'pendente' | null = null;
       if (icuSent && (sport === 'bike' || sport === 'corrida') && date >= today && date <= addDays(today, 7)) {
-        const e = sessionToIcu({ date, idx, sport, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, blocos: (p as any).blocos ?? null, detalhe: p.detalhe ?? null });
-        watch = icuSent[e.external_id] === icuSig(e) ? 'enviado' : 'pendente';
+        const e = sessionToIcu({ date, idx, sport, titulo: p.titulo ?? null, minutos: p.minutos ?? null, zona: p.zona ?? null, blocos: (p as any).blocos ?? null, detalhe: p.detalhe ?? null }, icuSt?.lthr);
+        watch = icuSent[e.external_id] !== icuSig(e) ? 'pendente' : icuSt?.check?.[e.external_id]?.ok === false ? 'conferir' : 'enviado';
       }
       plannedMin += p.minutos ?? 0;
       const est = plannedStrainEst(p, rates), ps = est.v; plannedStrainTot += ps ?? 0;
@@ -1383,7 +1432,7 @@ async function weekPayload(env: Env, req: Request, offset: number) {
   const r1 = (x: number) => Math.round(x * 10) / 10;
   return {
     monday, sunday, offset,
-    plan: plan ? { fase: plan.fase ?? null, notas: plan.notas ?? null } : null,
+    plan: plan ? { fase: plan.fase ?? null, ...splitNotes(plan.notas, plan.mudancas) } : null,
     summary: { plannedHours: plan ? r1(plannedMin / 60) : null, doneHours: r1(doneMin / 60), strain: Math.round(strainTot), plannedStrain: plan ? Math.round(plannedStrainTot) : null,
       dist: (() => { const t = dist.low + dist.mid + dist.high; return t ? { low: Math.round((dist.low / t) * 100), mid: Math.round((dist.mid / t) * 100), high: Math.round((dist.high / t) * 100) } : null; })() },
     days,
@@ -2313,7 +2362,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-24b'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-24c'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2408,9 +2457,9 @@ async function handle(req: Request, env: Env): Promise<Response> {
       return json(await todayPayload(env, isDate(d) ? d : brtToday(), req));
     }
     if (url.pathname === '/api/icu' && req.method === 'GET') {
-      const st = await getSetting<Record<string, unknown>>(env, 'icu_state');
+      const st = await getSetting<IcuState>(env, 'icu_state');
       const ss = await icuSessions(env, req);
-      return json({ on: icuOn(env), state: st, sessions: ss.map((x) => ({ ...x, icu: sessionToIcu(x) })) });
+      return json({ on: icuOn(env), state: st, sessions: ss.map((x) => ({ ...x, icu: sessionToIcu(x, st?.lthr), avisos: convert(x, st?.lthr).avisos, check: st?.check?.[`rec-${x.date}-${x.idx}`] ?? null })) });
     }
     if (url.pathname === '/api/icu/sync' && req.method === 'POST') return json(await icuSync(env, req, true));
     if (url.pathname === '/api/icu/test' && req.method === 'POST') {
@@ -2420,7 +2469,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
         if (b.clear) {
           const t = brtToday(), cur = ((await icuFetch(env, `/events?oldest=${addDays(t, -3)}&newest=${addDays(t, 14)}&category=WORKOUT`)) ?? []) as { id: number; external_id?: string }[];
           for (const e of cur) if (e.external_id?.startsWith('rec-test-')) await icuFetch(env, `/events/${e.id}`, { method: 'DELETE' });
-        } else await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(ICU_TESTS(addDays(brtToday(), 1))) });
+        } else await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(ICU_TESTS(addDays(brtToday(), 1), (await getSetting<IcuState>(env, 'icu_state'))?.lthr)) });
         return json({ ok: true });
       } catch (e) { return json({ error: String((e as Error).message) }, 502); }
     }
@@ -2502,9 +2551,13 @@ async function handle(req: Request, env: Env): Promise<Response> {
     }
     if (url.pathname === '/api/coach-notes' && req.method === 'GET') {
       const from = url.searchParams.get('from'), to = url.searchParams.get('to'), key = url.searchParams.get('key');
-      if (key) return json({ notes: (await env.DB.prepare('SELECT key, date, title, text FROM coach_notes WHERE key = ?1').bind(key).all()).results });
-      if (!isDate(from) || !isDate(to)) return json({ error: 'data_invalida' }, 400);
-      return json({ notes: (await env.DB.prepare('SELECT key, date, title, text FROM coach_notes WHERE date BETWEEN ?1 AND ?2').bind(from, to).all()).results });
+      if (!key && (!isDate(from) || !isDate(to))) return json({ error: 'data_invalida' }, 400);
+      const { results } = key ? await env.DB.prepare('SELECT key, date, title, text FROM coach_notes WHERE key = ?1').bind(key).all<Record<string, any>>()
+        : await env.DB.prepare('SELECT key, date, title, text FROM coach_notes WHERE date BETWEEN ?1 AND ?2').bind(from, to).all<Record<string, any>>();
+      // 24/12: resposta do treinador (web/plan/respostas.json), pela chave do comentário
+      const R = await coachReplies(env, req), out = results.map((n) => ({ ...n, reply: R[n.key]?.texto ?? null }));
+      for (const [k, r] of Object.entries(R)) { const d = /^(?:day|week):(\d{4}-\d\d-\d\d)$/.exec(k)?.[1]; if (!out.some((n: any) => n.key === k) && (key ? k === key : d && d >= from! && d <= to!)) out.push({ key: k, date: d ?? '', title: null, text: '', reply: r.texto } as any); }
+      return json({ notes: out });
     }
     if (url.pathname === '/api/coach-notes' && req.method === 'POST') {
       const b = await req.json<{ key?: string; date?: string; title?: string; text?: string }>().catch(() => ({}) as { key?: string; date?: string; title?: string; text?: string });

@@ -86,3 +86,11 @@ Regras em `src/verdict.ts`, sem IA. Usa os z do REC (cada sinal contra o normal 
 - Hoje: o anel vem antes de "Treino feito" e "Amanhã". Recuperação usa a mesma lista de sinais da aba Corpo.
 - Temporada: fases em linhas, explicações no "i", objetivo da fase completo (antes cortava em 200 letras).
 - Provas: a próxima prova-alvo no topo, vinda de `temporada.json`, sem contagem até faltar 30 dias; Aracaju no histórico.
+
+### Treinador e relógio (24/12, terceira versão)
+- `src/icu.ts` refeito: alvo por FC em % da FC de limiar lida do Intervals.icu (ou zonas), pace absoluto, tiros por distância, strides e pausas. Bloco sem conversão vira "Ver nota" no lugar certo.
+- Conferência depois do envio: o app relê o treino no Intervals.icu e compara passo a passo. Com problema, reenvia só com zonas e confere de novo. Resultado em Ajustes → Treinos no relógio e no relatório.
+- `src/plancheck.ts` e `scripts/conferir_plano.ts`: avisos do plano. Campos novos: `mudancas`, `planoB`, `respostas.json`.
+- Hoje: FC de repouso, HRV e respiração logo abaixo do anel.
+- **Falta confirmar no relógio:** alvo em % da FC de limiar e por pace (Ajustes → Treinos no relógio → Mandar testes).
+- Para outro dia (decisão do Luca): carga dos exercícios da academia.
