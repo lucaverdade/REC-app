@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-28",
   "fase": "Base, semana 3 de 12 (joelho: corrida por teste; bike e natação seguram o volume)",
-  "notas": "Semana ajustada em 24/12: dor lateral no joelho desde 18–20/12 → corrida só por teste (terça 20'; T2 de domingo só se terça for limpa); strides e teste de deriva da corrida saem (voltam quando o joelho liberar, provavelmente 10/01). Réveillon: 01/01 livre, 02/01 só bike solta. Hyrox com remo/ski no lugar das corridas. Teste de deriva da bike no domingo 03/01 e teste de 30' da bike em 08/01 continuam. Natação 3× (seg, qua, qui); academia em ter e dom, nunca em dia de natação. Em sessões intervaladas: anotar a queda da FC no 1º minuto da pausa e repetir o 1º ritmo no fim. Zonas: bike Z2 130–145 na rua, 120–135 no rolo.",
+  "notas": "Semana ajustada em 24/12: dor lateral no joelho desde 18–20/12 → corrida só por teste (terça 20'; T2 de domingo só se terça for limpa); strides e teste de deriva da corrida saem (voltam quando o joelho liberar, provavelmente 10/01). Réveillon: 01/01 e 02/01 livres. Hyrox com remo/ski no lugar das corridas. Teste de deriva da bike no domingo 03/01 e teste de 30' da bike em 08/01 continuam. Natação 3× (seg, qua, qui); academia em ter e dom, nunca em dia de natação. Em sessões intervaladas: anotar a queda da FC no 1º minuto da pausa e repetir o 1º ritmo no fim. Zonas: bike Z2 130–145 na rua, 120–135 no rolo.",
   "dias": {
     "2026-12-28": [
       {
@@ -139,31 +139,7 @@
       }
     ],
     "2027-01-01": [],
-    "2027-01-02": [
-      {
-        "modalidade": "bike",
-        "titulo": "Bike solta",
-        "minutos": 40,
-        "zona": "Z1",
-        "blocos": [
-          "40' Z1: FC <125 no rolo"
-        ],
-        "chave": false
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Quadril e joelho",
-        "minutos": 15,
-        "zona": "Z1",
-        "blocos": [
-          "Abdução de quadril no cabo baixo 3×15/lado",
-          "Prancha lateral 3×30\"/lado",
-          "Ponte unilateral 3×10/lado",
-          "Agachamento unilateral no banco 2×8/lado, só sem dor"
-        ],
-        "chave": false
-      }
-    ],
+    "2027-01-02": [],
     "2027-01-03": [
       {
         "modalidade": "bike",
