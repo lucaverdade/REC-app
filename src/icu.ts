@@ -14,7 +14,8 @@ export interface Step { s: number | null; m: number | null; kind: 'hr' | 'pace' 
 type Sp = 'bike' | 'corrida';
 // teto de cada zona no Intervals/Garmin (02/12)
 const ZTOP: Record<Sp, number[]> = { corrida: [130, 148, 159, 176, 999], bike: [130, 147, 155, 166, 999] };
-const FREE = 'Z1-Z5 HR'; // sem alvo: faixa inteira, o relógio não apita
+const FREE = 'freeride'; // sem alvo no relógio (24/12: "Z1-Z5 HR" aparecia como 104–192 bpm)
+const FREE_SAFE = 'Z1-Z5 HR'; // reenvio, se o Intervals não aceitar o passo sem alvo: faixa inteira, não apita
 const norm = (b: string) => b.trim().replace(/×/g, 'x').replace(/’|′/g, "'").replace(/″|”|“/g, '"').replace(/–|—/g, '-').replace(/\s+/g, ' ');
 
 const hms = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60; return `${h ? `${h}h` : ''}${m ? `${m}m` : ''}${r ? `${r}s` : ''}` || '0s'; };
@@ -94,7 +95,7 @@ export function parseBlock(b: string, zona: string | null, sp: Sp = 'corrida', l
 }
 
 /** Sessão inteira: evento para enviar, passos esperados (para conferir) e avisos para o treinador. */
-export function convert(x: IcuSession, lthr?: Lthr) {
+export function convert(x: IcuSession, lthr?: Lthr, safe = false) {
   const raw = (Array.isArray(x.blocos) ? x.blocos : x.blocos ? String(x.blocos).split(/\n|\s·\s|;\s/) : []).map((v) => String(v).trim()).filter(Boolean);
   const avisos: string[] = [], notes: string[] = [], parts: (Block | { gap: string })[] = [];
   for (const b of raw) {
@@ -117,6 +118,7 @@ export function convert(x: IcuSession, lthr?: Lthr) {
   }
   if (!lines.length && x.minutos) { const t = target('', x.sport, x.zona ?? 'Z2', false, lthr), st: Step = { s: Math.round(x.minutos * 60), m: null, kind: t.kind, lo: t.lo, hi: t.hi, line: `- ${hms(Math.round(x.minutos * 60))} ${t.t}` }; lines.push(st.line); steps.push(st); }
   if (raw.length && !gaps.length && x.minutos && Math.abs(left) > Math.max(300, x.minutos * 60 * 0.15)) avisos.push(`os blocos somam ${Math.round(known / 60)} min e a sessão diz ${x.minutos} min.`);
+  if (safe) lines.forEach((l, i) => { lines[i] = l.replace(FREE, FREE_SAFE); });
   const desc = [...(notes.length ? [notes.map((v) => v.replace(/(\d)\s*x(?=\s|\d|$)/gi, '$1×')).join('. ')] : []), ...(lines.length ? ['', ...lines] : [])].join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return { avisos, steps, event: {
     category: 'WORKOUT',
@@ -143,7 +145,7 @@ export function checkDoc(steps: Step[], doc: Doc | null | undefined): string[] |
     const n = `passo ${i + 1}`;
     if (e.s != null && Math.abs(Number(g.duration ?? 0) - e.s) > 1) bad.push(`${n}: duração ${g.duration ?? '–'} s, era ${e.s} s`);
     if (e.m != null && Math.abs(Number(g.distance ?? 0) - e.m) > 1) bad.push(`${n}: distância ${g.distance ?? '–'} m, era ${e.m} m`);
-    if (e.kind === 'pace' ? !(g.pace || g._pace) : !(g.hr || g._hr)) bad.push(`${n}: sem alvo de ${e.kind === 'pace' ? 'pace' : 'FC'}`);
+    if (e.kind !== 'livre' && (e.kind === 'pace' ? !(g.pace || g._pace) : !(g.hr || g._hr))) bad.push(`${n}: sem alvo de ${e.kind === 'pace' ? 'pace' : 'FC'}`);
     const r = num(g._hr); if (e.hi && r && r[1] > 60 && Math.abs(r[1] - e.hi) > 3) bad.push(`${n}: teto de FC ${Math.round(r[1])}, era ${e.hi}`);
   });
   return bad;

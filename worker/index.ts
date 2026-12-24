@@ -547,7 +547,7 @@ const icuSig = (e: unknown) => { const t = JSON.stringify(e); let h = 5381; for 
 type IcuState = { hash?: string; sent?: Record<string, string>; at?: string; n?: number; deleted?: number; error?: string | null; lthr?: Lthr; lthrAt?: string; check?: Record<string, { ok: boolean | null; bad: string[]; fb?: boolean }>; };
 // FC de limiar cadastrada no Intervals (24/12): é ela que transforma "% LTHR" em bpm lá dentro
 async function icuLthr(env: Env, st: IcuState | null): Promise<{ lthr: Lthr; at: string }> {
-  if (st?.lthr && st.lthrAt === brtToday()) return { lthr: st.lthr, at: st.lthrAt };
+  if (st?.lthr?.corrida && st.lthr.bike && st.lthrAt === brtToday()) return { lthr: st.lthr, at: st.lthrAt };
   try {
     const xs = ((await icuFetch(env, '/sport-settings')) ?? []) as { types?: string[]; lthr?: number }[];
     const of = (t: string) => Number(xs.find((x) => x.types?.includes(t))?.lthr) || null;
@@ -574,7 +574,7 @@ async function icuSync(env: Env, req: Request, force = false) {
     const check: NonNullable<IcuState['check']> = {};
     const verify = (cs: typeof cv, fb = false) => { for (const c of cs) { const b = checkDoc(c.steps, cur.find((e) => e.external_id === c.event.external_id)?.workout_doc as Record<string, any> | null); check[c.event.external_id] = { ok: b == null ? null : !b.length, bad: b ?? [], ...(fb ? { fb } : {}) }; } };
     verify(cv);
-    const redo = ses.filter((_, i) => check[cv[i].event.external_id].ok === false).map((x) => convert(x, {}));
+    const redo = ses.filter((_, i) => check[cv[i].event.external_id].ok === false).map((x) => convert(x, {}, true));
     if (redo.length) { await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(redo.map((c) => c.event)) }); cur = await list(); verify(redo, true); }
     await setSetting(env, 'icu_state', { hash, at: new Date().toISOString(), n: ev.length, deleted, error: null, sent, lthr: L.lthr, lthrAt: L.at, check });
     await bumpData(env);
@@ -970,7 +970,7 @@ async function coachReport(env: Env, req: Request) {
       L.push('', '## Treinos no relógio (próximos 7 dias)', '');
       if (st.error) L.push(`- **Erro no último envio:** ${st.error}`);
       L.push(`FC de limiar no Intervals: corrida ${st.lthr?.corrida ?? '–'}, bike ${st.lthr?.bike ?? '–'}.`, '');
-      for (const x of ses) { const c = st.check?.[`rec-${x.date}-${x.idx}`], e = convert(x, c?.fb ? {} : st.lthr);
+      for (const x of ses) { const c = st.check?.[`rec-${x.date}-${x.idx}`], e = convert(x, c?.fb ? {} : st.lthr, !!c?.fb);
         L.push(`- ${x.date.slice(8)}/${x.date.slice(5, 7)} · ${x.titulo ?? x.sport}: ${c?.ok === true ? `conferido${c.fb ? ' (enviado por zonas)' : ''}` : c?.ok === false ? `COM PROBLEMA (${c.bad.slice(0, 3).join('; ')})` : 'enviado, sem conferência'} · ${e.event.description.split('\n').filter(Boolean).join(' | ')}`); }
     }
     const av: string[] = [];
@@ -2362,7 +2362,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-24d'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-24e'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
@@ -2469,8 +2469,13 @@ async function handle(req: Request, env: Env): Promise<Response> {
         if (b.clear) {
           const t = brtToday(), cur = ((await icuFetch(env, `/events?oldest=${addDays(t, -3)}&newest=${addDays(t, 14)}&category=WORKOUT`)) ?? []) as { id: number; external_id?: string }[];
           for (const e of cur) if (e.external_id?.startsWith('rec-test-')) await icuFetch(env, `/events/${e.id}`, { method: 'DELETE' });
-        } else await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(ICU_TESTS(addDays(brtToday(), 1), (await getSetting<IcuState>(env, 'icu_state'))?.lthr)) });
-        return json({ ok: true });
+          return json({ ok: true });
+        }
+        // 24/12: lê a FC de limiar na hora. Antes usava a do último envio e, sem envio, o teste saía por zonas (148 no lugar de 145)
+        const st = await getSetting<IcuState>(env, 'icu_state'), L = await icuLthr(env, st);
+        await icuFetch(env, '/events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(ICU_TESTS(addDays(brtToday(), 1), L.lthr)) });
+        await setSetting(env, 'icu_state', { ...(st ?? {}), lthr: L.lthr, lthrAt: L.at });
+        return json({ ok: true, lthr: L.lthr });
       } catch (e) { return json({ error: String((e as Error).message) }, 502); }
     }
     if (url.pathname === '/api/run-analysis' && req.method === 'GET') return json(await runAnalysis(env));

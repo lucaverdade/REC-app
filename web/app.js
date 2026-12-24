@@ -1466,7 +1466,7 @@ async function renderWatch() {
       ${d.sessions.length ? `<ul class="wt-list">${d.sessions.map((x) => { const c = x.check;
         return `<li><b>${esc(fmtDate(x.date, { weekday: 'short', day: 'numeric' }))} · ${esc(x.icu.name)}</b><span class="wt-c ${c?.ok === true ? 'ok' : c?.ok === false ? 'bad' : ''}">${c?.ok === true ? 'Conferido: passos e alvos certos' : c?.ok === false ? `Chegou diferente: ${esc(c.bad.slice(0, 2).join('; '))}` : 'Ainda não conferido'}</span><pre>${esc(x.icu.description)}</pre>${(x.avisos ?? []).map((a) => `<small class="wt-a">${esc(a)}</small>`).join('')}</li>`; }).join('')}</ul>`
         : '<p class="empty">Nenhuma sessão de bike ou corrida no plano dos próximos 7 dias.</p>'}
-      <p class="note">Depois de enviar, o app relê o treino no Intervals.icu e compara cada passo com o plano. "% LTHR" é a porcentagem da sua FC de limiar${d.state?.lthr?.corrida ? ` (corrida ${d.state.lthr.corrida}${d.state.lthr.bike ? `, bike ${d.state.lthr.bike}` : ''} bpm)` : ''}: é assim que o Intervals.icu recebe um alvo em bpm. "Z1-Z5" quer dizer sem alvo.</p>
+      <p class="note">Depois de enviar, o app relê o treino no Intervals.icu e compara cada passo com o plano. "% LTHR" é a porcentagem da sua FC de limiar${d.state?.lthr?.corrida ? ` (corrida ${d.state.lthr.corrida}${d.state.lthr.bike ? `, bike ${d.state.lthr.bike}` : ''} bpm)` : ''}: é assim que o Intervals.icu recebe um alvo em bpm. "freeride" quer dizer sem alvo.</p>
     </section>
     <p class="saved" aria-live="polite"></p>`;
   const msg = screen.querySelector('.saved');
@@ -1474,7 +1474,7 @@ async function renderWatch() {
     b.disabled = true; msg.textContent = 'Enviando…';
     try {
       const k = b.dataset.w, r = k === 'sync' ? await api('/api/icu/sync', { method: 'POST', body: '{}' }) : await api('/api/icu/test', { method: 'POST', body: JSON.stringify({ clear: k === 'clear' }) });
-      msg.textContent = r.ok === false ? `Não enviou: ${r.reason}` : k === 'clear' ? 'Testes apagados.' : k === 'test' ? 'Testes enviados para amanhã. Sincronize o relógio.' : 'Enviado.';
+      msg.textContent = r.ok === false ? `Não enviou: ${r.reason}` : k === 'clear' ? 'Testes apagados.' : k === 'test' ? (r.lthr?.corrida && r.lthr?.bike ? `Testes enviados para amanhã (FC de limiar: corrida ${r.lthr.corrida}, bike ${r.lthr.bike}). Sincronize o relógio.` : 'Testes enviados, mas o Intervals.icu não informou a FC de limiar: os alvos em bpm vão por zona.') : 'Enviado.';
       if (k === 'sync') setTimeout(renderWatch, 800);
     } catch (e) { msg.textContent = `Não enviou: ${e.message}`; }
     b.disabled = false;
