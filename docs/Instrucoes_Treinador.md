@@ -147,3 +147,4 @@ Detalhes e exemplos em `docs/Formato_Plano.md`, no repositório.
 4. **Notas da semana até 300 letras**; revisões em `mudancas`.
 5. **Condição vira `planoB`**, não texto na nota.
 6. A nota da sessão não cita dia da semana.
+7. **Bike no rolo:** escreva a faixa do rolo como alvo, sem a zona: `40' FC 120–135`. Com `Z2 (rolo FC 120–135)` o relógio usa a Z2 da rua (131–147) e apita.
