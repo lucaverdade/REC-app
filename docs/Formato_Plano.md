@@ -36,7 +36,7 @@ Fazer commit na branch `main` publica sozinho (Cloudflare) em 1–2 minutos. O a
 - **Como escrever a sessão (01/12, pedido do Luca): técnico, sem frase óbvia.**
   - `blocos`: a estrutura, um bloco por item (lista) ou separados por ` · `. Ex.: `["15' Z2", "3×8' Z4 r2' Z1", "10' Z1"]`, `["400 m solto", "8×50 m forte r20\"", "200 m solto"]`, `["30' Z1 caminhada"]`. O app mostra como lista numerada em "Detalhes". É o mesmo campo que depois vai para o relógio (Intervals.icu).
   - **Vai para o relógio** (bike e corrida, via Intervals.icu). Regras de 24/12:
-    - **O que está fora dos parênteses é o alvo do relógio; o que está dentro é só orientação.** Escreva `30' FC ≤145 (~6:00–6:30/km)` para guiar por FC e `5×1 km a 4:30–4:35 (FC ≤165) r60"` para guiar por pace. Teto de FC até 150 vence sempre.
+    - **O que está fora dos parênteses é o alvo do relógio; o que está dentro é só orientação.** Escreva `30' FC ≤145 (~6:00–6:30/km)` para guiar por FC e `5×1 km a 4:30–4:35 (FC ≤165) r60"` para guiar por pace. Teto de FC até 150 vence sempre. FC e zona fora dos parênteses no mesmo bloco: vale a FC.
     - Alvos aceitos: zona (`Z2`, `Z1–Z2`), FC (`FC ≤145`, `FC 152–160`), pace de corrida (`4:30–4:35`, com ou sem `/km`).
     - Duração ou distância primeiro: `15' Z2`, `1h30 Z2`, `1'30" Z4`, `1 km a 4:30`, `400 m a 4:00`.
     - Repetição: `3×8' Z4 r2' Z1`, `4×2 km a 4:40 r90" trote`, `4×15" strides r60" andando`. Pausa sem alvo escrito não apita no relógio.

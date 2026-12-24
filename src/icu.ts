@@ -36,6 +36,9 @@ function readTarget(txt: string, sp: Sp, lthr?: Lthr): Omit<Step, 's' | 'm' | 'l
   const cap = txt.match(/(?:FC|HR|bpm)?\s*(?:≤|<=|<|até)\s*(\d{2,3})(?!\d|:)/i), rng = txt.match(/(?:FC\s*~?\s*)(\d{2,3})\s*-\s*(\d{2,3})/i) ?? txt.match(/(\d{2,3})\s*-\s*(\d{2,3})\s*bpm/i);
   const z = txt.match(/Z(\d)(?:\s*-\s*Z?(\d))?/i);
   const p = sp === 'corrida' ? txt.match(/(?<![\d:])([2-9]:[0-5]\d)(?:\s*-\s*([2-9]:[0-5]\d))?(?![\d:'"])/) : null;
+  // FC escrita junto da zona vence a zona ("Z2: FC 120–135 no rolo": a Z2 do relógio é a da rua)
+  if (z && rng && +rng[1] >= 90) return { ...bpmTarget(sp, +rng[1], +rng[2], lthr), kind: 'hr' };
+  if (z && cap && +cap[1] >= 90) return { ...bpmTarget(sp, null, +cap[1], lthr), kind: 'hr' };
   if (z) return { t: `Z${z[1]}${z[2] ? `-Z${z[2]}` : ''} HR`, kind: 'hr' };
   if (cap && +cap[1] >= 90 && +cap[1] <= 150) { const b = bpmTarget(sp, null, +cap[1], lthr); return { ...b, kind: 'hr' }; }
   if (p) return { t: `${p[1]}${p[2] ? `-${p[2]}` : ''}/km Pace`, kind: 'pace' };

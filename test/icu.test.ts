@@ -21,6 +21,7 @@ eq("4×8' FC 152–160 r2'", ['4x', '- 8m Z3-Z4 HR', '- Pausa 2m Z1-Z5 HR intens
 eq("8×400 m a 4:00/km r200 m trote", ['8x', '- 400mtr 4:00/km Pace', '- Pausa 200mtr Z1 HR intensity=recovery']);
 eq("30' o mais forte e uniforme possível", ['- Forte 30m Z1-Z5 HR'], 'bike', 'Z4');
 eq("30–40' esteira a 10–12%, 4,5–5,5 km/h, FC 125–140", ['- 35m 72-81% LTHR']);
+eq("40' Z2: FC 120–135 no rolo (130–145 na rua)", ['- 40m 73-82% LTHR'], 'bike'); eq("40' Z1: FC <125 no rolo", ['- 40m 50-76% LTHR'], 'bike'); eq("15–20' FC ≤145", ['- 18m 50-84% LTHR']);
 const base: IcuSession = { date: '2026-12-08', idx: 1, sport: 'corrida', titulo: "Limiar 3×8'", minutos: 55, zona: 'Z4', blocos: ["15' Z2", "3×8' Z4 r2' Z1", "10' Z1"], detalhe: null };
 const s = sessionToIcu(base); ok(s.type === 'Run' && s.external_id === 'rec-2026-12-08-1' && s.description.startsWith('- 15m Z2 HR\n\n3x\n- 8m Z4 HR'), JSON.stringify(s.description));
 ok(/recovery\n\n- 10m/.test(s.description), 'linha vazia depois da repetição');
