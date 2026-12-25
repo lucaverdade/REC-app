@@ -149,3 +149,18 @@ Detalhes e exemplos em `docs/Formato_Plano.md`, no repositório.
 6. A nota da sessão não cita dia da semana.
 7. **Bike no rolo:** a FC escrita vence a zona. `40' Z2: FC 120–135 no rolo (130–145 na rua)` vai para o relógio como 120–135. A faixa da rua fica dentro dos parênteses.
 8. **Confirmado no relógio em 24/12:** alvo por FC (`FC ≤145`), alvo por pace e tiros por distância (`5×1 km a 4:30–4:35`), strides e pausas sem alvo. Pode usar os três formatos.
+
+## Lições de agosto–setembro aplicadas à base (25/12; estudo em `docs/Estudo_Agosto_Setembro_2026.md`)
+- **Leve de verdade:** meta de ≥70% do tempo semanal (sem academia) com FC média < 130. Bike de volume abaixo de 130 na rua (≤120 no rolo); no máximo 1 sessão Z2 de bike (130–145 rua) por semana na base, mais o dia de endurance. Corrida fácil ≤145 (em agosto a média foi 138).
+- **Fortes:** no máximo 3–4 por semana contando Hyrox, boxe intervalado, circuitos e testes.
+- **Frequência:** 10+ sessões curtas por semana, duplas à vontade; dia zerado é permitido (festas e viagens), mas não 2 seguidos sem motivo.
+- **Sinais de que está funcionando (olhar na revisão de 3 dias):**
+  1. HRV média de 7 noites subindo para ≥105 até ~24/01 (hoje ~97).
+  2. FC de repouso média de 7 dias ≤38.
+  3. Sono: média semanal ≥7h e no máximo 1 noite < 6h por semana.
+  - Bônus de desempenho: velocidade da bike na mesma FC (teste de deriva 03/01 contra o fim de janeiro) e pace a FC 145 quando a corrida voltar.
+- **Se piorar:** um sinal sozinho (ex.: noite curta) não muda o plano. HRV de 7 noites < 95 **e** FC de repouso ≥41 por 3 manhãs sem motivo claro → repetir a semana (sem subir volume) e cortar para 2 sessões fortes. Mais de 2 noites < 6h na semana → sem aumento de volume naquela semana. Sintomas → só leve.
+- **Volta depois de festa ou viagem (para não repetir outubro):**
+  - 1 noite fora: dia seguinte leve ou livre; volta ao plano após uma noite normal (FC de repouso ≤ base +2).
+  - 2–5 dias de festa/viagem/sem treino: **semana de retorno** — dias 1–3 só leve (FC < 130, sem Hyrox e sem intervalado) com ~60–70% do volume; dias 4–7 a 80–90%; intensidade (Hyrox incluído) só depois de 2 manhãs com FC de repouso na base e HRV de 7 noites na faixa normal. Na semana seguinte, plano normal.
+- **Nutrição:** mantém ganho leve de 04/01 a 07/03 (`docs/Regras_Nutricao.md`). Agosto teve déficit, mas parte da FC de repouso baixa pode ter sido economia de energia; com a corrida subindo e o histórico de osso, déficit agora não.

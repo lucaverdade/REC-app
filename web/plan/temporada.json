@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-21",
+  "atualizado": "2026-12-25",
   "fases": [
     {
       "tipo": "recuperacao",
@@ -12,7 +12,7 @@
       "tipo": "base",
       "nome": "Base de corrida",
       "semanas": 12,
-      "objetivo": "Corrida de ~12 para 40 km por semana (+3–4 km/semana, semana leve a cada 3), de 3 para 5–6 corridas; strides a partir de 28/12, hill sprints a partir de 18/01; 1º sub-limiar de corrida em 01/02 no estilo norueguês (C-T8 5×1 km a 4:30–4:35, FC ≤165 → 7×1 km). Bike de 4 para 5 h (2 Z2 + dia de endurance), com sub-limiar de bike B-T3 1×/semana a partir de 18/01 (4×8' → 5×10' a FC 152–160). Natação 3×; academia 4 cards; Hyrox 1×, 2× a partir de 11/01. Testes: deriva do LT1 (corrida e bike) em 02–03/01, 30 min de bike em 08/01, 30 min de corrida na última semana. Total de esporte 9 → ~13 h (Z1–Z2 é o que cresce)."
+      "objetivo": "Lições de agosto (estudo de 25/12): ≥70% do tempo com FC média < 130, bike leve abaixo de 130 na rua (120 no rolo) e só 1 Z2 por semana, no máximo 3–4 sessões fortes contando Hyrox, 10+ sessões curtas por semana. Corrida de ~12 para 40 km por semana (+3–4 km/semana, semana leve a cada 3), de 3 para 5–6 corridas; strides a partir de 28/12, hill sprints a partir de 18/01; 1º sub-limiar de corrida em 01/02 no estilo norueguês (C-T8 5×1 km a 4:30–4:35, FC ≤165 → 7×1 km). Bike de 4 para 5 h (2 Z2 + dia de endurance), com sub-limiar de bike B-T3 1×/semana a partir de 18/01 (4×8' → 5×10' a FC 152–160). Natação 3×; academia 4 cards; Hyrox 1×, 2× a partir de 11/01. Testes: deriva do LT1 (corrida e bike) em 02–03/01, 30 min de bike em 08/01, 30 min de corrida na última semana. Total de esporte 9 → ~13 h (Z1–Z2 é o que cresce)."
     },
     {
       "tipo": "base",

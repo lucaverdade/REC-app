@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-28",
   "fase": "Base, semana 3 de 12 (joelho: corrida por teste; bike e natação seguram o volume)",
-  "notas": "Semana ajustada em 24/12: dor lateral no joelho desde 18–20/12 → corrida só por teste (terça 20'; T2 de domingo só se terça for limpa); strides e teste de deriva da corrida saem (voltam quando o joelho liberar, provavelmente 10/01). Réveillon: 01/01 e 02/01 livres. Hyrox com remo/ski no lugar das corridas. Teste de deriva da bike no domingo 03/01 e teste de 30' da bike em 08/01 continuam. Natação 3× (seg, qua, qui); academia em ter e dom, nunca em dia de natação. Em sessões intervaladas: anotar a queda da FC no 1º minuto da pausa e repetir o 1º ritmo no fim. Zonas: bike Z2 130–145 na rua, 120–135 no rolo.",
+  "notas": "Base leve: 70% do tempo com FC < 130, como em agosto; só Hyrox e o teste de domingo são fortes. Corrida só por teste (joelho). 01 e 02/01 livres. Teste de deriva da bike no domingo.",
   "dias": {
     "2026-12-28": [
       {
@@ -20,16 +20,24 @@
       },
       {
         "modalidade": "bike",
-        "titulo": "Bike Z2",
+        "titulo": "Bike leve",
         "minutos": 60,
-        "zona": "Z2",
+        "zona": "Z1–Z2",
         "blocos": [
-          "10' Z1",
-          "40' Z2: FC 120–135 no rolo (130–145 na rua)",
-          "10' Z1"
+          "60' FC ≤120 no rolo (≤130 na rua)"
         ],
         "chave": false,
-        "nota": "Antes: conferir altura do selim e taquinha. Se o joelho doer pedalando, para."
+        "nota": "Leve de verdade, como em agosto. Conferir selim e taquinha antes.",
+        "planoB": {
+          "se": "o joelho doer pedalando",
+          "modalidade": "corrida",
+          "titulo": "Caminhada inclinada",
+          "minutos": 40,
+          "zona": "Z1–Z2",
+          "blocos": [
+            "40' esteira a 8–10%, FC ≤125"
+          ]
+        }
       },
       {
         "modalidade": "academia",
@@ -55,7 +63,17 @@
           "20' esteira a 1%, FC ≤145"
         ],
         "chave": false,
-        "nota": "Só corre se andar, descer escada e 10 agachamentos numa perna forem sem dor; para se a lateral do joelho doer ≥3/10."
+        "nota": "Antes: andar, descer escada e 10 agachamentos numa perna sem dor.",
+        "planoB": {
+          "se": "o joelho doer 3/10 ou mais",
+          "modalidade": "bike",
+          "titulo": "Bike leve",
+          "minutos": 40,
+          "zona": "Z1–Z2",
+          "blocos": [
+            "40' FC ≤120 no rolo (≤130 na rua)"
+          ]
+        }
       },
       {
         "modalidade": "academia",
@@ -121,11 +139,12 @@
         "minutos": 75,
         "zona": "Z2",
         "blocos": [
-          "10' Z1",
+          "10' FC ≤120 no rolo (≤130 na rua)",
           "55' Z2: FC 120–135 no rolo (130–145 na rua)",
-          "10' Z1"
+          "10' FC ≤120 no rolo (≤130 na rua)"
         ],
-        "chave": true
+        "chave": true,
+        "nota": "A única Z2 da semana; o resto da bike fica abaixo de 130 na rua."
       },
       {
         "modalidade": "natacao",
@@ -153,18 +172,38 @@
         ],
         "chave": true,
         "nota": "Teste de deriva do LT1 na bike, rota plana e conhecida; 60–70 g/h de carbo.",
-        "esforco": 100
+        "esforco": 100,
+        "planoB": {
+          "se": "dormiu menos de 6h30 ou a FC de repouso passou de 42",
+          "modalidade": "bike",
+          "titulo": "Bike leve",
+          "minutos": 60,
+          "zona": "Z1–Z2",
+          "blocos": [
+            "60' FC ≤120 no rolo (≤130 na rua)"
+          ]
+        }
       },
       {
         "modalidade": "corrida",
-        "titulo": "T2 fácil (se o joelho deixar)",
+        "titulo": "T2 fácil",
         "minutos": 20,
         "zona": "Z1–Z2",
         "blocos": [
           "15–20' FC ≤145"
         ],
         "chave": false,
-        "nota": "Só se a corrida-teste de terça foi sem dor; senão, sai."
+        "nota": "Só depois de uma corrida-teste sem dor.",
+        "planoB": {
+          "se": "a corrida-teste doeu",
+          "modalidade": "bike",
+          "titulo": "Bike solta",
+          "minutos": 20,
+          "zona": "Z1",
+          "blocos": [
+            "20' FC ≤120 no rolo"
+          ]
+        }
       },
       {
         "modalidade": "academia",
@@ -183,5 +222,15 @@
         "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
       }
     ]
-  }
+  },
+  "mudancas": [
+    {
+      "data": "2026-12-25",
+      "texto": "Estudo de agosto: bike leve abaixo de 130 (rua) na maior parte; uma Z2 só; plano B no teste do joelho, na bike de segunda e no domingo (noite ruim ou FC alta: bike leve)."
+    },
+    {
+      "data": "2026-12-24",
+      "texto": "Joelho: corrida só por teste, strides e teste de deriva da corrida saem; Réveillon: 01 e 02/01 livres; Hyrox com remo/ski no lugar das corridas."
+    }
+  ]
 }
