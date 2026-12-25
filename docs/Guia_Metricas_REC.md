@@ -148,7 +148,7 @@ O Luca não sabia ler o Strain do dia: a escala era aberta (dia típico ~33, lon
 Calibrado no histórico (dez/25–nov/26, 227 dias com treino): mediana 33 → 8,4; p75 51 → 11; p90 71 → 14; p99 137 → 18,5; longão de 3 h (~120) → 17; 70.3 (~530) → 21. Faixas: até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo (top ~10% dos dias a partir de 14).
 Onde aparece: anel e tile do Hoje, detalhe do Strain (meta também em 0–21), cada treino, sessões planejadas (previsto), cartão de compartilhar, widget, frase do dia e relatório do treinador (com a carga entre parênteses). Semana, mês, temporada e progresso mostram **carga**.
 
-**Strain do dia (01/12, pedido do Luca):** além dos treinos, soma o movimento fora deles (kcal ativas da Garmin − kcal ativas dos treinos, × 0,025 de carga por kcal: 500 kcal de rotina ≈ Strain 3,7) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão crua)/50), entre 0,8 e 1,5 (na tela: 44 → ×1,25; 66 → ×1; 85 ou mais → ×0,8). A meta do dia é mostrada na mesma régua (meta + movimento típico de 14 dias, × o mesmo fator). O Strain de cada treino e a carga (Fitness/Fadiga, semana) continuam só com o treino.
+**Strain do dia (01/12, pedido do Luca):** além dos treinos, soma o movimento fora deles (kcal ativas da Garmin − kcal ativas dos treinos, × 0,025 de carga por kcal: 500 kcal de rotina ≈ Strain 3,7) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão crua)/50), entre 0,8 e 1,5 (na tela: 44 → ×1,25; 66 → ×1; 82 ou mais → ×0,8). A meta do dia é mostrada na mesma régua (meta + movimento típico de 14 dias, × o mesmo fator). O Strain de cada treino e a carga (Fitness/Fadiga, semana) continuam só com o treino.
 
 ## 8k. Leitura do corpo v2 (01/12) — `src/bodyread.ts`
 Três partes, só com dados (sem rótulo como "prova"):
