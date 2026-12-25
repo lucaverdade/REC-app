@@ -9,6 +9,8 @@
 //    O que sobra é dividido pelos dias que faltam (com folga de 1,8× para dias fortes) e limita a meta.
 // O plano do treinador não muda a meta; o app só compara (sessão acima ou abaixo da meta).
 
+import { toRaw } from './scale.ts';
+
 export interface TargetIn {
   fitness: number | null;
   fatigueNow: number | null; fatigue3dAgo: number | null;
@@ -32,8 +34,10 @@ export function strainTargetV2(i: TargetIn) {
   const factors: Factor[] = [];
   const add = (k: string, label: string, f: number) => { if (Math.abs(f - 1) > 0.001) factors.push({ k, label, f }); };
 
-  const recF = i.recToday <= 33 ? 0.5 : i.recToday <= 66 ? 1.0 : 1.4;
-  add('rec', i.recToday <= 33 ? 'Prontidão baixa hoje' : i.recToday <= 66 ? 'Prontidão média hoje' : 'Prontidão alta hoje', recF);
+  // 25/12: a escala do REC mudou, a meta não. Os cortes 33/66 valem no valor antigo (na tela: cerca de 52 e 79).
+  const rr = Math.round(toRaw(i.recToday));
+  const recF = rr <= 33 ? 0.5 : rr <= 66 ? 1.0 : 1.4;
+  add('rec', rr <= 33 ? 'Prontidão abaixo do seu normal' : rr <= 66 ? '' : 'Prontidão bem acima do seu normal', recF);
   if (i.verdictLevel && VERDICT_F[i.verdictLevel] != null)
     add('rec7', { bom: 'Recuperação da semana boa', normal: '', atencao: 'Recuperação da semana um pouco abaixo', abaixo: 'Recuperação da semana abaixo', ruim: 'Semana sem recuperar' }[i.verdictLevel] ?? '', VERDICT_F[i.verdictLevel]);
   if (i.zoneKey === 'risco') add('forma', 'Forma: muito cansado', 0.75);

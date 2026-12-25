@@ -100,7 +100,7 @@ export const isSignal = (id) => id in SIG || id === 'pront';
 
 export async function renderSignal(screen, api, id) {
   document.documentElement.style.setProperty('--rec', 'var(--mute)');
-  const S = SIG[id] ?? { name: 'Prontidão e REC', color: '#b3a7e6', how: 'Prontidão é a nota do dia: junta o REC da manhã, o sono, a carga recente e os cochilos. Ela nunca passa do REC. A linha clara é o REC, que olha só para os sinais da noite.' };
+  const S = SIG[id] ?? { name: 'Prontidão e REC', color: '#b3a7e6', how: 'Prontidão é a nota do dia: junta o REC da manhã, o sono, a carga recente e os cochilos. Ela nunca passa do REC. A linha clara é o REC, que olha só para os sinais da noite. Uma noite no seu normal dá perto de 66. O histórico inteiro está na escala de 25/12.' };
   screen.innerHTML = `<header class="top"><a class="back-link" href="#tendencias">‹ Corpo</a></header>
     <h1 class="td-title">${S.name}</h1>
     <div class="seg" role="tablist">${PER.map(([d, l]) => `<button role="tab" data-p="${d}" aria-selected="${d === per}">${l}</button>`).join('')}</div>

@@ -94,3 +94,10 @@ Regras em `src/verdict.ts`, sem IA. Usa os z do REC (cada sinal contra o normal 
 - Hoje: FC de repouso, HRV e respiração logo abaixo do anel.
 - **Confirmado no relógio do Luca (24/12, fotos):** corrida até 145 bpm (chega 86–145), 5×1 km a 4:30–4:35/km, strides e pausas como "Sem objetivo", repetições e recuperação. O alvo por pace, que em 02/12 chegava só como texto, agora funciona. Teste C (bike) também: 4×8' chega 151–160 bpm (1 bpm de arredondamento), aquecimento e pausa em Z1 104–130.
 - Para outro dia (decisão do Luca): carga dos exercícios da academia.
+
+## Escala do REC e da Prontidão (25/12)
+- Pedido do Luca: os valores pareciam sempre baixos (máximo perto de 60, fácil chegar a 0). Conferido contra as notas "como me sinto": ordem boa, altura errada. Só a conversão para 0–100 mudou (`src/scale.ts`); detalhes no guia de métricas, seção 3.
+- `rec_daily.rec` = escala da tela; `rec_daily.raw` = conta antiga. Na primeira abertura depois do deploy o servidor converte as linhas sem `raw`; pode repetir sem risco.
+- Comparado antes × depois com o mesmo banco (368 dias): conversão exata, Strain do dia idêntico, meta idêntica, Prontidão nunca acima do REC.
+- Próxima revisão: fevereiro/2027, com mais notas.
+- Relatórios antigos em `relatorio/` ficaram como foram publicados (escala antiga).

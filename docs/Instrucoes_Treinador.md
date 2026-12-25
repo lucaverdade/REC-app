@@ -22,7 +22,7 @@ Quando o Luca mandar "Revisão de 3 dias" (o app lembra a cada 3 dias), ou quand
 
 ## Como ler o relatório
 - **Prontidão (0–100):** quão pronto ele acordou. Vem do REC (55%), da carga de 7 dias contra a média de 4 semanas (20%), do treino de ontem (10%) e do sono acumulado (15%).
-- **REC (0–100):** HRV, FC de repouso, sono, respiração e estresse de ontem, contra as bases dele. Faixas: 0–33 baixo, 34–66 médio, 67–100 alto. Carga de treino não entra no REC.
+- **REC (0–100):** HRV, FC de repouso, sono, respiração e estresse de ontem, contra as bases dele. Faixas: 0–33 baixo, 34–66 médio, 67–100 alto. Carga de treino não entra no REC. **Escala nova desde 25/12/2026:** os sinais e os pesos são os mesmos, só os números subiram. Uma noite normal do Luca dá cerca de 66 (antes 50). Equivalência: 20 → 39, 33 → 52, 50 → 66, 67 → 80. Um REC de 70 hoje não quer dizer que ele melhorou desde a semana passada: para comparar, use as tabelas do `ultimo.md`, que já vêm todas na escala nova, e não os relatórios de antes de 25/12. Se você decide sessão-chave por um número de Prontidão, converta o corte antigo.
 - **HRV da noite e média de 7 noites contra a base:** a tendência de 7 noites vale mais que uma noite isolada.
 - **Leitura do corpo:** o estado (recuperado, normal, cansaço de treino, carga acumulada, noite ruim, estresse fora do treino, possível doença) com o motivo provável e quanto costuma durar. Use como ponto de partida, não como ordem.
 - **Carga:** régua do Relative Effort do Strava. Soma por dia e por semana e alimenta Fitness (42 dias), Fadiga (7 dias) e Forma.

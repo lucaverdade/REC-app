@@ -7,9 +7,10 @@
 //   - treino de ontem: Strain de ontem contra os seus dias de treino dos últimos 120 dias;
 //   - sono acumulado: dívida de sono de 14 dias (já é relativa à sua necessidade).
 // Cada parte vira um z (positivo = ajuda, negativo = pesa), média ponderada, 100 × Φ(z) — mesma conta do REC.
-// Tetos: Prontidão ≤ REC (08/12; antes REC + 15); ontem muito acima do seu treino típico (z ≥ 2) limita a Prontidão a 60 (como o "tempo de recuperação" da Garmin).
+// Tetos: Prontidão ≤ REC (08/12; antes REC + 15); ontem muito acima do seu treino típico (z ≥ 2) limita a Prontidão a 74 (60 antes da escala de 25/12) (como o "tempo de recuperação" da Garmin).
 // Tudo usa dados até ONTEM (o treino de hoje só conta amanhã), então o número não muda ao longo do dia.
 import { phi } from './rec.ts';
+import { toShow, toRaw } from './scale.ts';
 
 export const READY_DEFAULT = { corpo: 0.55, carga: 0.2, ontem: 0.1, sono: 0.15 } as const;
 export type ReadyWeights = Record<keyof typeof READY_DEFAULT, number>;
@@ -20,6 +21,7 @@ const CLAMP = 2.5;
 // a média ponderada de partes pouco correlacionadas encolhe a escala; K devolve a dispersão do REC (backtest de 12 meses)
 export const SPREAD = 1.3;
 const CAP_Z = 2;
+const CAP = toShow(60); // 60 na conta antiga ≈ 74 na tela
 const clamp = (z: number) => Math.max(-CLAMP, Math.min(CLAMP, z));
 
 /** Inverso de Φ por bisseção (precisão de 1e-6, suficiente para 0–100 com uma casa). */
@@ -38,7 +40,7 @@ export interface Readiness { score: number | null; parts: ReadyPart[]; cap: stri
 export interface ReadyFlags { sick?: 'marcado' | 'dados' | null }
 
 /**
- * @param rec REC de hoje (0–100) ou null
+ * @param rec REC de hoje como aparece no app (escala de 25/12, 0–100) ou null
  * @param loads Strain diário contínuo até ONTEM (o último item é ontem), de preferência 220+ dias
  * @param debtH dívida de sono de 14 dias, em horas
  */
@@ -49,7 +51,7 @@ export function readiness(rec: number | null, loads: number[], debtH: number | n
   const dir = (z: number | null) => (z == null ? null : z > 0.25 ? 'up' : z < -0.25 ? 'down' : 'flat');
 
   // corpo
-  const zBody = rec == null ? null : phiInv(rec / 100);
+  const zBody = rec == null ? null : phiInv(toRaw(rec) / 100); // z do corpo, sem o deslocamento da escala (25/12)
   parts.push({ key: 'corpo', label: 'Corpo (REC)', z: zBody, dir: dir(zBody), detail: rec == null ? 'sem REC hoje' : `REC ${Math.round(rec)}` });
 
   // carga de 7 dias × sua média de 4 semanas, contra o seu histórico dessa razão
@@ -106,12 +108,13 @@ export function scoreFromParts(parts: { key: keyof typeof READY_DEFAULT; z: numb
   let sw = 0, sz = 0;
   for (const p of parts) if (p.z != null) { sw += W[p.key]; sz += W[p.key] * p.z; }
   if (!sw) return { score: null, cap: null };
-  let score = 100 * phi((sz / sw) * K);
+  let score = toShow(100 * phi((sz / sw) * K));
   let cap: string | null = null;
   const zY = parts.find((p) => p.key === 'ontem')?.z ?? null;
-  if (zY != null && zY <= -CAP_Z && score > 60) { score = 60; cap = 'Ontem foi bem acima do seu treino típico: a Prontidão fica no máximo em 60.'; }
+  if (zY != null && zY <= -CAP_Z && score > CAP) { score = CAP; cap = `Ontem foi bem acima do seu treino típico: a Prontidão fica no máximo em ${Math.round(CAP)}.`; }
   // 08/12: o corpo manda — a Prontidão nunca passa do REC; carga, treino de ontem e dívida de sono só puxam para baixo.
   // Backtest out/25–nov/26: o bônus de semana leve piorava a previsão do REC do dia seguinte (0,35 × 0,41 do REC sozinho).
   if (rec != null && score > rec) score = rec;
-  return { score: Math.round(score * 10) / 10, cap };
+  score = Math.round(score * 10) / 10;
+  return { score: rec != null && score > rec ? rec : score, cap }; // o arredondamento não pode passar do REC (75,46 → 75,5 → 76)
 }

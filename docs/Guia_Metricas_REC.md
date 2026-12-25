@@ -22,7 +22,12 @@ Sinais de alerta clássicos: HRV baixo **junto com** FC alta; respiração e FC 
 (`src/rec.ts`, idêntico a `reference/rec_reference.py`)
 - Cada sinal vira um **z** (quantos desvios acima/abaixo da base; positivo = melhor), limitado a ±3.
 - Pesos: **HRV 2 · sono 1,5 · FC 1 · respiração 0,7 · estresse 0,5**.
-- REC = 100 × Φ(média ponderada dos z). z = 0 → 50; +1 → ~84; −1 → ~16.
+- Valor cru = 100 × Φ(média ponderada dos z), idêntico à referência em Python (coluna `raw`).
+- **Escala do app desde 25/12** (`src/scale.ts`, coluna `rec`): REC = 100 × Φ(0,4 + k·z), com k = 1 acima do normal e 0,8 abaixo. z = 0 → 66; +1 → ~92; −1 → ~34. Cru → tela: 3 → 13, 20 → 39, 33 → 52, 50 → 66, 59 → 73, 67 → 80, 90 → 95.
+  - Motivo: em 33 notas "como me sinto" (18/11–24/12) a ordem dos dias estava boa (Spearman 0,66), mas os 13 dias com nota 7–8 tinham REC médio 53 (1 verde) e os 7 dias com REC ≤ 12 tinham nota média 5,1. Na escala nova: 68 e 7 verdes; nenhum dia com nota ≤ 5 ficou verde.
+  - Últimos 12 meses: média 49 → 64; verdes 27% → 48%; vermelhos 27% → 11%. Setembro 71 → 82.
+  - O histórico inteiro foi convertido uma vez. A Prontidão usa a mesma conversão. **Não mudam:** peso do estado no Strain do dia, meta de Strain (usam o valor cru, `toRaw`), alerta de doença, leitura do corpo e resposta de 7 dias (usam os z).
+  - A base continua em 120 dias: 60, 90, 180 e 365 acompanham as notas do mesmo jeito (0,64 a 0,68). Rever em fevereiro com mais notas.
 - Zonas por cor: vermelho 0–33, amarelo 34–66, verde 67–100. Sem HRV ou sem sono → traço.
 - **Carga de treino não entra no REC** (nos dados do Luca, sono e rotina mexem mais no HRV que o treino da véspera).
 - Modo sombra nas primeiras 6–8 semanas: os portões do plano (HRV ≥ 100, FC ≤ 41) continuam valendo.
@@ -98,7 +103,7 @@ Faixas de Joe Friel, adaptadas em % pelo intervals.icu. **Ganho real**: o Fitnes
 - Direção do REC: dias seguidos subindo ou caindo (diferença mínima de 2 pontos).
 - **Meta de Strain do dia v2** (`src/target.ts`, 03/11): olha dia, semana e tendência.
   - Base = Fitness de ontem (seu Strain médio diário, 42 dias).
-  - × REC de hoje (verde 1,4 · amarelo 1,0 · vermelho 0,5) × recuperação dos últimos 7 dias (bem 1,1 · normal 1,0 · um pouco abaixo 0,9 · abaixo 0,8 · não recuperando 0,65).
+  - × Prontidão de hoje no valor cru (acima de 66: 1,4 · 34–66: 1,0 · até 33: 0,5; na tela os cortes são cerca de 79 e 52) × recuperação dos últimos 7 dias (bem 1,1 · normal 1,0 · um pouco abaixo 0,9 · abaixo 0,8 · não recuperando 0,65).
   - × carga recente: muito cansado 0,75 / descansado 1,15; Fadiga +15% em 3 dias 0,9; razão aguda/crônica > 1,3 → 0,85, < 0,8 → 1,1; ontem ≥ 1,8 × Fitness → 0,85.
   - Limite da semana: teto = 1,3 × média das 3 semanas anteriores; o que sobra (teto − feito de seg. até ontem) ÷ dias restantes × 1,8 limita a meta (mínimo 0,3 × Fitness).
   - O plano do treinador não muda a meta; o app só mostra se a sessão planejada está acima, dentro ou abaixo.
@@ -143,7 +148,7 @@ O Luca não sabia ler o Strain do dia: a escala era aberta (dia típico ~33, lon
 Calibrado no histórico (dez/25–nov/26, 227 dias com treino): mediana 33 → 8,4; p75 51 → 11; p90 71 → 14; p99 137 → 18,5; longão de 3 h (~120) → 17; 70.3 (~530) → 21. Faixas: até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo (top ~10% dos dias a partir de 14).
 Onde aparece: anel e tile do Hoje, detalhe do Strain (meta também em 0–21), cada treino, sessões planejadas (previsto), cartão de compartilhar, widget, frase do dia e relatório do treinador (com a carga entre parênteses). Semana, mês, temporada e progresso mostram **carga**.
 
-**Strain do dia (01/12, pedido do Luca):** além dos treinos, soma o movimento fora deles (kcal ativas da Garmin − kcal ativas dos treinos, × 0,025 de carga por kcal: 500 kcal de rotina ≈ Strain 3,7) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão)/50), entre 0,8 e 1,5 (Prontidão 25 → ×1,25; 90 → ×0,8). A meta do dia é mostrada na mesma régua (meta + movimento típico de 14 dias, × o mesmo fator). O Strain de cada treino e a carga (Fitness/Fadiga, semana) continuam só com o treino.
+**Strain do dia (01/12, pedido do Luca):** além dos treinos, soma o movimento fora deles (kcal ativas da Garmin − kcal ativas dos treinos, × 0,025 de carga por kcal: 500 kcal de rotina ≈ Strain 3,7) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão crua)/50), entre 0,8 e 1,5 (na tela: 44 → ×1,25; 66 → ×1; 85 ou mais → ×0,8). A meta do dia é mostrada na mesma régua (meta + movimento típico de 14 dias, × o mesmo fator). O Strain de cada treino e a carga (Fitness/Fadiga, semana) continuam só com o treino.
 
 ## 8k. Leitura do corpo v2 (01/12) — `src/bodyread.ts`
 Três partes, só com dados (sem rótulo como "prova"):
@@ -177,9 +182,9 @@ O Luca comparou com o Relative Effort do Strava: no Strain v1/v2 (minutos × zon
 | Treino de ontem | 10% | Strain de ontem contra os seus dias de treino dos últimos 120 dias; descanso = +0,5 |
 | Sono acumulado | 15% | dívida de 14 dias contra a sua dívida típica dos últimos 120 dias |
 
-Prontidão = 100 × Φ(1,3 × z médio ponderado). O 1,3 devolve a dispersão do REC (média de partes pouco correlacionadas encolhe a escala). Tetos (08/12): **nunca acima do REC** — carga, treino de ontem e dívida de sono só puxam para baixo (backtest out/25–nov/26: o bônus de semana leve piorava a previsão do REC do dia seguinte; carga, ontem e sono não acrescentavam nada ao REC; depois de treino forte, sono e FC de repouso não pioraram e o HRV subiu em 2–3 dias). Ontem ≥ 2 DP acima do seu treino típico → no máximo 60. Doença: sem trava própria desde 11/12 (pedido do Luca: ver o corpo evoluindo); a Prontidão segue o REC, e a meta de Strain some enquanto estiver doente. Sem REC → traço.
+Prontidão = 100 × Φ(1,3 × z médio ponderado), depois convertida para a escala de 25/12 (`src/scale.ts`). O 1,3 devolve a dispersão do REC (média de partes pouco correlacionadas encolhe a escala). Tetos (08/12): **nunca acima do REC** — carga, treino de ontem e dívida de sono só puxam para baixo (backtest out/25–nov/26: o bônus de semana leve piorava a previsão do REC do dia seguinte; carga, ontem e sono não acrescentavam nada ao REC; depois de treino forte, sono e FC de repouso não pioraram e o HRV subiu em 2–3 dias). Ontem ≥ 2 DP acima do seu treino típico → no máximo 74 (60 antes da escala de 25/12). Doença: sem trava própria desde 11/12 (pedido do Luca: ver o corpo evoluindo); a Prontidão segue o REC, e a meta de Strain some enquanto estiver doente. Sem REC → traço.
 
-Backtest 03/11/2025–03/11/2026 (354 dias): REC média 50, DP 24; Prontidão média 48, DP 22; correlação 0,88. Maiores quedas em relação ao REC: dias depois de treinos de Strain 230–300 (ex.: 12/02 REC 63 → 31).
+Backtest 03/11/2025–03/11/2026 (354 dias, escala antiga): REC média 50, DP 24; Prontidão média 48, DP 22; correlação 0,88. Maiores quedas em relação ao REC: dias depois de treinos de Strain 230–300 (ex.: 12/02 REC 63 → 31).
 Inspiração: Whoop (Recovery separado do Strain), Oura Readiness (atividade de ontem, balanço de 2 semanas, sono de 2 semanas), Garmin Training Readiness (carga aguda, tempo de recuperação, sono de 3 noites). Pesos são ponto de partida; recalibrar depois da prova com "Como me sinto".
 
 ## 8i. Frase do dia (05/11, v3) — `src/headline.ts`

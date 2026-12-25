@@ -19,6 +19,7 @@ import { longTrend } from '../src/longtrend.ts';
 import { dailySummary, recTrend } from '../src/daily.ts';
 import { dayHeadline } from '../src/headline.ts';
 import { strainTargetV2 } from '../src/target.ts';
+import { toShow } from '../src/scale.ts';
 import { fs21, s21, dayLoad, fatigueF, MOVE_K } from '../src/strain21.ts';
 import { analyzeExperiment, type ExpDay } from '../src/experiment.ts';
 import { heatPct, heatAdjPace, dewPoint } from '../src/heat.ts';
@@ -84,13 +85,13 @@ async function recompute(env: Env, upTo: string, keep = 10) {
     r.z.sleep = 0; r.rec = phi(num / wsum) * 100;
   }
   const recs = all.filter((r) => r.date > addDays(upTo, -keep));
-  const cols = ['date', 'rec', ...K.map((k) => 'z_' + k), ...K.map((k) => 'v_' + k), ...K.map((k) => 'b_' + k), 'computed_at'];
+  const cols = ['date', 'rec', 'raw', ...K.map((k) => 'z_' + k), ...K.map((k) => 'v_' + k), ...K.map((k) => 'b_' + k), 'computed_at'];
   const stmt = env.DB.prepare(
     `INSERT OR REPLACE INTO rec_daily (${cols.join(', ')}) VALUES (${cols.map((_, i) => '?' + (i + 1)).join(', ')})`,
   );
   const now = new Date().toISOString();
   if (!recs.length) return 0; // banco vazio: nada a gravar (D1 recusa lote vazio)
-  await env.DB.batch(recs.map((r) => stmt.bind(r.date, r.rec, ...K.map((k) => r.z[k]), ...K.map((k) => r.value[k]), ...K.map((k) => r.base[k]), now)));
+  await env.DB.batch(recs.map((r) => stmt.bind(r.date, r.rec == null ? null : toShow(r.rec), r.rec, ...K.map((k) => r.z[k]), ...K.map((k) => r.value[k]), ...K.map((k) => r.base[k]), now)));
   return recs.length;
 }
 
@@ -119,6 +120,12 @@ async function ensureSchema(env: Env) {
     try { await env.DB.prepare(q).run(); } catch { /* já existe */ }
   }
   try { await env.DB.prepare('ALTER TABLE activities ADD COLUMN trimp REAL').run(); } catch { /* já existe */ }
+  // 25/12: escala nova do REC. `raw` = conta antiga; linha com rec e sem raw ainda está na escala antiga. Pode repetir sem risco:
+  // o UPDATE só pega linha sem raw.
+  try { await env.DB.prepare('ALTER TABLE rec_daily ADD COLUMN raw REAL').run(); } catch { /* já existe */ }
+  const { results: oldRec } = await env.DB.prepare('SELECT date, rec FROM rec_daily WHERE rec IS NOT NULL AND raw IS NULL').all<{ date: string; rec: number }>();
+  for (let i = 0; i < oldRec.length; i += 90) await env.DB.batch(oldRec.slice(i, i + 90).map((r) =>
+    env.DB.prepare('UPDATE rec_daily SET raw = rec, rec = ?2 WHERE date = ?1 AND raw IS NULL').bind(r.date, toShow(r.rec))));
   // nutrição e peso (30/11)
   await env.DB.batch([
     env.DB.prepare('CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, time TEXT, name TEXT, kcal REAL, p REAL, c REAL, g REAL, created_at TEXT)'),
@@ -371,7 +378,7 @@ async function readyOn0(env: Env, date: string, rec?: number | null) {
 
 // --- calibração contínua (04/11): backtest de 12 meses de REC e Prontidão + concordância com "como me sinto" ---
 // Roda sob pedido (/api/backtest) e sozinho uma vez por mês (cron); o resultado de cada mês fica em settings.calib_log.
-type CalibSnap = { month: string; at: string; days: number; rec: { mean: number; sd: number; zones: number[] }; ready: { mean: number; sd: number; zones: number[]; caps: number };
+type CalibSnap = { scale?: number; month: string; at: string; days: number; rec: { mean: number; sd: number; zones: number[] }; ready: { mean: number; sd: number; zones: number[]; caps: number };
   corr: number | null; feel: { n: number; rhoRec: number | null; rhoReady: number | null } };
 async function backtest(env: Env): Promise<CalibSnap> {
   const today = brtToday(), from = addDays(today, -365);
@@ -400,7 +407,7 @@ async function backtest(env: Env): Promise<CalibSnap> {
   const r1x = (v: number) => Math.round(v * 10) / 10, r2 = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100);
   const pear = (a: number[], b: number[]) => { if (a.length < 3) return null; const ma = mean(a), mb = mean(b); let n = 0, da = 0, db = 0; for (let k = 0; k < a.length; k++) { n += (a[k] - ma) * (b[k] - mb); da += (a[k] - ma) ** 2; db += (b[k] - mb) ** 2; } return da && db ? n / Math.sqrt(da * db) : null; };
   return {
-    month: today.slice(0, 7), at: today, days: R.length,
+    scale: 2, month: today.slice(0, 7), at: today, days: R.length,
     rec: { mean: r1x(mean(R)), sd: r1x(sd(R)), zones: zones(R) },
     ready: { mean: r1x(mean(P)), sd: r1x(sd(P)), zones: zones(P), caps },
     corr: r2(pear(R, P)),
@@ -408,7 +415,7 @@ async function backtest(env: Env): Promise<CalibSnap> {
   };
 }
 async function monthlyCalib(env: Env, force = false) {
-  const log = (await getSetting<CalibSnap[]>(env, 'calib_log')) ?? [];
+  const log = ((await getSetting<CalibSnap[]>(env, 'calib_log')) ?? []).filter((x) => x.scale === 2); // conferências de antes de 25/12 estavam na escala antiga
   const month = brtToday().slice(0, 7);
   if (!force && log.some((x) => x.month === month)) return log;
   const snap = await backtest(env);
@@ -1023,7 +1030,7 @@ async function coachReport(env: Env, req: Request) {
     }
   } catch { /* sem dados de nutrição */ }
 
-  L.push('', '---', 'Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). O Strain do DIA soma o movimento fora de treino (0,025 de carga por kcal ativa) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão)/50), entre 0,8 e 1,5; o de cada treino é só o treino. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.');
+  L.push('', '---', 'Prontidão = REC (55%) + carga de 7 dias × média de 4 semanas (20%) + treino de ontem (10%) + dívida de sono (15%), tudo contra o normal do Luca; fixa desde a manhã. REC = HRV, FC de repouso, sono, respiração e estresse do dia anterior contra as bases. **Escala nova desde 25/12:** só a conversão para 0–100 mudou (sinais, pesos e bases iguais) e o histórico deste relatório já está nela; uma noite normal do Luca dá cerca de 66 (antes 50), 50 de antes = 66, 33 = 52, 20 = 39, 67 = 80. Não compare com números de relatórios de antes de 25/12. Carga = minutos × FC média em escala exponencial, na régua do Relative Effort do Strava (carga 50 ≈ Relative Effort 50); soma por dia e por semana e alimenta Fitness (média de 42 dias) e Fadiga (7 dias). Strain (desde 01/12) = a carga numa escala de 0 a 21, como a do Whoop: 21 × (1 − e^(−carga/64,6)). O Strain do DIA soma o movimento fora de treino (0,025 de carga por kcal ativa) e pesa pelo estado da manhã: × (1 + 0,5 × (50 − Prontidão na escala antiga)/50), entre 0,8 e 1,5; o de cada treino é só o treino. Até 9 leve, 10–13 moderado, 14–17 alto, 18–21 máximo; dia típico de treino ≈ 8, longão de 3 h ≈ 17, 70.3 ≈ 21. Strain não soma; para semana use a carga. No plano, o campo `esforco` continua na escala de carga.');
   return L.join('\n') + '\n';
 }
 async function ghPut(env: Env, path: string, text: string, msg: string) {
@@ -1740,7 +1747,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
   // 17/12 (Luca): cochilo do dia soma ao sono no teto da Prontidão (o REC da manhã não muda)
   const napToday = lastNight?.nap_h ?? null;
   const sickToday = !!(await readyFlags(env, date, date)).get(date)?.sick;
-  const recNap = t.rec != null ? recWithNap(t, napToday, sickToday) : null;
+  const recNapRaw = t.rec != null ? recWithNap(t, napToday, sickToday) : null, recNap = recNapRaw == null ? null : toShow(recNapRaw);
   const ready0 = await readyOn(env, date, recNap != null && recNap > (t.rec as number) ? recNap : t.rec);
   const ready = recNap != null && recNap > (t.rec as number) ? { ...ready0, nap: { min: Math.round((napToday as number) * 60), credit: Math.round(Math.min(napToday as number, 1.5) * 60), recNap: Math.round(recNap), rec: Math.round(t.rec as number) } } : ready0;
   // Strain do dia (01/12): treinos + movimento fora deles, pesado pela Prontidão da manhã (sem ela, a de ontem)
@@ -2362,7 +2369,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-24e'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-25a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();
