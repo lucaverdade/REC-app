@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-26
 
-Gerado 06:15 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga esperada por semana 198–283, feita nesta semana 126.
+Gerado 20:00 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga esperada por semana 198–283, feita nesta semana 126.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -24,10 +24,11 @@ Gerado 06:15 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga es
   - Respiração: 14,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 24 (base 26)
 - **Sono:** 7h44 (base 7h30); dívida 14 dias 4h20; regularidade 75/100
-- **Carga:** Fitness 28, Fadiga 20, Forma +18% (Descansado); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 3,7 (carga 8)
+- **Carga:** Fitness 28, Fadiga 20, Forma +18% (Descansado); Strain hoje até agora 0,8 de 21 (carga dos treinos 0, movimento fora de treino 88 kcal); meta do dia Strain 3,7 (carga 8)
 - **Status de treino:** Perdendo forma — Fitness caindo há semanas com carga baixa. (HRV 7 noites: Estável)
 - **Estresse acumulado 31 dias:** Alto
-- **Dor (7 dias):** 20/12 estranha (corrida), forte; 21/12 estranha (corrida), forte; 22/12 muscular, leve; 23/12 estranha (corrida), leve; 24/12 estranha, leve; 25/12 estranha, leve. Dor estranha marcada em 5 dias.
+- **Como me sinto hoje:** 6/10
+- **Dor (7 dias):** 20/12 estranha (corrida), forte; 21/12 estranha (corrida), forte; 22/12 muscular, leve; 23/12 estranha (corrida), leve; 24/12 estranha, leve; 25/12 estranha, leve; 26/12 estranha, leve. Dor estranha marcada em 6 dias, inclusive hoje.
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
 - **Revisão de 3 dias:** última em 2026-12-22 — está na hora de revisar
@@ -37,7 +38,7 @@ Gerado 06:15 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga es
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| sáb 26/12 | 50 | 60 | 97 (104) | 41 (39) | 7h44 | 0 | – | – | – |
+| sáb 26/12 | 50 | 60 | 97 (104) | 41 (39) | 7h44 | 0,8 (0) | – | 6 | Álcool, Saí à noite, Viagem |
 | sex 25/12 | 12 | 13 | 81 (105) | 42 (39) | 3h44 | 0,1 (0) | – | 3 | – |
 | qui 24/12 | 73 | 73 | 104 (105) | 37 (39) | 7h25 | 12,2 (59) | Hyrox 52′ Strain 11,9, Academia 22′ Strain 1,6 | 7 | Acordei antes da hora, Dormi fora de casa, Quarto quente |
 | qua 23/12 | 76 | 79 | 103 (105) | 38 (39) | 8h23 | 3,8 (13) | Corrida 19′ Strain 3,2, Academia 36′ Strain 0,9 | 8 | – |
