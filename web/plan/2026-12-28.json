@@ -1,20 +1,19 @@
 {
   "semana": "2026-12-28",
-  "fase": "Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, ski e academia seguram)",
+  "fase": "Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, caminhada e academia seguram)",
   "notas": "Joelho: corrida e bike fora até 2 dias sem dor; a bike volta pelo plano B. Semana de retorno: leve até quarta, Hyrox sem joelho na quinta. 01 e 02/01 livres. Teste de deriva da bike fica para depois.",
   "dias": {
     "2026-12-28": [
       {
-        "modalidade": "hyrox",
-        "titulo": "Cardio sem joelho",
+        "modalidade": "corrida",
+        "titulo": "Caminhada rápida",
         "minutos": 40,
         "zona": "Z1–Z2",
         "blocos": [
-          "Ski erg 4×6' r1'",
-          "Saco de boxe 4×3' solto r1'"
+          "40' caminhada rápida plana (esteira 0–1% ou rua), FC < 130"
         ],
         "chave": false,
-        "nota": "FC < 130 o tempo todo.",
+        "nota": "Se doer andando, faça só a academia.",
         "planoB": {
           "se": "o joelho passou 2 dias sem dor (escada e agachamento numa perna)",
           "modalidade": "bike",
@@ -137,7 +136,7 @@
         "minutos": 45,
         "zona": "Z3",
         "blocos": [
-          "Hyrox com ski erg no lugar das corridas",
+          "Hyrox com 400 m de caminhada rápida no lugar de cada corrida",
           "Sem avanço, wall ball e remo; sled e agachamento só se não doer"
         ],
         "chave": true,
@@ -145,13 +144,12 @@
         "nota": "Primeira intensidade da volta: até 8/10.",
         "planoB": {
           "se": "a FC de repouso passou de 41 em 30 ou 31/12",
-          "modalidade": "hyrox",
-          "titulo": "Cardio sem joelho",
+          "modalidade": "corrida",
+          "titulo": "Caminhada rápida",
           "minutos": 40,
           "zona": "Z1–Z2",
           "blocos": [
-            "Ski erg 4×6' r1'",
-            "Saco de boxe 4×3' solto r1'"
+            "40' caminhada rápida plana, FC < 130"
           ]
         }
       },
@@ -170,17 +168,15 @@
     "2027-01-02": [],
     "2027-01-03": [
       {
-        "modalidade": "hyrox",
-        "titulo": "Cardio sem joelho",
+        "modalidade": "corrida",
+        "titulo": "Caminhada rápida",
         "minutos": 50,
         "zona": "Z1–Z2",
         "blocos": [
-          "Ski erg 3×8' r1'",
-          "Saco de boxe 6×3' solto r1'",
-          "Caminhada 10' plana"
+          "50' caminhada rápida plana (esteira 0–1% ou rua), FC < 130"
         ],
         "chave": false,
-        "nota": "FC < 130 o tempo todo.",
+        "nota": "Se doer andando, faça só a academia.",
         "planoB": {
           "se": "o joelho passou 2 dias sem dor (escada e agachamento numa perna)",
           "modalidade": "bike",
@@ -213,7 +209,7 @@
   "mudancas": [
     {
       "data": "2026-12-27",
-      "texto": "Dor lateral do joelho em 5 dias, piora pedalando: bike e corrida saem (voltam por plano B). Noite de 1h21 e festas: leve até 30/12, Hyrox sem joelho em 31/12. Teste de deriva adiado. Sem piscina em 28/12: natação técnica vai para 29/12 e o cardio sem joelho vem para 28/12."
+      "texto": "Dor lateral do joelho em 5 dias, piora pedalando: bike e corrida saem (voltam por plano B). Noite de 1h21 e festas: leve até 30/12, Hyrox sem joelho em 31/12. Teste de deriva adiado. Sem piscina em 28/12: natação técnica vai para 29/12 e o cardio sem joelho vem para 28/12. Sem saco de boxe e ski erg: cardio vira caminhada rápida."
     },
     {
       "data": "2026-12-25",
