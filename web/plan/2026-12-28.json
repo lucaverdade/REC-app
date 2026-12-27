@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-28",
-  "fase": "Base, semana 3 de 12 (joelho: corrida por teste; bike e natação seguram o volume)",
-  "notas": "Base leve: 70% do tempo com FC < 130, como em agosto; só Hyrox e o teste de domingo são fortes. Corrida só por teste (joelho). 01 e 02/01 livres. Teste de deriva da bike no domingo.",
+  "fase": "Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, ski e academia seguram)",
+  "notas": "Joelho: corrida e bike fora até 2 dias sem dor; a bike volta pelo plano B. Semana de retorno: leve até quarta, Hyrox sem joelho na quinta. 01 e 02/01 livres. Teste de deriva da bike fica para depois.",
   "dias": {
     "2026-12-28": [
       {
@@ -16,28 +16,24 @@
           "400 m pull Z2",
           "200 m solto"
         ],
-        "chave": false
+        "chave": false,
+        "nota": "Noite de 1h21: tudo solto. Perna de crawl leve; doeu batendo perna, pull buoy."
       },
       {
-        "modalidade": "bike",
-        "titulo": "Bike leve",
-        "minutos": 60,
-        "zona": "Z1–Z2",
+        "modalidade": "academia",
+        "titulo": "Academia: Upper",
+        "minutos": 45,
+        "zona": "Z1",
         "blocos": [
-          "60' FC ≤120 no rolo (≤130 na rua)"
+          "Supino inclinado halteres 3×8–10",
+          "Puxada ou barra 3×8–10",
+          "Desenvolvimento halteres 3×8–10",
+          "Remada no cabo 3×10–12",
+          "Elevação lateral 3×12–15",
+          "Rosca + tríceps na polia 2×12 cada"
         ],
         "chave": false,
-        "nota": "Leve de verdade, como em agosto. Conferir selim e taquinha antes.",
-        "planoB": {
-          "se": "o joelho doer pedalando",
-          "modalidade": "corrida",
-          "titulo": "Caminhada inclinada",
-          "minutos": 40,
-          "zona": "Z1–Z2",
-          "blocos": [
-            "40' esteira a 8–10%, FC ≤125"
-          ]
-        }
+        "nota": "RIR 2 hoje."
       },
       {
         "modalidade": "academia",
@@ -48,24 +44,25 @@
           "Abdução de quadril no cabo baixo 3×15/lado",
           "Prancha lateral 3×30\"/lado",
           "Ponte unilateral 3×10/lado",
-          "Agachamento unilateral no banco 2×8/lado, só sem dor"
+          "Concha com elástico 2×20/lado"
         ],
         "chave": false
       }
     ],
     "2026-12-29": [
       {
-        "modalidade": "corrida",
-        "titulo": "Corrida-teste do joelho",
-        "minutos": 20,
+        "modalidade": "hyrox",
+        "titulo": "Cardio sem joelho",
+        "minutos": 40,
         "zona": "Z1–Z2",
         "blocos": [
-          "20' esteira a 1%, FC ≤145"
+          "Ski erg 4×6' r1'",
+          "Saco de boxe 4×3' solto r1'"
         ],
         "chave": false,
-        "nota": "Antes: andar, descer escada e 10 agachamentos numa perna sem dor.",
+        "nota": "FC < 130 o tempo todo.",
         "planoB": {
-          "se": "o joelho doer 3/10 ou mais",
+          "se": "o joelho passou 2 dias sem dor (escada e agachamento numa perna)",
           "modalidade": "bike",
           "titulo": "Bike leve",
           "minutos": 40,
@@ -100,51 +97,63 @@
           "Stiff com barra ou halteres 3×6",
           "Flexão nórdica 3×4–6, descida lenta",
           "Hip thrust 3×8",
-          "Panturrilha unipodal num degrau 3×8 (3\" sobe, 3\" desce)"
+          "Panturrilha unipodal sentado ou em pé 3×10"
         ],
         "chave": false,
-        "nota": "Sem salto nem avanço enquanto o joelho não liberar."
+        "nota": "Sem agachamento, avanço ou salto."
       }
     ],
     "2026-12-30": [
       {
-        "modalidade": "hyrox",
-        "titulo": "Hyrox",
-        "minutos": 50,
-        "zona": "Z3",
-        "blocos": [
-          "Hyrox, com remo ou ski no lugar das corridas entre estações"
-        ],
-        "chave": false,
-        "esforco": 50,
-        "nota": "Sem corrida enquanto o joelho não liberar."
-      },
-      {
         "modalidade": "natacao",
         "titulo": "Natação aeróbica",
-        "minutos": 40,
+        "minutos": 45,
         "zona": "Z1–Z2",
         "blocos": [
           "300 m solto",
-          "5×300 m Z2 r20\"",
+          "6×300 m Z2 r20\" (os 3 últimos com pull buoy)",
           "200 m solto"
+        ],
+        "chave": false
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Quadril e joelho",
+        "minutos": 15,
+        "zona": "Z1",
+        "blocos": [
+          "Abdução de quadril no cabo baixo 3×15/lado",
+          "Prancha lateral 3×30\"/lado",
+          "Ponte unilateral 3×10/lado",
+          "Concha com elástico 2×20/lado"
         ],
         "chave": false
       }
     ],
     "2026-12-31": [
       {
-        "modalidade": "bike",
-        "titulo": "Bike Z2",
-        "minutos": 75,
-        "zona": "Z2",
+        "modalidade": "hyrox",
+        "titulo": "Hyrox sem joelho",
+        "minutos": 45,
+        "zona": "Z3",
         "blocos": [
-          "10' FC ≤120 no rolo (≤130 na rua)",
-          "55' Z2: FC 120–135 no rolo (130–145 na rua)",
-          "10' FC ≤120 no rolo (≤130 na rua)"
+          "Hyrox com ski erg no lugar das corridas",
+          "Sem avanço, wall ball e remo; sled e agachamento só se não doer"
         ],
         "chave": true,
-        "nota": "A única Z2 da semana; o resto da bike fica abaixo de 130 na rua."
+        "esforco": 45,
+        "nota": "Primeira intensidade da volta: até 8/10.",
+        "planoB": {
+          "se": "a FC de repouso passou de 41 em 30 ou 31/12",
+          "modalidade": "hyrox",
+          "titulo": "Cardio sem joelho",
+          "minutos": 40,
+          "zona": "Z1–Z2",
+          "blocos": [
+            "Ski erg 4×6' r1'",
+            "Saco de boxe 4×3' solto r1'"
+          ]
+        }
       },
       {
         "modalidade": "natacao",
@@ -161,47 +170,25 @@
     "2027-01-02": [],
     "2027-01-03": [
       {
-        "modalidade": "bike",
-        "titulo": "Dia de endurance: bike + teste",
-        "minutos": 120,
-        "zona": "Z2",
+        "modalidade": "hyrox",
+        "titulo": "Cardio sem joelho",
+        "minutos": 50,
+        "zona": "Z1–Z2",
         "blocos": [
-          "15' Z1",
-          "100' FC 145–148 na rua (rolo 135–138): velocidade 1ª × 2ª metade",
-          "5' Z1"
+          "Ski erg 3×8' r1'",
+          "Saco de boxe 6×3' solto r1'",
+          "Caminhada 10' plana"
         ],
-        "chave": true,
-        "nota": "Teste de deriva do LT1 na bike, rota plana e conhecida; 60–70 g/h de carbo.",
-        "esforco": 100,
+        "chave": false,
+        "nota": "FC < 130 o tempo todo.",
         "planoB": {
-          "se": "dormiu menos de 6h30 ou a FC de repouso passou de 42",
+          "se": "o joelho passou 2 dias sem dor (escada e agachamento numa perna)",
           "modalidade": "bike",
           "titulo": "Bike leve",
           "minutos": 60,
           "zona": "Z1–Z2",
           "blocos": [
             "60' FC ≤120 no rolo (≤130 na rua)"
-          ]
-        }
-      },
-      {
-        "modalidade": "corrida",
-        "titulo": "T2 fácil",
-        "minutos": 20,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "15–20' FC ≤145"
-        ],
-        "chave": false,
-        "nota": "Só depois de uma corrida-teste sem dor.",
-        "planoB": {
-          "se": "a corrida-teste doeu",
-          "modalidade": "bike",
-          "titulo": "Bike solta",
-          "minutos": 20,
-          "zona": "Z1",
-          "blocos": [
-            "20' FC ≤120 no rolo"
           ]
         }
       },
@@ -224,6 +211,10 @@
     ]
   },
   "mudancas": [
+    {
+      "data": "2026-12-27",
+      "texto": "Dor lateral do joelho em 5 dias, piora pedalando: bike e corrida saem (voltam por plano B). Noite de 1h21 e festas: leve até 30/12, Hyrox sem joelho em 31/12. Teste de deriva adiado."
+    },
     {
       "data": "2026-12-25",
       "texto": "Estudo de agosto: bike leve abaixo de 130 (rua) na maior parte; uma Z2 só; plano B no teste do joelho, na bike de segunda e no domingo (noite ruim ou FC alta: bike leve)."
