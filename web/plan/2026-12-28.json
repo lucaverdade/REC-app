@@ -5,52 +5,6 @@
   "dias": {
     "2026-12-28": [
       {
-        "modalidade": "natacao",
-        "titulo": "Natação técnica",
-        "minutos": 40,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "400 m solto",
-          "8×50 m educativo r20\" (sculling, catch-up, 6-1-6)",
-          "8×50 m nado completo focado r20\"",
-          "400 m pull Z2",
-          "200 m solto"
-        ],
-        "chave": false,
-        "nota": "Noite de 1h21: tudo solto. Perna de crawl leve; doeu batendo perna, pull buoy."
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Academia: Upper",
-        "minutos": 45,
-        "zona": "Z1",
-        "blocos": [
-          "Supino inclinado halteres 3×8–10",
-          "Puxada ou barra 3×8–10",
-          "Desenvolvimento halteres 3×8–10",
-          "Remada no cabo 3×10–12",
-          "Elevação lateral 3×12–15",
-          "Rosca + tríceps na polia 2×12 cada"
-        ],
-        "chave": false,
-        "nota": "RIR 2 hoje."
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Quadril e joelho",
-        "minutos": 15,
-        "zona": "Z1",
-        "blocos": [
-          "Abdução de quadril no cabo baixo 3×15/lado",
-          "Prancha lateral 3×30\"/lado",
-          "Ponte unilateral 3×10/lado",
-          "Concha com elástico 2×20/lado"
-        ],
-        "chave": false
-      }
-    ],
-    "2026-12-29": [
-      {
         "modalidade": "hyrox",
         "titulo": "Cardio sem joelho",
         "minutos": 40,
@@ -71,6 +25,52 @@
             "40' FC ≤120 no rolo (≤130 na rua)"
           ]
         }
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Upper",
+        "minutos": 45,
+        "zona": "Z1",
+        "blocos": [
+          "Supino inclinado halteres 3×8–10",
+          "Puxada ou barra 3×8–10",
+          "Desenvolvimento halteres 3×8–10",
+          "Remada no cabo 3×10–12",
+          "Elevação lateral 3×12–15",
+          "Rosca + tríceps na polia 2×12 cada"
+        ],
+        "chave": false,
+        "nota": "RIR 2 hoje: noite curta."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Quadril e joelho",
+        "minutos": 15,
+        "zona": "Z1",
+        "blocos": [
+          "Abdução de quadril no cabo baixo 3×15/lado",
+          "Prancha lateral 3×30\"/lado",
+          "Ponte unilateral 3×10/lado",
+          "Concha com elástico 2×20/lado"
+        ],
+        "chave": false
+      }
+    ],
+    "2026-12-29": [
+      {
+        "modalidade": "natacao",
+        "titulo": "Natação técnica",
+        "minutos": 40,
+        "zona": "Z1–Z2",
+        "blocos": [
+          "400 m solto",
+          "8×50 m educativo r20\" (sculling, catch-up, 6-1-6)",
+          "8×50 m nado completo focado r20\"",
+          "400 m pull Z2",
+          "200 m solto"
+        ],
+        "chave": false,
+        "nota": "Perna de crawl leve; doeu batendo perna, pull buoy."
       },
       {
         "modalidade": "academia",
@@ -213,7 +213,7 @@
   "mudancas": [
     {
       "data": "2026-12-27",
-      "texto": "Dor lateral do joelho em 5 dias, piora pedalando: bike e corrida saem (voltam por plano B). Noite de 1h21 e festas: leve até 30/12, Hyrox sem joelho em 31/12. Teste de deriva adiado."
+      "texto": "Dor lateral do joelho em 5 dias, piora pedalando: bike e corrida saem (voltam por plano B). Noite de 1h21 e festas: leve até 30/12, Hyrox sem joelho em 31/12. Teste de deriva adiado. Sem piscina em 28/12: natação técnica vai para 29/12 e o cardio sem joelho vem para 28/12."
     },
     {
       "data": "2026-12-25",
