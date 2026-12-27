@@ -1,60 +1,9 @@
 {
   "semana": "2026-12-28",
   "fase": "Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, caminhada e academia seguram)",
-  "notas": "Joelho: corrida e bike fora até 2 dias sem dor; a bike volta pelo plano B. Semana de retorno: leve até quarta, Hyrox sem joelho na quinta. 01 e 02/01 livres. Teste de deriva da bike fica para depois.",
+  "notas": "Joelho dói até andando: segunda livre, sem caminhada. Corrida e bike fora até 2 dias sem dor. Hyrox de quinta só se andar não doer (plano B: circuito sem perna). 01 e 02/01 livres.",
   "dias": {
-    "2026-12-28": [
-      {
-        "modalidade": "corrida",
-        "titulo": "Caminhada rápida",
-        "minutos": 40,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "40' caminhada rápida plana (esteira 0–1% ou rua), FC < 130"
-        ],
-        "chave": false,
-        "nota": "Se doer andando, faça só a academia.",
-        "planoB": {
-          "se": "o joelho passou 2 dias sem dor (escada e agachamento numa perna)",
-          "modalidade": "bike",
-          "titulo": "Bike leve",
-          "minutos": 40,
-          "zona": "Z1–Z2",
-          "blocos": [
-            "40' FC ≤120 no rolo (≤130 na rua)"
-          ]
-        }
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Academia: Upper",
-        "minutos": 45,
-        "zona": "Z1",
-        "blocos": [
-          "Supino inclinado halteres 3×8–10",
-          "Puxada ou barra 3×8–10",
-          "Desenvolvimento halteres 3×8–10",
-          "Remada no cabo 3×10–12",
-          "Elevação lateral 3×12–15",
-          "Rosca + tríceps na polia 2×12 cada"
-        ],
-        "chave": false,
-        "nota": "RIR 2 hoje: noite curta."
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Quadril e joelho",
-        "minutos": 15,
-        "zona": "Z1",
-        "blocos": [
-          "Abdução de quadril no cabo baixo 3×15/lado",
-          "Prancha lateral 3×30\"/lado",
-          "Ponte unilateral 3×10/lado",
-          "Concha com elástico 2×20/lado"
-        ],
-        "chave": false
-      }
-    ],
+    "2026-12-28": [],
     "2026-12-29": [
       {
         "modalidade": "natacao",
@@ -136,20 +85,25 @@
         "minutos": 45,
         "zona": "Z3",
         "blocos": [
-          "Hyrox com 400 m de caminhada rápida no lugar de cada corrida",
+          "Hyrox com 400 m de caminhada rápida no lugar de cada corrida (só se andar não doer)",
           "Sem avanço, wall ball e remo; sled e agachamento só se não doer"
         ],
         "chave": true,
         "esforco": 45,
         "nota": "Primeira intensidade da volta: até 8/10.",
         "planoB": {
-          "se": "a FC de repouso passou de 41 em 30 ou 31/12",
-          "modalidade": "corrida",
-          "titulo": "Caminhada rápida",
-          "minutos": 40,
-          "zona": "Z1–Z2",
+          "se": "andar ainda dói",
+          "modalidade": "academia",
+          "titulo": "Circuito sem perna",
+          "minutos": 35,
+          "zona": "Z2",
           "blocos": [
-            "40' caminhada rápida plana, FC < 130"
+            "4 voltas, r1' entre voltas:",
+            "A. Flexão 12",
+            "B. Remada no cabo 15",
+            "C. Desenvolvimento halteres 12",
+            "D. Prancha 45\"",
+            "E. Abdominal na polia 15"
           ]
         }
       },
@@ -167,27 +121,6 @@
     "2027-01-01": [],
     "2027-01-02": [],
     "2027-01-03": [
-      {
-        "modalidade": "corrida",
-        "titulo": "Caminhada rápida",
-        "minutos": 50,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "50' caminhada rápida plana (esteira 0–1% ou rua), FC < 130"
-        ],
-        "chave": false,
-        "nota": "Se doer andando, faça só a academia.",
-        "planoB": {
-          "se": "o joelho passou 2 dias sem dor (escada e agachamento numa perna)",
-          "modalidade": "bike",
-          "titulo": "Bike leve",
-          "minutos": 60,
-          "zona": "Z1–Z2",
-          "blocos": [
-            "60' FC ≤120 no rolo (≤130 na rua)"
-          ]
-        }
-      },
       {
         "modalidade": "academia",
         "titulo": "Academia: Costas + Bíceps",
@@ -207,6 +140,10 @@
     ]
   },
   "mudancas": [
+    {
+      "data": "2026-12-27",
+      "texto": "Joelho dói até andando: 28/12 livre, caminhadas saem, Hyrox de 31/12 com plano B sem perna."
+    },
     {
       "data": "2026-12-27",
       "texto": "Dor lateral do joelho em 5 dias, piora pedalando: bike e corrida saem (voltam por plano B). Noite de 1h21 e festas: leve até 30/12, Hyrox sem joelho em 31/12. Teste de deriva adiado. Sem piscina em 28/12: natação técnica vai para 29/12 e o cardio sem joelho vem para 28/12. Sem saco de boxe e ski erg: cardio vira caminhada rápida."
