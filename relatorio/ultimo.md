@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-27
 
-Gerado 11:31 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga esperada por semana 198–283, feita nesta semana 126.
+Gerado 20:01 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga esperada por semana 198–283, feita nesta semana 126.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -16,29 +16,30 @@ Gerado 11:31 (Brasília). Fase: Base de corrida (base), semana 2 de 12; carga es
   - Corpo (REC): REC 6 (z -2)
   - Carga de 7 dias: 0,79× a sua média de 4 semanas: mais leve que o seu normal (z +0)
   - Treino de ontem: descanso (z +1)
-  - Sono acumulado: dívida de 8h56 em 14 dias (z -2)
+  - Sono acumulado: dívida de 7h04 em 14 dias (z -2)
 - **REC:** 6 (REC caiu desde ontem)
   - HRV da noite: 62 ms (base 104 ms); média de 7 noites 91 (Estável)
   - FC de repouso: 43 bpm (base 39 bpm)
   - Sono: 1h21 (base 7h30)
   - Respiração: 16,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 39 (base 27)
-- **Sono:** 1h21 (base 7h30); dívida 14 dias 8h56; regularidade 77/100
-- **Carga:** Fitness 27, Fadiga 17, Forma +28% (Perdendo forma); Strain hoje até agora 0,3 de 21 (carga dos treinos 0, movimento fora de treino 25 kcal); meta do dia Strain 4,5 (carga 8)
+- **Sono:** 1h21 (base 7h30); dívida 14 dias 7h04; regularidade 77/100
+- **Carga:** Fitness 27, Fadiga 17, Forma +28% (Perdendo forma); Strain hoje até agora 0,7 de 21 (carga dos treinos 0, movimento fora de treino 55 kcal); meta do dia Strain 4,5 (carga 8)
 - **Status de treino:** Perdendo forma — Fitness caindo há semanas com carga baixa. (HRV 7 noites: Estável)
 - **Estresse acumulado 31 dias:** Alto
 - **Alerta:** Carga dos últimos 7 dias 21% abaixo da sua média semanal de 4 semanas (razão 0,79).
-- **Dor (7 dias):** 21/12 estranha (corrida), forte; 22/12 muscular, leve; 23/12 estranha (corrida), leve; 24/12 estranha, leve; 25/12 estranha, leve; 26/12 estranha, leve. Dor estranha marcada em 5 dias.
+- **Como me sinto hoje:** 4/10
+- **Dor (7 dias):** 21/12 estranha (corrida), forte; 22/12 muscular, leve; 23/12 estranha (corrida), leve; 24/12 estranha, leve; 25/12 estranha, leve; 26/12 estranha, leve; 27/12 estranha, forte. Dor estranha marcada em 6 dias, inclusive hoje.
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
-- **Revisão de 3 dias:** última em 2026-12-22 — está na hora de revisar
+- **Revisão de 3 dias:** última em 2026-12-27; próxima em 2026-12-30
 - **Nutrição:** objetivo manter; saldo médio dos últimos dias registrados –; peso 65,5 kg (2026-11-30), 0 kg em ~4 semanas
 
 ## Últimos 14 dias
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| dom 27/12 | 6 | 6 | 62 (104) | 43 (39) | 1h21 | 0,3 (0) | – | – | – |
+| dom 27/12 | 6 | 6 | 62 (104) | 43 (39) | 1h21 | 0,7 (0) | – | 4 | – |
 | sáb 26/12 | 50 | 60 | 97 (104) | 41 (39) | 7h44 | 1,2 (0) | – | 6 | Álcool, Saí à noite, Viagem |
 | sex 25/12 | 12 | 13 | 81 (105) | 42 (39) | 3h44 | 0,1 (0) | – | 3 | – |
 | qui 24/12 | 73 | 73 | 104 (105) | 37 (39) | 7h25 | 12,2 (59) | Hyrox 52′ Strain 11,9, Academia 22′ Strain 1,6 | 7 | Acordei antes da hora, Dormi fora de casa, Quarto quente |
@@ -62,16 +63,6 @@ Carga 126 de 160 prevista; 4,7 h de 7,8 h; intensidade leve 55% · média 30% ·
 - 23/12: Corrida-teste do joelho 20′: feito (Strain 3,3 de 3,3 previsto); Quadril e joelho (opcional) 15′: não feito (Strain previsto 0,3); Academia: Peito + Tríceps 50′: feito (Strain 1,0 de 0,6 previsto)
 - 24/12: Treinão de Natal: circuito 60′: feito (Strain 11,9 de 12,9 previsto); Academia: Costas + Bíceps 40′: feito (Strain 1,6 de 0,6 previsto)
 - 25/12: Academia: Upper 45′: não feito (Strain previsto 0,7); Caminhada inclinada 35′: não feito (Strain previsto 4,7)
-
-## Treinos no relógio (próximos 7 dias)
-
-FC de limiar no Intervals: corrida 173, bike 178.
-
-- 28/12 · Bike leve: conferido · - 1h 50-67% LTHR
-- 29/12 · Corrida-teste do joelho: conferido · - 20m 50-84% LTHR
-- 31/12 · Bike Z2: conferido · - 10m 50-67% LTHR | - 55m 67-76% LTHR | - 10m 50-67% LTHR
-- 03/01 · Dia de endurance: bike + teste: conferido · - 15m Z1 HR | - 1h40m 81-83% LTHR | - 5m Z1 HR
-- 03/01 · T2 fácil: conferido · - 18m 50-84% LTHR
 
 ## Academia (14 dias, marcado pelo Luca)
 
