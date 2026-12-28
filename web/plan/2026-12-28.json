@@ -1,9 +1,40 @@
 {
   "semana": "2026-12-28",
   "fase": "Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, caminhada e academia seguram)",
-  "notas": "Joelho dói até andando: segunda livre, sem caminhada. Corrida e bike fora até 2 dias sem dor. Hyrox de quinta só se andar não doer (plano B: circuito sem perna). 01 e 02/01 livres.",
+  "notas": "Joelho: andar já não dói, mas dói dobrando e descendo escada rápido. Corrida e bike fora por enquanto. Quarta e quinta a definir: natação e Hyrox sem corrida. 01 e 02/01 livres.",
   "dias": {
-    "2026-12-28": [],
+    "2026-12-28": [
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Peito + Tríceps",
+        "minutos": 50,
+        "zona": "Z1",
+        "blocos": [
+          "Supino reto 4×6–8",
+          "Supino inclinado halteres 3×8–10",
+          "Crucifixo ou crossover 2×12–15",
+          "Elevação lateral 3×12–15",
+          "Tríceps na polia 3×10–12",
+          "Tríceps francês ou testa 2×10–12"
+        ],
+        "chave": false,
+        "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Quadril e joelho",
+        "minutos": 15,
+        "zona": "Z1",
+        "blocos": [
+          "Abdução de quadril deitado de lado 3×15/lado",
+          "Concha com elástico 3×20/lado",
+          "Ponte com as duas pernas 3×15, 2\" em cima",
+          "Prancha lateral 3×30\"/lado"
+        ],
+        "chave": false,
+        "nota": "Só o que não doer."
+      }
+    ],
     "2026-12-29": [
       {
         "modalidade": "natacao",
@@ -22,33 +53,33 @@
       },
       {
         "modalidade": "academia",
-        "titulo": "Academia: Peito + Tríceps",
+        "titulo": "Academia: Costas + Bíceps",
         "minutos": 50,
         "zona": "Z1",
         "blocos": [
-          "Supino reto 4×6–8",
-          "Supino inclinado halteres 3×8–10",
-          "Crucifixo ou crossover 2×12–15",
-          "Elevação lateral 3×12–15",
-          "Tríceps na polia 3×10–12",
-          "Tríceps francês ou testa 2×10–12"
+          "Barra fixa ou puxada 4×6–10",
+          "Remada curvada ou cavalinho 3×8–10",
+          "Remada unilateral halter 3×10–12",
+          "Face pull ou crucifixo inverso 3×12–15",
+          "Rosca direta 3×8–12",
+          "Rosca martelo 2×10–12"
         ],
         "chave": false,
-        "nota": "RIR 1–2 (sobram 1–2 reps); fechou o topo da faixa em todas as séries, sobe a carga."
+        "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
       },
       {
         "modalidade": "academia",
-        "titulo": "Academia: Pernas (posterior)",
-        "minutos": 25,
+        "titulo": "Quadril e joelho",
+        "minutos": 15,
         "zona": "Z1",
         "blocos": [
-          "Stiff com barra ou halteres 3×6",
-          "Flexão nórdica 3×4–6, descida lenta",
-          "Hip thrust 3×8",
-          "Panturrilha unipodal sentado ou em pé 3×10"
+          "Abdução de quadril deitado de lado 3×15/lado",
+          "Concha com elástico 3×20/lado",
+          "Ponte com as duas pernas 3×15, 2\" em cima",
+          "Prancha lateral 3×30\"/lado"
         ],
         "chave": false,
-        "nota": "Sem agachamento, avanço ou salto."
+        "nota": "Só o que não doer."
       }
     ],
     "2026-12-30": [
@@ -70,12 +101,13 @@
         "minutos": 15,
         "zona": "Z1",
         "blocos": [
-          "Abdução de quadril no cabo baixo 3×15/lado",
-          "Prancha lateral 3×30\"/lado",
-          "Ponte unilateral 3×10/lado",
-          "Concha com elástico 2×20/lado"
+          "Abdução de quadril deitado de lado 3×15/lado",
+          "Concha com elástico 3×20/lado",
+          "Ponte com as duas pernas 3×15, 2\" em cima",
+          "Prancha lateral 3×30\"/lado"
         ],
-        "chave": false
+        "chave": false,
+        "nota": "Só o que não doer."
       }
     ],
     "2026-12-31": [
@@ -120,26 +152,13 @@
     ],
     "2027-01-01": [],
     "2027-01-02": [],
-    "2027-01-03": [
-      {
-        "modalidade": "academia",
-        "titulo": "Academia: Costas + Bíceps",
-        "minutos": 50,
-        "zona": "Z1",
-        "blocos": [
-          "Barra fixa ou puxada 4×6–10",
-          "Remada curvada ou cavalinho 3×8–10",
-          "Remada unilateral halter 3×10–12",
-          "Face pull ou crucifixo inverso 3×12–15",
-          "Rosca direta 3×8–12",
-          "Rosca martelo 2×10–12"
-        ],
-        "chave": false,
-        "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
-      }
-    ]
+    "2027-01-03": []
   },
   "mudancas": [
+    {
+      "data": "2026-12-28",
+      "texto": "Seg: Peito + Tríceps. Ter: natação e Costas + Bíceps (sai o posterior). Quadril e joelho na rotina da fase 1 nos três primeiros dias. Domingo vazio."
+    },
     {
       "data": "2026-12-27",
       "texto": "Joelho dói até andando: 28/12 livre, caminhadas saem, Hyrox de 31/12 com plano B sem perna."
