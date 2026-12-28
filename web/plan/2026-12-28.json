@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-28",
   "fase": "Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, caminhada e academia seguram)",
-  "notas": "Joelho: andar já não dói, mas dói dobrando e descendo escada rápido. Corrida e bike fora por enquanto. Quarta e quinta a definir: natação e Hyrox sem corrida. 01 e 02/01 livres.",
+  "notas": "Joelho: andar já não dói, mas dói dobrando e descendo escada rápido. Corrida e bike fora por enquanto. Academia e natação em dias separados. Quinta: Hyrox sem corrida ou natação. 01 e 02/01 livres.",
   "dias": {
     "2026-12-28": [
       {
@@ -53,6 +53,22 @@
       },
       {
         "modalidade": "academia",
+        "titulo": "Quadril e joelho",
+        "minutos": 15,
+        "zona": "Z1",
+        "blocos": [
+          "Abdução de quadril deitado de lado 3×15/lado",
+          "Concha com elástico 3×20/lado",
+          "Ponte com as duas pernas 3×15, 2\" em cima",
+          "Prancha lateral 3×30\"/lado"
+        ],
+        "chave": false,
+        "nota": "Em casa, com elástico. Só o que não doer."
+      }
+    ],
+    "2026-12-30": [
+      {
+        "modalidade": "academia",
         "titulo": "Academia: Costas + Bíceps",
         "minutos": 50,
         "zona": "Z1",
@@ -66,34 +82,6 @@
         ],
         "chave": false,
         "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Quadril e joelho",
-        "minutos": 15,
-        "zona": "Z1",
-        "blocos": [
-          "Abdução de quadril deitado de lado 3×15/lado",
-          "Concha com elástico 3×20/lado",
-          "Ponte com as duas pernas 3×15, 2\" em cima",
-          "Prancha lateral 3×30\"/lado"
-        ],
-        "chave": false,
-        "nota": "Só o que não doer."
-      }
-    ],
-    "2026-12-30": [
-      {
-        "modalidade": "natacao",
-        "titulo": "Natação aeróbica",
-        "minutos": 45,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "300 m solto",
-          "6×300 m Z2 r20\" (os 3 últimos com pull buoy)",
-          "200 m solto"
-        ],
-        "chave": false
       },
       {
         "modalidade": "academia",
@@ -126,30 +114,17 @@
         "esforco": 45,
         "nota": "Primeira intensidade da volta: até 8/10.",
         "planoB": {
-          "se": "andar ainda dói",
-          "modalidade": "academia",
-          "titulo": "Circuito sem perna",
-          "minutos": 35,
-          "zona": "Z2",
+          "se": "o joelho acordou pior ou você preferir nadar",
+          "modalidade": "natacao",
+          "titulo": "Natação aeróbica",
+          "minutos": 45,
+          "zona": "Z1–Z2",
           "blocos": [
-            "4 voltas, r1' entre voltas:",
-            "A. Flexão 12",
-            "B. Remada no cabo 15",
-            "C. Desenvolvimento halteres 12",
-            "D. Prancha 45\"",
-            "E. Abdominal na polia 15"
+            "300 m solto",
+            "6×300 m Z2 r20\" (os 3 últimos com pull buoy)",
+            "200 m solto"
           ]
         }
-      },
-      {
-        "modalidade": "natacao",
-        "titulo": "Natação solta",
-        "minutos": 30,
-        "zona": "Z1–Z2",
-        "blocos": [
-          "1200–1500 m contínuo Z1–Z2"
-        ],
-        "chave": false
       }
     ],
     "2027-01-01": [],
@@ -174,6 +149,10 @@
     ]
   },
   "mudancas": [
+    {
+      "data": "2026-12-28",
+      "texto": "Academia e natação não cabem no mesmo dia: ter só natação e Quadril e joelho em casa; qua Costas + Bíceps e Pernas; qui Hyrox ou natação."
+    },
     {
       "data": "2026-12-28",
       "texto": "Posterior + quadril entra na quarta (no lugar do Quadril e joelho) e no domingo, com joelho dobrando pouco: sem flexora, nórdica, agachamento ou avanço."
