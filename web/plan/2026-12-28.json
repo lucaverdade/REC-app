@@ -97,17 +97,19 @@
       },
       {
         "modalidade": "academia",
-        "titulo": "Quadril e joelho",
-        "minutos": 15,
+        "titulo": "Academia: Pernas (posterior + quadril)",
+        "minutos": 40,
         "zona": "Z1",
         "blocos": [
-          "Abdução de quadril deitado de lado 3×15/lado",
-          "Concha com elástico 3×20/lado",
-          "Ponte com as duas pernas 3×15, 2\" em cima",
+          "Stiff com halteres ou barra 3×8, joelho quase esticado",
+          "Hip thrust 3×10, 2\" em cima",
+          "Abdução de quadril no cabo baixo 3×15/lado",
+          "Ponte unilateral 2×10/lado",
+          "Panturrilha em pé 3×12",
           "Prancha lateral 3×30\"/lado"
         ],
         "chave": false,
-        "nota": "Só o que não doer."
+        "nota": "Carga moderada, RIR 3. Dor no joelho até 2/10; passou disso, tira o exercício."
       }
     ],
     "2026-12-31": [
@@ -152,9 +154,30 @@
     ],
     "2027-01-01": [],
     "2027-01-02": [],
-    "2027-01-03": []
+    "2027-01-03": [
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Pernas (posterior + quadril)",
+        "minutos": 40,
+        "zona": "Z1",
+        "blocos": [
+          "Stiff com halteres ou barra 3×8, joelho quase esticado",
+          "Hip thrust 3×10, 2\" em cima",
+          "Abdução de quadril no cabo baixo 3×15/lado",
+          "Ponte unilateral 2×10/lado",
+          "Panturrilha em pé 3×12",
+          "Prancha lateral 3×30\"/lado"
+        ],
+        "chave": false,
+        "nota": "Se a de quarta passou bem, sobe um pouco a carga; RIR 2–3. Dor no joelho até 2/10; passou disso, tira o exercício."
+      }
+    ]
   },
   "mudancas": [
+    {
+      "data": "2026-12-28",
+      "texto": "Posterior + quadril entra na quarta (no lugar do Quadril e joelho) e no domingo, com joelho dobrando pouco: sem flexora, nórdica, agachamento ou avanço."
+    },
     {
       "data": "2026-12-28",
       "texto": "Seg: Peito + Tríceps. Ter: natação e Costas + Bíceps (sai o posterior). Quadril e joelho na rotina da fase 1 nos três primeiros dias. Domingo vazio."
