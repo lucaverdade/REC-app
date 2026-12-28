@@ -1807,7 +1807,7 @@ async function todayPayload(env: Env, date: string, req?: Request) {
       hrv7: (ht?.cls as any) ?? null, hrv7Days: ht?.days ?? 0, offStreak: off, illness: illnessNow,
       loads: last7, typical, maxYear, max90, acwr, sleepH: lastNight?.sleep_h ?? null, sleepBase: sb.hours, debtH: debt ?? null, tagsYesterday: ty.map((x) => x.tag), bedLateMin, wakeEarlyMin, bedAt: tn?.s ? tn.s.slice(11, 16) : null,
       // 11/12: os 2 dias anteriores, para dizer se está melhorando ou se teve recaída
-      prev: rows.slice(-3, -1).map((r) => ({ date: r.date, hrvPct: r.value.hrv != null && r.base.hrv ? (r.value.hrv / r.base.hrv - 1) * 100 : null, rhrDiff: r.value.rhr != null && r.base.rhr != null ? r.value.rhr - r.base.rhr : null })) });
+      prev: rows.slice(-3, -1).map((r) => ({ date: r.date, hrvPct: r.value.hrv != null && r.base.hrv ? (r.value.hrv / r.base.hrv - 1) * 100 : null, rhrDiff: r.value.rhr != null && r.base.rhr != null ? r.value.rhr - r.base.rhr : null, sleepH: r.value.sleep })) });
   })();
 
   const minsSinceSync = lastSync?.at ? Math.round((Date.now() - Date.parse(String(lastSync.at).replace(' ', 'T') + 'Z')) / 60000) : null;
@@ -2369,7 +2369,7 @@ async function syncIssueOf(env: Env, date: string, lastSync: Record<string, unkn
 // Campos que dependem do relógio (última busca, aviso de sincronização) são refeitos a cada abertura.
 const CACHEABLE = new Set(['/api/nutrition', '/api/bb-rec', '/api/season', '/api/vol-weeks', '/api/today', '/api/longtrend', '/api/strain-weeks', '/api/week', '/api/trends', '/api/load-insights', '/api/stress31',
   '/api/habits', '/api/year', '/api/predictions', '/api/race', '/api/review', '/api/activity', '/api/hrvtrend', '/api/calibration', '/api/day', '/api/widget', '/api/race-report', '/api/zones-dist', '/api/ready-series', '/api/month', '/api/sleep']);
-const CODE_VER = '2026-12-25a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
+const CODE_VER = '2026-12-28a'; // muda a cada deploy que altera respostas: o cache antigo deixa de valer
 const CACHE_TTL = 30 * 60e3; // também expira em 30 min (plano novo publicado, virada de hora)
 async function dataVer(env: Env) {
   const r = await env.DB.prepare("SELECT value FROM settings WHERE key = 'data_ver'").first<{ value: string }>();

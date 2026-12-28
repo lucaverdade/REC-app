@@ -28,3 +28,13 @@ const s1 = bodyRead(base17); ok(s1.title === 'Noite curta.' && /6h07/.test(s1.li
 const s2 = bodyRead({ ...base17, sleepH: 7.4, tagsYesterday: ['acordei', 'quarto_quente'] }); ok(!/acordou|quarto/.test(s2.lines.join(' ')), 'marcação da noite é só registro (21/12)');
 const s3 = bodyRead({ ...base17, sleepH: 7.4, bedLateMin: 85, bedAt: '00:40' }); ok(/00:40/.test(s3.lines[0]), 'dormiu mais tarde');
 console.log('· 17/12 noite curta\n ', s1.title, '|', s1.lines.join(' / '));
+
+// 28/12: sono atrasado de 2 semanas não é noite curta (o Luca dormiu 8h56 e leu "Noite curta.")
+const d28 = { ...base17, date: '2026-12-28', z: { hrv: -0.45, rhr: -0.8, resp: -0.3, sleep: 1.4, stress: -0.6 }, hrvPct: -6, rhrDiff: 2, hrv7: 'estavel' as const, hrv7Days: 1,
+  loads: days([0, 31, 23, 13, 59, 0, 0], '2026-12-27'), typical: 33, acwr: 1.23, sleepH: 8.93, debtH: 5.6, prev: [{ date: '2026-12-26', hrvPct: -7, rhrDiff: 2, sleepH: 7.7 }, { date: '2026-12-27', hrvPct: -40, rhrDiff: 5, sleepH: 1.35 }] };
+const v1 = bodyRead(d28); ok(v1.title === 'Voltando ao normal.' && /8h56/.test(v1.lines[0]) && !/curta/.test(v1.title + v1.lines.join(' ')), 'noite longa depois de noite péssima');
+const v2 = bodyRead({ ...d28, prev: [{ date: '2026-12-27', hrvPct: -7, rhrDiff: 2 }] }); ok(v2.title === 'Sono atrasado.' && !/curta/.test(v2.lines.join(' ')), 'dívida sem melhora');
+const v3 = bodyRead({ ...d28, sleepH: 5.5 }); ok(v3.title === 'Noite curta.', 'noite curta de verdade continua');
+const v4 = bodyRead({ ...d28, tagsYesterday: ['viagem'] }); ok(v4.title === 'Efeito da viagem.', 'viagem com noite longa não é noite ruim');
+for (const r of [v1, v2, v3, v4]) console.log('· 28/12', r.title, '|', r.lines.join(' / '));
+if (fail) { console.log(`leitura: ${fail} falha(s)`); process.exit(1); }

@@ -101,3 +101,8 @@ Regras em `src/verdict.ts`, sem IA. Usa os z do REC (cada sinal contra o normal 
 - Comparado antes × depois com o mesmo banco (368 dias): conversão exata, Strain do dia idêntico, meta idêntica, Prontidão nunca acima do REC.
 - Próxima revisão: fevereiro/2027, com mais notas.
 - Relatórios antigos em `relatorio/` ficaram como foram publicados (escala antiga).
+
+## Mensagem do dia (28/12)
+- "Noite curta" saiu num dia com 8h56 dormidas: a dívida de 14 dias usava o mesmo código de causa da noite curta. Separado em `src/bodyread.ts`: noite curta (30 min ou mais abaixo da base), "Sono atrasado" (noite boa, dívida de 5 h ou mais) e "Voltando ao normal" (noite boa e sinais bem melhores que na véspera).
+- Viagem, calor, saída e jantar têm título próprio em vez de "Noite ruim".
+- Conferido em um ano de dados: 12 títulos errados antes, 0 depois.
