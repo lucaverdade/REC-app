@@ -1,6 +1,6 @@
 # REC · relatório para o treinador · 2026-12-28
 
-Gerado 06:45 (Brasília). Fase: Base de corrida (base), semana 3 de 12; carga esperada por semana 198–283, feita nesta semana 0.
+Gerado 20:01 (Brasília). Fase: Base de corrida (base), semana 3 de 12; carga esperada por semana 198–283, feita nesta semana 4.
 
 **Doença:** 06/12–11/12 (6 dias). Dias doentes aparecem como "Doente" no diário; não compare carga e sinais desses dias com os normais.
 
@@ -24,10 +24,11 @@ Gerado 06:45 (Brasília). Fase: Base de corrida (base), semana 3 de 12; carga es
   - Respiração: 15,0 rpm (base 14,6 rpm)
   - Estresse de ontem: 31 (base 27)
 - **Sono:** 8h56 (base 7h30); dívida 14 dias 5h36; regularidade 73/100
-- **Carga:** Fitness 26, Fadiga 15, Forma +37% (Perdendo forma); Strain hoje até agora 0,0 de 21 (carga dos treinos 0, movimento fora de treino 0 kcal); meta do dia Strain 4,9 (carga 12)
+- **Carga:** Fitness 26, Fadiga 15, Forma +37% (Perdendo forma); Strain hoje até agora 1,5 de 21 (carga dos treinos 4, movimento fora de treino 0 kcal); meta do dia Strain 4,9 (carga 12)
 - **Status de treino:** Perdendo forma — Fitness caindo há semanas com carga baixa. (HRV 7 noites: Estável)
 - **Estresse acumulado 31 dias:** Alto
-- **Dor (7 dias):** 22/12 muscular, leve; 23/12 estranha (corrida), leve; 24/12 estranha, leve; 25/12 estranha, leve; 26/12 estranha, leve; 27/12 estranha, forte. Dor estranha marcada em 5 dias.
+- **Como me sinto hoje:** 6/10
+- **Dor (7 dias):** 22/12 muscular, leve; 23/12 estranha (corrida), leve; 24/12 estranha, leve; 25/12 estranha, leve; 26/12 estranha, leve; 27/12 estranha, forte; 28/12 estranha, leve. Dor estranha marcada em 6 dias, inclusive hoje.
 - **Corrida depois da bike (últimas):** 07/11 +4,5% de eficiência vs descansado; 10/11 -7,5% de eficiência vs descansado; 17/11 +0,7% de eficiência vs descansado
 - **Durabilidade (treinos ≥ 90 min):** 01/11 bike FC 139→140, eficiência +2,5%; 07/11 bike FC 148→144, eficiência +5,3%; 14/11 corrida FC 153→148, eficiência −4,6%
 - **Revisão de 3 dias:** última em 2026-12-27; próxima em 2026-12-30
@@ -37,7 +38,7 @@ Gerado 06:45 (Brasília). Fase: Base de corrida (base), semana 3 de 12; carga es
 
 | Dia | Pront. | REC | HRV (base) | FC rep. (base) | Sono | Strain (carga) | Treinos | Sinto | Diário |
 |---|---|---|---|---|---|---|---|---|---|
-| seg 28/12 | 47 | 65 | 98 (104) | 41 (39) | 8h56 | 0 | – | – | – |
+| seg 28/12 | 47 | 65 | 98 (104) | 41 (39) | 8h56 | 1,4 (4) | Academia 58′ Strain 1,2 | 6 | – |
 | dom 27/12 | 5 | 5 | 62 (104) | 44 (39) | 1h21 | 0,7 (0) | – | 4 | – |
 | sáb 26/12 | 50 | 60 | 97 (104) | 41 (39) | 7h44 | 1,2 (0) | – | 6 | Álcool, Saí à noite, Viagem |
 | sex 25/12 | 12 | 13 | 81 (105) | 42 (39) | 3h44 | 0,1 (0) | – | 3 | – |
@@ -54,12 +55,13 @@ Gerado 06:45 (Brasília). Fase: Base de corrida (base), semana 3 de 12; carga es
 
 ## Semana atual (2026-12-28 a 2027-01-03)
 
-Carga 0 de 73 prevista; 0 h de 5 h. Fase: Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, caminhada e academia seguram)
+Carga 4 de 55 prevista; 1 h de 4,9 h. Fase: Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, caminhada e academia seguram)
 
-- 29/12: Natação técnica 40′: previsto (Strain previsto 3,5); Academia: Peito + Tríceps 50′: previsto (Strain previsto 0,6); Academia: Pernas (posterior) 25′: previsto (Strain previsto 0,5)
-- 30/12: Natação aeróbica 45′: previsto (Strain previsto 3,7); Quadril e joelho 15′: previsto (Strain previsto 0,3)
-- 31/12: Hyrox sem joelho 45′: previsto (Strain previsto 8,6); Natação solta 30′: previsto (Strain previsto 2,6)
-- 03/01: Academia: Costas + Bíceps 50′: previsto (Strain previsto 0,6)
+- 28/12: Academia: Peito + Tríceps 50′: feito (Strain 1,3 de 0,6 previsto); Quadril e joelho 15′: feito (Strain previsto 0,3)
+- 29/12: Natação técnica 40′: previsto (Strain previsto 3,5); Quadril e joelho 15′: previsto (Strain previsto 0,3)
+- 30/12: Academia: Costas + Bíceps 50′: previsto (Strain previsto 0,6); Academia: Pernas (posterior + quadril) 40′: previsto (Strain previsto 0,6)
+- 31/12: Hyrox sem joelho 45′: previsto (Strain previsto 8,6)
+- 03/01: Academia: Pernas (posterior + quadril) 40′: previsto (Strain previsto 0,6)
 
 ## Treinos no relógio (próximos 7 dias)
 
@@ -78,6 +80,7 @@ FC de limiar no Intervals: corrida 173, bike 178.
 - **22/12:** Barra fixa no topo do pórtico (sem conseguir: puxada no cabo alto); Remada curvada no Smith; Rosca direta (barra ou halter); Face pull na corda; Remada unilateral halter; Rosca martelo.
 - **23/12:** Supino reto no Smith; Elevação lateral halter; Supino inclinado halteres (banco ajustável); Tríceps corda no cabo; Tríceps francês halter; Crossover no cabo.
 - **24/12:** Barra fixa (travou: puxada no cabo alto); Remada unilateral halter; Rosca direta; Rosca martelo.
+- **28/12:** Supino reto 20 kg; Elevação lateral 7 kg; Supino inclinado halteres 18 kg; Tríceps francês ou testa 15 kg; Tríceps na polia 18 kg; Concha com elástico/lado; Ponte com as duas pernas, 2" em cima; Abdução de quadril deitado de lado/lado; Prancha lateral/lado.
 
 ## Alimentação (14 dias)
 
