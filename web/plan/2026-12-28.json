@@ -1,7 +1,7 @@
 {
   "semana": "2026-12-28",
   "fase": "Base, semana 3 de 12 (joelho: sem corrida e sem bike até passar; natação, caminhada e academia seguram)",
-  "notas": "Joelho: andar já não dói, mas dói dobrando e descendo escada rápido. Corrida e bike fora por enquanto. Academia e natação em dias separados. Quinta: Hyrox sem corrida ou natação. 01 e 02/01 livres.",
+  "notas": "Joelho: dói num ponto só, quase esticado. Corrida e bike fora. Quadril e joelho todo dia em casa. Academia e natação em dias separados. Quinta: natação de preferência (plano B do Hyrox). 01 e 02/01 livres, só a rotina de 15'.",
   "dias": {
     "2026-12-28": [
       {
@@ -57,13 +57,14 @@
         "minutos": 15,
         "zona": "Z1",
         "blocos": [
-          "Abdução de quadril deitado de lado 3×15/lado",
-          "Concha com elástico 3×20/lado",
-          "Ponte com as duas pernas 3×15, 2\" em cima",
-          "Prancha lateral 3×30\"/lado"
+          "Abdução de quadril deitado de lado 3×15/lado: perna de cima esticada e um pouco para trás, ponta do pé levemente para baixo, sobe uns 30 cm e desce devagar",
+          "Concha com elástico 3×20/lado: de lado, joelhos dobrados, elástico acima dos joelhos, pés juntos, abre o joelho de cima sem girar o quadril",
+          "Ponte com as duas pernas 3×15: de costas, pés no chão, sobe o quadril apertando o glúteo e segura 2\"",
+          "Prancha lateral 3×30\"/lado: apoio no antebraço, corpo reto, quadril alto",
+          "Rolo ou bolinha no glúteo e na lateral do quadril 1–2'/lado, sem passar no joelho"
         ],
         "chave": false,
-        "nota": "Em casa, com elástico. Só o que não doer."
+        "nota": "Em casa, 30\" entre séries. Só o que não doer."
       }
     ],
     "2026-12-30": [
@@ -82,6 +83,21 @@
         ],
         "chave": false,
         "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Quadril e joelho",
+        "minutos": 15,
+        "zona": "Z1",
+        "blocos": [
+          "Abdução de quadril deitado de lado 3×15/lado: perna de cima esticada e um pouco para trás, ponta do pé levemente para baixo, sobe uns 30 cm e desce devagar",
+          "Concha com elástico 3×20/lado: de lado, joelhos dobrados, elástico acima dos joelhos, pés juntos, abre o joelho de cima sem girar o quadril",
+          "Ponte com as duas pernas 3×15: de costas, pés no chão, sobe o quadril apertando o glúteo e segura 2\"",
+          "Prancha lateral 3×30\"/lado: apoio no antebraço, corpo reto, quadril alto",
+          "Rolo ou bolinha no glúteo e na lateral do quadril 1–2'/lado, sem passar no joelho"
+        ],
+        "chave": false,
+        "nota": "Em casa, 30\" entre séries. Só o que não doer."
       }
     ],
     "2026-12-31": [
@@ -128,8 +144,40 @@
         "nota": "Carga moderada, RIR 3. Dor no joelho até 2/10; passou disso, tira o exercício."
       }
     ],
-    "2027-01-01": [],
-    "2027-01-02": [],
+    "2027-01-01": [
+      {
+        "modalidade": "academia",
+        "titulo": "Quadril e joelho",
+        "minutos": 15,
+        "zona": "Z1",
+        "blocos": [
+          "Abdução de quadril deitado de lado 3×15/lado: perna de cima esticada e um pouco para trás, ponta do pé levemente para baixo, sobe uns 30 cm e desce devagar",
+          "Concha com elástico 3×20/lado: de lado, joelhos dobrados, elástico acima dos joelhos, pés juntos, abre o joelho de cima sem girar o quadril",
+          "Ponte com as duas pernas 3×15: de costas, pés no chão, sobe o quadril apertando o glúteo e segura 2\"",
+          "Prancha lateral 3×30\"/lado: apoio no antebraço, corpo reto, quadril alto",
+          "Rolo ou bolinha no glúteo e na lateral do quadril 1–2'/lado, sem passar no joelho"
+        ],
+        "chave": false,
+        "nota": "Em casa, 30\" entre séries. Só o que não doer."
+      }
+    ],
+    "2027-01-02": [
+      {
+        "modalidade": "academia",
+        "titulo": "Quadril e joelho",
+        "minutos": 15,
+        "zona": "Z1",
+        "blocos": [
+          "Abdução de quadril deitado de lado 3×15/lado: perna de cima esticada e um pouco para trás, ponta do pé levemente para baixo, sobe uns 30 cm e desce devagar",
+          "Concha com elástico 3×20/lado: de lado, joelhos dobrados, elástico acima dos joelhos, pés juntos, abre o joelho de cima sem girar o quadril",
+          "Ponte com as duas pernas 3×15: de costas, pés no chão, sobe o quadril apertando o glúteo e segura 2\"",
+          "Prancha lateral 3×30\"/lado: apoio no antebraço, corpo reto, quadril alto",
+          "Rolo ou bolinha no glúteo e na lateral do quadril 1–2'/lado, sem passar no joelho"
+        ],
+        "chave": false,
+        "nota": "Em casa, 30\" entre séries. Só o que não doer."
+      }
+    ],
     "2027-01-03": [
       {
         "modalidade": "academia",
@@ -150,6 +198,10 @@
     ]
   },
   "mudancas": [
+    {
+      "data": "2026-12-29",
+      "texto": "Quadril e joelho todo dia em casa, com a execução de cada exercício; no dia de Pernas ele já está coberto."
+    },
     {
       "data": "2026-12-28",
       "texto": "Academia e natação não cabem no mesmo dia: ter só natação e Quadril e joelho em casa; qua Costas + Bíceps e Pernas; qui Hyrox ou natação."
