@@ -82,22 +82,6 @@
         ],
         "chave": false,
         "nota": "RIR 1–2; fechou o topo da faixa, sobe a carga."
-      },
-      {
-        "modalidade": "academia",
-        "titulo": "Academia: Pernas (posterior + quadril)",
-        "minutos": 40,
-        "zona": "Z1",
-        "blocos": [
-          "Stiff com halteres ou barra 3×8, joelho quase esticado",
-          "Hip thrust 3×10, 2\" em cima",
-          "Abdução de quadril no cabo baixo 3×15/lado",
-          "Ponte unilateral 2×10/lado",
-          "Panturrilha em pé 3×12",
-          "Prancha lateral 3×30\"/lado"
-        ],
-        "chave": false,
-        "nota": "Carga moderada, RIR 3. Dor no joelho até 2/10; passou disso, tira o exercício."
       }
     ],
     "2026-12-31": [
@@ -125,6 +109,22 @@
           "nota": "Primeira intensidade da volta: até 8/10.",
           "se": "original"
         }
+      },
+      {
+        "modalidade": "academia",
+        "titulo": "Academia: Pernas (posterior + quadril)",
+        "minutos": 40,
+        "zona": "Z1",
+        "blocos": [
+          "Stiff com halteres ou barra 3×8, joelho quase esticado",
+          "Hip thrust 3×10, 2\" em cima",
+          "Abdução de quadril no cabo baixo 3×15/lado",
+          "Ponte unilateral 2×10/lado",
+          "Panturrilha em pé 3×12",
+          "Prancha lateral 3×30\"/lado"
+        ],
+        "chave": false,
+        "nota": "Carga moderada, RIR 3. Dor no joelho até 2/10; passou disso, tira o exercício."
       }
     ],
     "2027-01-01": [],
