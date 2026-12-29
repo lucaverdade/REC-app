@@ -179,4 +179,14 @@ Base: estudo de como o amador estrutura o método (fotos enviadas pelo Luca) e a
 - **Sempre:** ter e qui leves; sáb bike longa leve; dom longo leve; no máximo 3 dias duros contando Hyrox. Depois de Hyrox com corrida ou deadlift pesado, 48 h até corrida forte. Hyrox não substitui o sub-limiar (o lactato é bem mais alto), só ocupa o dia.
 - **2 Hyrox só se:** HRV de 7 noites e FC de repouso na faixa normal, sem dor estranha. Senão, 1.
 - **C-T12 (novo):** 12–15×1' r30" de trote, no ritmo do sub-limiar curto, sem sprint. Primeira sessão rápida na volta da corrida; sobe até 20–25.
-- **Bike nova e potência:** quando o medidor chegar, teste de 30' (FTP) só com o joelho sem dor. Depois: leve ≤65% do FTP; Z2 65–75%; sub-limiar (B-T3) 88–95%; a FC vira teto e alarme. As porcentagens são ponto de partida, ajustar pela FC e pelo esforço 6–7/10. Bike nova = conferir selim e taquinha antes de somar volume.
+- **Bike nova (comprada, ainda não chegou em 28/12) e potência:** quando o medidor chegar, teste de 30' (FTP) só com o joelho sem dor. Depois: leve ≤65% do FTP; Z2 65–75%; sub-limiar (B-T3) 88–95%; a FC vira teto e alarme. As porcentagens são ponto de partida, ajustar pela FC e pelo esforço 6–7/10. Bike nova = conferir selim e taquinha antes de somar volume.
+
+## Natação no plano (decisão do Luca, 28/12)
+- **Sessão importante (limiar, sub-limiar, VO2, teste): o Luca faz a nossa.** Escrever completa, com `chave: true`, ritmo por 100 m e pausa.
+- **Sessão rodada ou técnica: ele pode fazer o treino da piscina.** Escrever só uma base curta e a nota "Treino da piscina vale". Não contar como falta se ele trocar.
+- **A natação pode ser a sessão de limiar da semana,** com bike leve de manhã: puxa o fôlego sem carregar as pernas. Boa opção quando o joelho, a corrida ou os Hyrox já ocupam as pernas.
+- **Onde entra:** 1 por semana, na quinta (bike leve de manhã, natação forte depois); a academia da quinta passa para sexta. As outras duas natações (seg e qua) são rodadas. Não colocar no mesmo dia de Hyrox forte. Não conta no limite de 3 dias duros de perna, mas sai primeiro se HRV de 7 noites e FC de repouso piorarem juntos.
+- **Ritmo provisório até o teste de CSS (N-X1):** 850 m em 12' em 17/09 (1:25/100 m) e 800 m em 12' no fim do ano (1:30/100 m). CSS estimado ~1:32–1:34/100 m (conta, não medida). Sub-limiar = CSS +2 a +4 s; limiar = CSS.
+- **N-S1, sub-limiar (nova):** 400 m solto; 4×50 m educativo r20"; 12×100 m a CSS +3 s r15"; 200 m solto. Sobe 2 repetições por semana até 20. Variação: 6×200 m a CSS +4 s r20". Esforço 6–7/10, última igual à primeira.
+- **Limiar:** N-C3 (10×100 m a CSS r15", até 20) e N-C1. Red Mist (N-C2) só na Construção.
+- Nas sessões com repetições, o controle é o ritmo por 100 m: se cair mais de 2 s, cortar as últimas. A FC do relógio na água é pouco confiável.
