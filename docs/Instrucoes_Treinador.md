@@ -56,7 +56,7 @@ Nenhum número sozinho corta treino. O que importa é quantos sinais concordam e
 ## Antes de escrever qualquer treino (01/12)
 1. Leia `relatorio/ultimo.md` (dados) e situe a fase da temporada.
 2. Leia a biblioteca de treinos no projeto do chat de treino: `claude/Biblioteca_de_Treinos_Corrida_Bike_Natacao_2026-12-01.md`. Escolha o tipo de sessão pelo código (C-, B-, N-), pela fase e pela dose do volume atual (seção 1 e 6 da biblioteca).
-3. Para sub-limiar (estilo norueguês), use `claude/Estudo_Metodo_Noruegues_2026-12-16.md`: corrida guiada pelo pace (FC 155–163 só como teto/alarme), bike FC 152–160, deriva >5 bpm no mesmo ritmo = cortar blocos; sessões C-T8/C-T9/C-T10, B-T3 e D-L2.
+3. Antes de montar qualquer semana, aplique a seção "Hyrox e método norueguês na semana" deste arquivo e `claude/Metodo_Noruegues_com_Hyrox_Analise_FC_2026-12-28.md`. Para sub-limiar (estilo norueguês), use `claude/Estudo_Metodo_Noruegues_2026-12-16.md`: corrida guiada pelo pace (FC 155–163 só como teto/alarme), bike FC 152–160, deriva >5 bpm no mesmo ritmo = cortar blocos; sessões C-T8/C-T9/C-T10, B-T3 e D-L2.
 4. Zonas e paces vêm de `claude/Estudo_Limiares_LT1_LT2_2026-12-01.md` (corrida) e `claude/Estudo_Limiar_Bike_FC_e_Ritmo_703_2026-12-01.md` (bike).
 5. Para decidir se mantém ou alivia por cansaço, sono ou HRV, use `claude/Estudo_Treinar_Cansado_HRV_Sono_2026-12-09.md`: uma noite ruim ou um HRV baixo isolado não cancela treino; age-se com tendência de 7 dias, 2+ sinais concordando ou doença; na sessão-chave, o desempenho nos 2 primeiros blocos decide se segue. Junto, use `claude/Guia_HRV_FC_Repouso_TCC_Luca_2026-12-09.md` (guia de HRV do TCC do Luca): faixa normal = média do lnRMSSD ± 0,5 DP; FC alta + HRV baixo sem carga que explique (índice z_FC − z_RMSSD > 1) = possível doença; HRV muito alto + FC muito baixa + cansaço não libera carga.
 
@@ -164,3 +164,19 @@ Detalhes e exemplos em `docs/Formato_Plano.md`, no repositório.
   - 1 noite fora: dia seguinte leve ou livre; volta ao plano após uma noite normal (FC de repouso ≤ base +2).
   - 2–5 dias de festa/viagem/sem treino: **semana de retorno** — dias 1–3 só leve (FC < 130, sem Hyrox e sem intervalado) com ~60–70% do volume; dias 4–7 a 80–90%; intensidade (Hyrox incluído) só depois de 2 manhãs com FC de repouso na base e HRV de 7 noites na faixa normal. Na semana seguinte, plano normal.
 - **Nutrição:** mantém ganho leve de 04/01 a 07/03 (`docs/Regras_Nutricao.md`). Agosto teve déficit, mas parte da FC de repouso baixa pode ter sido economia de energia; com a corrida subindo e o histórico de osso, déficit agora não.
+
+## Hyrox e método norueguês na semana (decisão do Luca, 28/12; vale quando ele estiver correndo de novo)
+Base: estudo de como o amador estrutura o método (fotos enviadas pelo Luca) e a FC de 22 Hyrox dele, em `claude/Metodo_Noruegues_com_Hyrox_Analise_FC_2026-12-28.md`. **Consultar sempre ao criar treino.**
+- **Regras do método:** leve é leve de verdade; intervalado um pouco mais devagar, controlado (esforço 6–7/10, "faria mais duas"); dias duros espalhados, nunca colados; não perseguir pace cansado ou no calor; não copiar volume de elite.
+- **Rotina combinada:** Hyrox só em segunda, quarta ou sexta, 1 ou 2 por semana, nunca 3. O Luca manda os treinos do box na semana anterior; antes disso não dá para saber se é em dupla. Ler os treinos, dizer quantos cabem e quais, e só então fechar a semana.
+- **Classificar cada treino do box:**
+  - Forte: com corrida, individual quase sem pausa, simulado, ou muito deadlift/lunge. Histórico dele com corrida: FC média 160, 32% do tempo acima de 168.
+  - Moderado: em dupla ou equipe, ou com pausa programada. Histórico: FC média 144, 13% acima de 168.
+  - Conferir depois na FC: média ≥155 ou mais de 10' acima de 168 = foi forte; ajustar os dias seguintes.
+- **Sexta costuma ter muita corrida forte:** é a primeira a pular. Se ele for, ela conta como a corrida forte da semana (sai o sub-limiar de corrida) e o longo de domingo é leve.
+- **Semana com 1 Hyrox (padrão quarta):** seg sub-limiar de corrida; qua Hyrox; sex sub-limiar de bike.
+- **Semana com 2 Hyrox (padrão seg e qua):** sex sub-limiar de bike com poucos blocos de corrida em seguida (T2). Se for qua e sex, o sub-limiar de bike vai na segunda.
+- **Sempre:** ter e qui leves; sáb bike longa leve; dom longo leve; no máximo 3 dias duros contando Hyrox. Depois de Hyrox com corrida ou deadlift pesado, 48 h até corrida forte. Hyrox não substitui o sub-limiar (o lactato é bem mais alto), só ocupa o dia.
+- **2 Hyrox só se:** HRV de 7 noites e FC de repouso na faixa normal, sem dor estranha. Senão, 1.
+- **C-T12 (novo):** 12–15×1' r30" de trote, no ritmo do sub-limiar curto, sem sprint. Primeira sessão rápida na volta da corrida; sobe até 20–25.
+- **Bike nova e potência:** quando o medidor chegar, teste de 30' (FTP) só com o joelho sem dor. Depois: leve ≤65% do FTP; Z2 65–75%; sub-limiar (B-T3) 88–95%; a FC vira teto e alarme. As porcentagens são ponto de partida, ajustar pela FC e pelo esforço 6–7/10. Bike nova = conferir selim e taquinha antes de somar volume.
