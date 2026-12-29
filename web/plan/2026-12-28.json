@@ -102,28 +102,28 @@
     ],
     "2026-12-31": [
       {
-        "modalidade": "hyrox",
-        "titulo": "Hyrox sem joelho",
+        "modalidade": "natacao",
+        "titulo": "Natação aeróbica",
         "minutos": 45,
-        "zona": "Z3",
+        "zona": "Z1–Z2",
         "blocos": [
-          "Hyrox com 400 m de caminhada rápida no lugar de cada corrida (só se andar não doer)",
-          "Sem avanço, wall ball e remo; sled e agachamento só se não doer"
+          "300 m solto",
+          "6×300 m Z2 r20\" (os 3 últimos com pull buoy)",
+          "200 m solto"
         ],
-        "chave": true,
-        "esforco": 45,
-        "nota": "Primeira intensidade da volta: até 8/10.",
         "planoB": {
-          "se": "o joelho acordou pior ou você preferir nadar",
-          "modalidade": "natacao",
-          "titulo": "Natação aeróbica",
+          "modalidade": "hyrox",
+          "titulo": "Hyrox sem joelho",
           "minutos": 45,
-          "zona": "Z1–Z2",
+          "zona": "Z3",
           "blocos": [
-            "300 m solto",
-            "6×300 m Z2 r20\" (os 3 últimos com pull buoy)",
-            "200 m solto"
-          ]
+            "Hyrox com 400 m de caminhada rápida no lugar de cada corrida (só se andar não doer)",
+            "Sem avanço, wall ball e remo; sled e agachamento só se não doer"
+          ],
+          "chave": true,
+          "esforco": 45,
+          "nota": "Primeira intensidade da volta: até 8/10.",
+          "se": "original"
         }
       }
     ],
