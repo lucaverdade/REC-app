@@ -108,7 +108,8 @@
           "esforco": 45,
           "nota": "Primeira intensidade da volta: até 8/10.",
           "se": "original"
-        }
+        },
+        "pulado": true
       },
       {
         "modalidade": "academia",
